@@ -30,5 +30,5 @@ async function refresh(){try{const d=await fetch("/api/admin/queue",{headers:{Au
 window.approve=async id=>{try{const d=await api("/api/admin/tasks/"+id+"/approve",{fundingId:$("#fund-"+id).value});alert(d.message);await refresh();}catch(e){alert(e.message);}};
 window.review=async(id,decision)=>{const note=prompt(decision==="rejected"?"Enter a specific rejection reason (at least 20 characters):":"Approval note (optional):")||"";if(decision==="rejected"&&note.trim().length<20){alert("A specific rejection reason of at least 20 characters is required.");return;}try{const d=await api("/api/admin/submissions/"+id+"/review",{decision,note});alert(d.message);await refresh();}catch(e){alert(e.message);}};
 $("#refresh").onclick=refresh;
-</script><script src="/admin-workspace.js"></script>
+</script><script src="/owner/admin-workspace.js"></script>
 </body></html>
