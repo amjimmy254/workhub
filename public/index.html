@@ -107,4 +107,5 @@ $("#depositForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntri
 $("#withdrawForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await api("/api/wallet/withdraw",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({amount:Number(f.amount),phone:f.phone})});$("#withdrawStatus").textContent=d.message+" Reference: "+d.reference;}catch(err){$("#withdrawStatus").textContent=err.message;}};
 if(token)loadWorkspace();
 </script>
+<script src="/workspace-ui.js"></script>
 </body></html>
