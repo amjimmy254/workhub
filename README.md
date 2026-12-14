@@ -15,7 +15,7 @@ WORKHUB is a Kenya-only digital task marketplace with free registration, hourly 
 
 1. Install Node.js 20 or later.
 2. Run `npm install`.
-3. Set `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters), and `ADMIN_PHONE`.
+3. Set `DATABASE_URL` to the dedicated WORKHUB Neon PostgreSQL connection string, plus `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters), and `ADMIN_PHONE`.
 4. Run `npm start`.
 5. Open `http://localhost:3000`; the admin console is at `/owner/`.
 

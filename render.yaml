@@ -2,15 +2,15 @@ services:
   - type: web
     name: workhub-kenya
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DB_PATH
-        value: /var/data/workhub.sqlite
+      - key: DATABASE_URL
+        sync: false
       - key: JWT_SECRET
         sync: false
       - key: ADMIN_EMAIL
@@ -37,7 +37,3 @@ services:
         value: "false"
       - key: WORKHUB_PALPLUSS_PAYOUTS_AUTHORIZED
         value: "false"
-    disk:
-      name: workhub-data
-      mountPath: /var/data
-      sizeGB: 1
