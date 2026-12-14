@@ -1,0 +1,52 @@
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kes=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
+async function get(path){const r=await fetch(path,{headers:{Authorization:"Bearer "+token}});const d=await r.json().catch(()=>({error:"Unexpected response"}));if(!r.ok)throw Error(d.error||"Request failed");return d;}
+async function post(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:"Unexpected response"}));if(!r.ok)throw Error(d.error||"Request failed");return d;}
+const style=document.createElement("style");style.textContent=`
+#admin .aw-nav{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap;padding:14px;background:#0b1625;border:1px solid #293c52;border-radius:16px;position:sticky;top:0;z-index:3}
+#admin .aw-nav button{background:#182a40;color:#cbd7e5;border:1px solid #354a62;padding:9px 12px;border-radius:10px;font-size:13px}
+#admin .aw-nav button.active{background:#d7ad68;color:#101722}
+#admin .aw-panel{grid-column:1/-1;min-width:0}
+#admin .aw-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#admin .aw-kpi{padding:15px;border:1px solid #2a3d53;border-radius:13px;background:#0a1625}
+#admin .aw-kpi small{color:#9aabc0}#admin .aw-kpi strong{display:block;font-size:23px;margin-top:5px}
+#admin .aw-table{width:100%;border-collapse:collapse;font-size:13px}#admin .aw-table th,#admin .aw-table td{padding:10px;border-bottom:1px solid #293c52;text-align:left;vertical-align:top}
+#admin .aw-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#admin .aw-tools input,#admin .aw-tools select{max-width:320px}
+#admin .aw-hidden{display:none!important}
+@media(max-width:700px){#admin .aw-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#admin .aw-nav{position:static}}
+`;document.head.appendChild(style);
+function panel(id,title,body){const x=document.createElement("section");x.id=id;x.className="aw-panel aw-hidden";x.innerHTML="<h2>"+title+"</h2>"+body;return x;}
+function mount(){
+ const admin=$("#admin");if(!admin||$("#awNav"))return;
+ const nav=document.createElement("nav");nav.id="awNav";nav.className="aw-nav";
+ nav.innerHTML=["Overview","Task factory","Submission reviews","Members","Finance & rewards","Withdrawals","Reports","Settings"].map((x,i)=>'<button data-aw="'+i+'" class="'+(i===0?"active":"")+'">'+x+'</button>').join("");
+ admin.prepend(nav);
+ const sections=[...admin.querySelectorAll(":scope > section")];
+ sections.forEach((x,i)=>{x.dataset.awOriginal=String(i);x.classList.add("aw-hidden");});
+ const overview=panel("awOverview","Operations overview",'<div id="awKpis" class="aw-kpis"></div><div class="aw-tools"><button id="awRefresh">Refresh metrics</button></div><p class="muted">Live totals from WORKHUB records. Rewards are paid only from reserved external business revenue.</p>');
+ const members=panel("awMembers","Member directory",'<div class="aw-tools"><input id="awMemberSearch" placeholder="Search name, email or phone"><button id="awMemberGo">Search</button></div><div id="awMemberRows"></div>');
+ const withdrawals=panel("awWithdrawals","Deposits and withdrawals",'<p class="muted">Read-only payment activity. Payout controls are intentionally not exposed while WORKHUB payment activation remains disabled.</p><div id="awPaymentRows"></div>');
+ const reports=panel("awReports","Reports and financial summary",'<div id="awReportTotals" class="aw-kpis"></div><h3>Last 30 days</h3><div id="awDailyRows"></div>');
+ const settings=panel("awSettings","Platform communications and support",'<div class="grid"><div><h3>Publish announcement</h3><form id="awAnnouncement"><label>Title</label><input name="title" required minlength="4"><label>Message</label><textarea name="body" required minlength="10"></textarea><label>Audience</label><select name="audience"><option value="all">All members</option><option value="members">Members</option><option value="admins">Admins only</option></select><button>Publish announcement</button><p id="awAnnouncementMsg" class="status"></p></form></div><div><h3>Support inbox</h3><div id="awTickets"></div></div></div><h3>Audit trail</h3><div id="awAudit"></div>');
+ admin.append(overview,members,withdrawals,reports,settings);
+ const views=["awOverview",sections[2]?.id,sections[3]?.id,"awMembers",sections[1]?.id,"awWithdrawals","awReports","awSettings"];
+ nav.querySelectorAll("button").forEach(b=>b.onclick=()=>activate(Number(b.dataset.aw),views,sections));
+ $("#awRefresh").onclick=loadOverview;
+ $("#awMemberGo").onclick=loadMembers;
+ $("#awMemberSearch").addEventListener("keydown",e=>{if(e.key==="Enter")loadMembers();});
+ $("#awAnnouncement").onsubmit=async e=>{e.preventDefault();try{const d=await post("/api/admin/announcements",Object.fromEntries(new FormData(e.target)));$("#awAnnouncementMsg").textContent=d.message;e.target.reset();}catch(err){$("#awAnnouncementMsg").textContent=err.message;}};
+ activate(0,views,sections);loadOverview();
+}
+function activate(n,views,sections){document.querySelectorAll("#awNav button").forEach(b=>b.classList.toggle("active",Number(b.dataset.aw)===n));sections.forEach((x,i)=>x.classList.toggle("aw-hidden",i!==n && !((n===1&&i===2)||(n===2&&i===3)||(n===4&&i===1))));["awOverview","awMembers","awWithdrawals","awReports","awSettings"].forEach((id,i)=>{const el=$("#"+id);if(el)el.classList.toggle("aw-hidden",![0,3,5,6,7].includes(n)||[0,3,5,6,7].indexOf(n)!==i);});if(n===0)loadOverview();if(n===3)loadMembers();if(n===5)loadPayments();if(n===6)loadReports();if(n===7){loadTickets();loadAudit();}}
+async function loadOverview(){try{const d=await get("/api/admin/overview"),c=d.counts;$("#awKpis").innerHTML=[["Members",c.members],["Draft tasks",c.draft_tasks],["Published tasks",c.published_tasks],["Pending reviews",c.pending_submissions],["Pending withdrawals",c.pending_withdrawals]].map(x=>'<div class="aw-kpi"><small>'+x[0]+'</small><strong>'+Number(x[1]||0).toLocaleString()+'</strong></div>').join("");}catch(e){$("#awKpis").textContent=e.message;}}
+async function loadMembers(){try{const d=await get("/api/admin/members?q="+encodeURIComponent($("#awMemberSearch").value));$("#awMemberRows").innerHTML=d.members.length?'<table class="aw-table"><thead><tr><th>Member</th><th>Contact</th><th>Joined</th><th>Service</th><th>Earnings</th><th>Submissions</th><th>Status</th></tr></thead><tbody>'+d.members.map(m=>'<tr><td>'+esc(m.full_name)+'</td><td>'+esc(m.email)+'<br>'+esc(m.phone)+'</td><td>'+esc(m.created_at)+'</td><td>'+kes(m.service_balance)+'</td><td>'+kes(m.earnings_balance)+'</td><td>'+m.submissions+'</td><td>'+esc(m.account_status)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No members found.</p>';}catch(e){$("#awMemberRows").textContent=e.message;}}
+async function loadPayments(){try{const d=await get("/api/admin/payments");$("#awPaymentRows").innerHTML=d.payments.length?'<table class="aw-table"><thead><tr><th>Member</th><th>Type</th><th>Amount</th><th>Phone</th><th>Status</th><th>Reference</th><th>Date</th></tr></thead><tbody>'+d.payments.map(p=>'<tr><td>'+esc(p.member_name)+'</td><td>'+esc(p.kind)+'</td><td>'+kes(p.amount)+'</td><td>'+esc(p.phone)+'</td><td>'+esc(p.status)+'</td><td>'+esc(p.reference)+'</td><td>'+esc(p.created_at)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No payment records.</p>';}catch(e){$("#awPaymentRows").textContent=e.message;}}
+async function loadReports(){try{const d=await get("/api/admin/reports"),t=d.totals;$("#awReportTotals").innerHTML=[["Members",t.members],["Tasks",t.tasks],["Submissions",t.submissions],["Rewards paid",kes(t.rewards_paid)],["Available business funds",kes(t.available_business_funds)],["Reserved rewards",kes(t.reserved_rewards)]].map(x=>'<div class="aw-kpi"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");$("#awDailyRows").innerHTML=d.daily.length?'<table class="aw-table"><thead><tr><th>Day</th><th>Transactions</th><th>Rewards paid</th><th>Access fees</th></tr></thead><tbody>'+d.daily.map(x=>'<tr><td>'+esc(x.day)+'</td><td>'+x.transactions+'</td><td>'+kes(x.rewards_paid)+'</td><td>'+kes(x.access_fees)+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No transactions in the last 30 days.</p>';}catch(e){$("#awReportTotals").textContent=e.message;}}
+async function loadTickets(){try{const d=await get("/api/admin/tickets");$("#awTickets").innerHTML=d.tickets.length?d.tickets.map(t=>'<article style="padding:10px;border-bottom:1px solid #293c52"><b>'+esc(t.subject)+'</b><p class="muted">'+esc(t.member_name)+' · '+esc(t.status)+'</p><textarea id="awReply-'+t.id+'" placeholder="Reply to member"></textarea><select id="awStatus-'+t.id+'"><option>in_progress</option><option>open</option><option>resolved</option><option>closed</option></select><button onclick="window.awReplyTicket(\''+t.id+'\')">Send reply</button></article>').join(""):'<p class="muted">No support tickets.</p>';}catch(e){$("#awTickets").textContent=e.message;}}
+window.awReplyTicket=async id=>{try{const message=$("#awReply-"+id).value,status=$("#awStatus-"+id).value;const d=await post("/api/admin/tickets/"+id+"/reply",{message,status});alert(d.message);loadTickets();}catch(e){alert(e.message);}};
+async function loadAudit(){try{const d=await get("/api/admin/audit");$("#awAudit").innerHTML=d.events.length?'<table class="aw-table"><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>'+d.events.map(x=>'<tr><td>'+esc(x.created_at)+'</td><td>'+esc(x.admin_name||"System")+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.target_type)+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>').join("")+'</tbody></table>':'<p class="muted">No audit events.</p>';}catch(e){$("#awAudit").textContent=e.message;}}
+const observe=()=>{const a=$("#admin");if(!a)return;const ob=new MutationObserver(()=>{if(!a.hidden){mount();ob.disconnect();}});ob.observe(a,{attributes:true,attributeFilter:["hidden"]});if(!a.hidden)mount();};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",observe);else observe();
+})();
