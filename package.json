@@ -1,8 +1,8 @@
 {
-  "name": "aviator-predictor-ai",
+  "name": "workhub-kenya",
   "version": "1.0.0",
   "private": true,
-  "description": "Aviator historical statistics and probability analysis platform",
+  "description": "WORKHUB Kenya internal task marketplace",
   "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
   "engines": { "node": ">=20" },
   "dependencies": {

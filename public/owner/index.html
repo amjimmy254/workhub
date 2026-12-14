@@ -1,137 +1,17 @@
-
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>GoalWise AI Owner Dashboard</title>
-<style>
-body{margin:0;padding:20px;background:#090b12;color:white;font-family:Arial,sans-serif}
-main{max-width:900px;margin:auto}
-.panel{background:#171b29;padding:20px;border-radius:14px;margin:15px 0}
-input,button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:8px;box-sizing:border-box;font-size:16px}
-input{background:#252b3b;color:white}
-button{background:#8055df;color:white;font-weight:bold}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.stat{background:#252b3b;padding:16px;border-radius:10px}
-.stat strong{display:block;font-size:24px;margin-top:10px}
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:600px}
-td,th{padding:10px;border-bottom:1px solid #444;text-align:left}
-.hidden{display:none}
-#message{color:#ffd27a}
-</style>
-</head>
-<body>
-<main>
-<h1>GoalWise AI — Owner Dashboard</h1>
-<p>Private owner administration</p>
-
-<section id="login" class="panel">
-<h2>Owner Login</h2>
-<form id="loginForm">
-<input id="email" type="email" placeholder="Admin email" required>
-<input id="password" type="password" placeholder="Admin password" required>
-<button id="loginButton">Sign In</button>
-</form>
-<p id="message"></p>
-</section>
-
-<section id="dashboard" class="hidden">
-<div class="grid">
-<div class="stat">Gross collections<strong id="gross">KSh 0</strong></div>
-<div class="stat">Transactions<strong id="transactions">0</strong></div>
-<div class="stat">Pending payments<strong id="pending">0</strong></div>
-</div>
-
-<div class="panel">
-<h2>Recent Transactions</h2>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Phone</th><th>Amount</th><th>Package</th><th>Status</th><th>Receipt</th></tr></thead>
-<tbody id="rows"></tbody>
-</table>
-</div>
-<button id="refresh">Refresh</button>
-<button id="logout">Sign Out</button>
-</div>
-</section>
-</main>
-
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WORKHUB Admin</title><style>
+body{margin:0;background:#07111f;color:#eef4fb;font:15px system-ui;padding:24px}.wrap{max-width:900px;margin:auto}section{background:#102035;border:1px solid #2a405a;border-radius:14px;padding:18px;margin:14px 0}input,textarea,select{display:block;width:100%;box-sizing:border-box;margin:6px 0 12px;padding:11px;background:#081525;border:1px solid #35506d;border-radius:8px;color:white}button{padding:11px 15px;background:#f4b942;border:0;border-radius:8px;font-weight:bold}label{font-size:13px;color:#aabbd0}.muted{color:#aabbd0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.grid{grid-template-columns:1fr}}</style></head><body><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
+<section><h2>Admin sign in</h2><form id="login"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button>Sign in</button></form><p id="status" class="muted"></p></section>
+<div id="admin" hidden>
+<section><h2>Business revenue funding</h2><p class="muted">Record only real, collected business revenue. These funds, not task participation fees, fund worker rewards.</p><form id="fund"><label>Revenue source</label><input name="sourceName" required><label>External transaction/reference</label><input name="externalReference" required><label>Amount (KES)</label><input name="amount" type="number" min="1" required><label>Evidence note</label><textarea name="evidenceNote" required></textarea><button>Record business revenue</button></form></section>
+<section><h2>Create task template</h2><form id="template"><div class="grid"><div><label>Title</label><input name="title" required></div><div><label>Department</label><select name="department"><option>Data Operations</option><option>Research</option><option>Content</option><option>Digital Testing</option><option>Creative</option><option>Quality Assurance</option></select></div><div><label>Difficulty</label><select name="difficulty"><option>Easy</option><option>Basic</option><option>Intermediate</option><option>Advanced</option><option>Expert</option></select></div><div><label>Participation fee (minimum depends on level)</label><input name="participationFee" type="number" min="100" required></div><div><label>Reward per approved worker (KES)</label><input name="rewardAmount" type="number" min="1" required></div><div><label>Task capacity</label><input name="capacity" type="number" min="1" value="1" required></div></div><label>Description</label><textarea name="description" required></textarea><label>Business purpose / why WORKHUB needs this output</label><textarea name="businessPurpose" required></textarea><label>Deliverable</label><textarea name="deliverable" required></textarea><label>What genuine resource/service does the participation fee provide?</label><textarea name="resourceDescription" required></textarea><button>Save task template</button></form></section>
+<section><h2>Review queue</h2><button id="refresh">Refresh queue</button><div id="queue"></div></section></div></main>
 <script>
-let token=null;
-const el=id=>document.getElementById(id);
-
-function safe(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
-async function loadDashboard(){
-const r=await fetch("/api/admin/overview",{
-headers:{Authorization:"Bearer "+token}
-});
-const d=await r.json();
-if(!r.ok)throw Error(d.error||"Could not load dashboard.");
-
-el("gross").textContent="KSh "+Number(d.totals.grossCollected||0).toLocaleString();
-el("transactions").textContent=d.totals.transactions||0;
-el("pending").textContent=d.totals.pendingPayments||0;
-
-el("rows").innerHTML=(d.recent||[]).map(x=>`
-<tr>
-<td>${safe(x.phone)}</td>
-<td>KSh ${safe(x.amount)}</td>
-<td>${safe(x.package_code)}</td>
-<td>${safe(x.status)}</td>
-<td>${safe(x.mpesa_receipt||"—")}</td>
-</tr>`).join("");
-}
-
-el("loginForm").addEventListener("submit",async e=>{
-e.preventDefault();
-el("message").textContent="Signing in...";
-el("loginButton").disabled=true;
-try{
-const r=await fetch("/api/admin/login",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-email:el("email").value.trim(),
-password:el("password").value
-})
-});
-const d=await r.json();
-if(!r.ok)throw Error(d.error||"Login failed.");
-token=d.token;
-await loadDashboard();
-el("login").classList.add("hidden");
-el("dashboard").classList.remove("hidden");
-el("password").value="";
-}catch(err){
-token=null;
-el("message").textContent=err.message;
-}finally{
-el("loginButton").disabled=false;
-}
-});
-
-el("refresh").addEventListener("click",async()=>{
-try{await loadDashboard();}
-catch(e){el("message").textContent=e.message;signOut();}
-});
-
-function signOut(){
-token=null;
-el("dashboard").classList.add("hidden");
-el("login").classList.remove("hidden");
-el("password").value="";
-el("message").textContent="You have signed out.";
-}
-el("logout").addEventListener("click",signOut);
-</script>
-</body>
-</html>
+let token="";const $=s=>document.querySelector(s);async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d}
+$("#login").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:f.email,password:f.password})}).then(r=>r.json());if(!d.token||d.user.role!=="admin")throw new Error("Admin account required.");token=d.token;$("#admin").hidden=false;$("#status").textContent="Signed in.";await refresh();}catch(err){$("#status").textContent=err.message;}};
+$("#fund").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/admin/funds",Object.fromEntries(new FormData(e.target)));alert(d.message);e.target.reset();await refresh();}catch(err){alert(err.message);}};
+$("#template").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));for(const k of ["participationFee","rewardAmount","capacity"])f[k]=Number(f[k]);try{const d=await api("/api/admin/templates",f);alert(d.message);e.target.reset();await refresh();}catch(err){alert(err.message);}};
+async function refresh(){try{const d=await fetch("/api/admin/queue",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json());$("#queue").innerHTML="<h3>Draft tasks</h3>"+d.drafts.map(t=>'<section><b>'+t.title+'</b><p class=muted>'+t.difficulty+' · fee KSh '+t.participation_fee+' · reward KSh '+t.reward_amount+' × '+t.capacity+'</p><label>Choose reward funding</label><select id="fund-'+t.id+'">'+d.funds.map(f=>'<option value="'+f.id+'">'+f.source_name+' · available KSh '+f.available_amount+'</option>').join("")+'</select><button onclick="approve(\''+t.id+'\')">Approve & publish</button></section>').join("")||"<p>No drafts.</p>";$("#queue").innerHTML+="<h3>Pending submissions</h3>"+d.submissions.map(s=>'<section><b>'+s.task_title+'</b><p class=muted>Worker: '+s.worker_name+' · reward KSh '+s.reward_amount+'</p><p>'+String(s.content).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p><button onclick="review(\''+s.id+'\',\'approved\')">Approve</button> <button onclick="review(\''+s.id+'\',\'rejected\')">Reject</button></section>').join("")||"<p>No pending submissions.</p>";}catch(e){$("#queue").textContent=e.message;}}
+window.approve=async id=>{try{const d=await api("/api/admin/tasks/"+id+"/approve",{fundingId:$("#fund-"+id).value});alert(d.message);await refresh();}catch(e){alert(e.message);}};
+window.review=async(id,decision)=>{const note=prompt("Review note (optional):")||"";try{const d=await api("/api/admin/submissions/"+id+"/review",{decision,note});alert(d.message);await refresh();}catch(e){alert(e.message);}};
+$("#refresh").onclick=refresh;
+</script></body></html>

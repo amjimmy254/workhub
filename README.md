@@ -1,54 +1,52 @@
-# Aviator Predictor AI
+# WORKHUB Kenya
 
-A responsive website starter with:
-- KSh 100 / 500 / 1,000 one-time packages (5 / 15 / 30 analysis sessions)
-- Safaricom Daraja STK Push integration scaffold
-- Callback-based payment confirmation before package activation
-- Historical multiplier statistics and probability-band summaries
-- Owner-only admin login and transaction overview
-- Database-backed customer entitlements
-- Telegram integration configuration placeholder
+WORKHUB is a Kenya-only digital task marketplace with free registration, hourly draft-task generation, admin review, a ten-task daily participation limit, and M-Pesa service-credit deposits / earnings withdrawals.
 
-## Important limitations
-This product analyses historical data supplied by a user. It does not predict or guarantee future Aviator outcomes. Past rounds do not establish the next multiplier. Do not market random estimates as reliable predictions.
+## Important financial separation
 
-## Run locally
+- Task participation fees purchase the specific task resources or services disclosed on the task.
+- Participation fees are recorded in the service-credit ledger and are not used to finance worker rewards.
+- Worker rewards must be backed by documented, collected external business revenue. Admins record that revenue in the business-funds ledger and reserve the full task reward budget before publishing a task.
+- Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
+- Withdrawals are only from approved earnings, never from service-credit deposits.
+- The platform must not advertise guaranteed earnings or make recruitment a condition of payment.
+
+## Local setup
+
 1. Install Node.js 20 or later.
-2. Copy `.env.example` to `.env`.
-3. Configure a long random `JWT_SECRET`.
-4. Create an administrator password hash:
-   `node -e "require('bcryptjs').hash('YOUR_LONG_PASSWORD', 12).then(console.log)"`
-   Put the resulting hash in `ADMIN_PASSWORD_HASH`.
-5. Install and start:
-   `npm install`
-   `npm start`
-6. Open `http://localhost:3000`.
+2. Run `npm install`.
+3. Set `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters), and `ADMIN_PHONE`.
+4. Run `npm start`.
+5. Open `http://localhost:3000`; the admin console is at `/owner/`.
 
-## M-Pesa setup
-1. Register/use a Safaricom Daraja developer account and create an app.
-2. Start with Daraja sandbox credentials and a supported test shortcode/passkey.
-3. Deploy the server to a public HTTPS host. A static-only host such as a basic Netlify site cannot run this Express/SQLite backend by itself.
-4. Set `BASE_URL` and `MPESA_CALLBACK_URL` to the public HTTPS address ending in `/api/mpesa/callback`.
-5. Add production credentials only after Safaricom approval and end-to-end testing.
-6. Confirm the merchant shortcode/account is owned or authorised by you. Customer payments settle to that merchant account; the website database is not a bank wallet.
+## PalPluss configuration
 
-The callback endpoint must be publicly reachable over HTTPS. For production, add a Daraja callback validation strategy supported by Safaricom, operational monitoring, database backups, reconciliation against the M-Pesa statement, and idempotency/replay tests before accepting live payments. Never expose Daraja credentials in browser code.
+Configure these server-side environment variables only:
 
-## Owner-controlled withdrawals
-This starter deliberately does not provide a public withdrawal endpoint or customer cash-out function. Merchant funds remain under the control of the registered merchant account holder and are withdrawn through the authorised Safaricom/bank channel. Keep merchant account access and payout credentials private.
+- `PALPLUSS_API_KEY`
+- `PALPLUSS_WEBHOOK_SECRET` (the signed-webhook secret supplied by PalPluss)
+- `PALPLUSS_API_BASE_URL` (defaults to `https://api.palpluss.com/v1`)
+- `WORKHUB_PUBLIC_URL` (public HTTPS origin; webhook path is `/api/palpluss/webhook`)
 
-## Telegram
-Create a bot with Telegram's BotFather, then configure `TELEGRAM_BOT_TOKEN` on the server. Telegram bot commands, secure account linking, and package entitlement checks still need to be implemented and tested before public launch. Do not paste your bot token into the website or a public repository.
+Deposit and payout switches default to disabled. Before enabling real money, obtain WORKHUB-specific merchant credentials / authorization and confirm the B2C tariff and permitted use with PalPluss. Do not reuse VaultBreak secrets or route VaultBreak transactions into WORKHUB. The implementation follows the VaultBreak STK / B2C / signed-webhook / provider-transaction-verification pattern, but WORKHUB has its own references, database tables and balances.
 
-## Before launch
-- Replace the demo brand copy and publish your support/contact details and terms/privacy/refund policies.
-- Add CSRF protection for browser-authenticated state-changing routes, stronger admin MFA, audit logs, HTTPS, backups and monitoring.
-- Add phone OTP/account verification and secure account linking.
-- Add a customer package/session decrement endpoint with authentication and abuse prevention.
-- Complete Daraja sandbox tests and live approval.
-- Test callbacks for duplicates, amount/phone mismatch, failed payment and delayed delivery.
-- Obtain appropriate legal/compliance advice for the markets where the service will be offered.
+## Hourly task generation
 
+Deploy `cloudflare/worker.js` as a Cloudflare Worker using `cloudflare/wrangler.toml`. Configure:
 
-## Render deployment blueprint
-This project includes `render.yaml`. It provisions a Node web service with a 1 GB persistent disk mounted at `/var/data` and stores SQLite at `/var/data/aviator.sqlite`. Render persistent disks are a paid feature and disable zero-downtime deploys; confirm current pricing in Render before deploying. Keep M-Pesa in sandbox until payment callbacks and security controls have been independently tested. This blueprint is a deployment starting point, not a production-readiness certification.
+- `WORKHUB_INTERNAL_URL`: WORKHUB public HTTPS origin.
+- `WORKHUB_CRON_SECRET`: same high-entropy secret as the app's `WORKHUB_CRON_SECRET`.
+
+The Worker calls the internal generation endpoint once per hour. The generator creates draft tasks only. Admin approval and a full external business-revenue reward reserve are required before publication.
+
+## Initial admin workflow
+
+1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
+2. Create task templates with a clear business purpose, deliverable and exact resource/service provided for the participation fee.
+3. The hourly scheduler creates draft tasks from active templates.
+4. Select an external revenue fund and approve a draft. The full reward budget is reserved before the task is visible to members.
+5. Review submissions. Approving a valid submission credits its reward from the reserved external revenue.
+
+## Current implementation boundaries
+
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.

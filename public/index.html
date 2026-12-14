@@ -1,404 +1,49 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b12">
-<title>Aviator Predictor AI</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<style> /* REMOVE ADMIN LOGIN FROM PUBLIC HOMEPAGE */
-#admin,
-a[href="#admin"] {
-    display: none !important;
-}
-:root{--bg:#090b12;--panel:#121622;--text:#f4f6fb;--muted:#9ca6ba;--red:#ff405b;--gold:#ffbd59;--line:#293143;--green:#58d6a2}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% -10%,#3c1728 0,transparent 38%),var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
-button,input,textarea{font:inherit}
-.wrap{max-width:1120px;margin:auto;padding:0 22px}
-.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;flex-wrap:wrap}
-.brand{font:700 19px 'Space Grotesk';letter-spacing:-.5px}
-.brand span,h1 span{color:var(--red)}
-.nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:14px}
-.hero{padding:65px 0 45px;display:grid;grid-template-columns:1.1fr .9fr;gap:35px;align-items:center}
-.eyebrow{color:var(--gold);font-weight:700;font-size:12px;letter-spacing:2px;text-transform:uppercase}
-.hero h1{font:700 clamp(42px,6vw,68px)/1.02 'Space Grotesk';letter-spacing:-3px;margin:18px 0}
-.lead{color:var(--muted);line-height:1.75;max-width:590px}
-.btn{border:0;border-radius:12px;padding:14px 20px;background:var(--red);color:white;font-weight:700;cursor:pointer}
-.btn.secondary{background:#252d3d;border:1px solid var(--line)}
-.btn:disabled{opacity:.6;cursor:not-allowed}
-.hero .btn{margin:16px 8px 0 0}
-.screen{background:linear-gradient(145deg,#1d2434,#10141e);border:1px solid #ffffff1b;border-radius:22px;padding:22px;box-shadow:0 25px 80px #0008}
-.screenhead{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
-.live{color:var(--green)}
-.graph{height:180px;margin:20px 0;background:linear-gradient(180deg,#ff405b1c,transparent),repeating-linear-gradient(0deg,transparent 0 37px,#ffffff0b 38px),repeating-linear-gradient(90deg,transparent 0 55px,#ffffff0b 56px);border-radius:12px;overflow:hidden}
-.graph svg{width:100%;height:100%}
-.metricrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.metric{background:#ffffff08;padding:13px;border-radius:12px}
-.metric b{display:block;font:600 22px 'Space Grotesk'}
-.metric small{color:var(--muted)}
-section{padding:45px 0}
-.sectionhead{text-align:center;margin-bottom:28px}
-.sectionhead h2{font:700 34px 'Space Grotesk';margin:8px}
-.sectionhead p{color:var(--muted)}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:23px}
-.card.featured{border-color:#ff405b99;box-shadow:0 0 35px #ff405b12}
-.tag{font-size:11px;color:var(--gold);font-weight:700;letter-spacing:1px}
-.price{font:700 36px 'Space Grotesk';margin:15px 0 3px}
-.card p,.card li{color:var(--muted);font-size:14px;line-height:1.7}
-.card ul{padding-left:18px;min-height:75px}
-.card .btn{width:100%;margin-top:10px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
-.field{display:block;margin:12px 0 6px;color:var(--muted);font-size:13px}
-input,textarea{width:100%;background:#0b0f18;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:13px;outline:none}
-textarea{min-height:105px;resize:vertical}
-.result{margin-top:14px;color:var(--muted);line-height:1.7;font-size:14px;overflow-wrap:anywhere}
-.result strong{color:var(--text)}
-.notice{border:1px solid #ffbd5940;background:#ffbd590d;padding:14px;border-radius:12px;color:#d9c39c;font-size:12px;line-height:1.6;margin-top:18px}
-.footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px;line-height:1.7}
-.hidden{display:none}
-.adminrow{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
-.adminrow input{flex:1;min-width:160px}
-.tablewrap{overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{text-align:left;padding:11px;border-bottom:1px solid var(--line)}
-th{color:var(--muted)}
-@media(max-width:760px){
-.hero{grid-template-columns:1fr;padding:48px 0 30px}
-.cards{grid-template-columns:1fr}
-.nav a{margin-left:8px}
-.hero h1{letter-spacing:-2px}
-.screen{padding:16px}
-}
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WORKHUB Kenya — Work. Complete. Earn.</title>
+<meta name="description" content="A Kenyan digital task platform for structured work, verified submissions and M-Pesa earnings.">
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#20344c;--muted:#91a4bb;--text:#f4f7fb;--gold:#f4b942;--green:#45d49a;--blue:#75a9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% -10%,#18375b 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#07111feF;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+nav,.wrap{max-width:1120px;margin:auto;padding:16px 22px}nav{display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:850;font-size:21px;letter-spacing:.04em}.brand span{color:var(--gold)}.nav-actions{display:flex;gap:8px;align-items:center}
+button,.btn{border:0;border-radius:10px;padding:11px 15px;background:var(--gold);color:#151b24;font-weight:800;cursor:pointer}button.secondary,.btn.secondary{background:#1b2d43;color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+.hero{padding:52px 0 30px;display:grid;grid-template-columns:1.4fr .8fr;gap:24px;align-items:center}.eyebrow{color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:12px}.hero h1{font-size:clamp(38px,6vw,64px);line-height:1.02;letter-spacing:-.05em;margin:12px 0}.hero p{color:var(--muted);max-width:640px;font-size:17px}.hero-card,.panel,.task,.stat{background:linear-gradient(145deg,#13253a,#0c1929);border:1px solid var(--line);border-radius:18px}.hero-card{padding:24px}.hero-card strong{font-size:42px;color:var(--gold)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stat{padding:18px}.stat small,.muted{color:var(--muted)}.stat b{display:block;font-size:24px;margin-top:5px}.section{margin:28px 0}.section h2{font-size:24px;margin:0 0 14px}.panel{padding:20px;margin:18px 0}.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.tasks{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.task{padding:18px}.task h3{margin:8px 0}.tag{display:inline-block;border:1px solid #35516f;border-radius:999px;padding:3px 9px;color:#b8cce2;font-size:12px}.price{color:var(--gold);font-size:20px;font-weight:850}.task p{color:var(--muted);min-height:42px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.hidden{display:none!important}input,textarea,select{width:100%;background:#081525;color:var(--text);border:1px solid #2b4059;border-radius:9px;padding:12px;margin:6px 0 12px;font:inherit}label{font-size:13px;color:#b7c8da}textarea{min-height:110px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button.active{background:var(--green);color:#06151b}.notice{border-left:3px solid var(--gold);padding:10px 13px;background:#1b2632;color:#c9d6e4;border-radius:7px;font-size:13px}.status{color:var(--green);font-size:13px;min-height:20px}.footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:12px;margin-top:44px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:34px}.grid{grid-template-columns:1fr 1fr}.tasks{grid-template-columns:1fr}.wrap,nav{padding-left:15px;padding-right:15px}.hero-card strong{font-size:34px}}
 </style>
 </head>
 <body>
-
-<header class="wrap nav">
-<div class="brand">AVIATOR <span>PREDICTOR AI</span></div>
-<nav>
-<a href="#packages">Packages</a>
-<a href="#analysis">Analysis</a>
-<a href="#account">My access</a>
-<a href="#admin">Admin</a>
-</nav>
-</header>
-
+<header><nav><div class="brand">WORK<span>HUB</span> <small style="font-size:11px;color:#91a4bb">KENYA</small></div><div class="nav-actions"><button class="secondary" id="loginOpen">Sign in</button><button id="registerOpen">Join free</button></div></nav></header>
 <main class="wrap">
-
-<section class="hero">
-<div>
-<div class="eyebrow">Historical data · Probability insights</div>
-<h1>Understand the data.<br><span>Not the hype.</span></h1>
-<p class="lead">Aviator Predictor AI helps you explore historical multiplier patterns with clear statistics, transparent analysis and simple tools. No guaranteed predictions. No false promises.</p>
-<a class="btn" href="#packages">View packages</a>
-<a class="btn secondary" href="#analysis">Try analysis</a>
-</div>
-
-<div class="screen">
-<div class="screenhead">
-<span>HISTORICAL DATA OVERVIEW</span>
-<span class="live">● ANALYTICS</span>
-</div>
-<div class="graph">
-<svg viewBox="0 0 500 190" preserveAspectRatio="none">
-<defs>
-<linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
-<stop offset="0" stop-color="#ff405b" stop-opacity=".5"/>
-<stop offset="1" stop-color="#ff405b" stop-opacity="0"/>
-</linearGradient>
-</defs>
-<path d="M0 145 L35 130 L70 151 L105 85 L140 120 L175 105 L210 138 L245 55 L280 112 L315 96 L350 128 L385 40 L420 92 L455 62 L500 75 L500 190 L0 190Z" fill="url(#g)"/>
-<path d="M0 145 L35 130 L70 151 L105 85 L140 120 L175 105 L210 138 L245 55 L280 112 L315 96 L350 128 L385 40 L420 92 L455 62 L500 75" fill="none" stroke="#ff536c" stroke-width="3"/>
-</svg>
-</div>
-<div class="metricrow">
-<div class="metric"><b>5–500</b><small>Data points</small></div>
-<div class="metric"><b>4</b><small>Multiplier bands</small></div>
-<div class="metric"><b>100%</b><small>Transparent</small></div>
-</div>
-</div>
-</section>
-
-<section id="packages">
-<div class="sectionhead">
-<div class="eyebrow">Simple access</div>
-<h2>Choose your package</h2>
-<p>One-time payment. Package access is activated after confirmed M-Pesa payment.</p>
-</div>
-
-<div class="cards">
-<article class="card">
-<div class="tag">STARTER</div>
-<div class="price">KSh 100</div>
-<p>For trying the analytics tools.</p>
-<ul>
-<li>5 analysis sessions</li>
-<li>Historical multiplier breakdown</li>
-<li>Basic probability summaries</li>
-</ul>
-<button class="btn" onclick="buy('starter')">Get Starter</button>
-</article>
-
-<article class="card featured">
-<div class="tag">POPULAR · PRO</div>
-<div class="price">KSh 500</div>
-<p>For more detailed historical exploration.</p>
-<ul>
-<li>15 analysis sessions</li>
-<li>All Starter features</li>
-<li>Expanded statistical summaries</li>
-</ul>
-<button class="btn" onclick="buy('pro')">Get Pro</button>
-</article>
-
-<article class="card">
-<div class="tag">PREMIUM</div>
-<div class="price">KSh 1,000</div>
-<p>For frequent use of the analysis tools.</p>
-<ul>
-<li>30 analysis sessions</li>
-<li>All Pro features</li>
-<li>Priority support (coming soon)</li>
-</ul>
-<button class="btn" onclick="buy('premium')">Get Premium</button>
-</article>
-</div>
-
-<div class="panel hidden" id="checkout" style="margin-top:18px">
-<h3 id="checkoutTitle">Complete M-Pesa payment</h3>
-<label class="field" for="phone">M-Pesa phone number</label>
-<input id="phone" placeholder="07XXXXXXXX or 2547XXXXXXXX">
-<button class="btn" style="margin-top:12px" onclick="startPayment()">Send STK Push</button>
-<div id="paymsg" class="result" aria-live="polite"></div>
-</div>
-</section>
-
-<section id="account">
-<div class="sectionhead">
-<div class="eyebrow">Customer area</div>
-<h2>Check your package</h2>
-<p>Use the same M-Pesa number used at checkout.</p>
-</div>
-<div class="panel">
-<label class="field" for="accountPhone">M-Pesa phone number</label>
-<input id="accountPhone" placeholder="07XXXXXXXX">
-<button class="btn" style="margin-top:12px" onclick="checkAccount()">Check access</button>
-<div id="accountResult" class="result" aria-live="polite"></div>
-<p class="result">Telegram integration: customers will be able to link their Telegram account after the bot is configured with a Telegram BotFather token.</p>
-</div>
-</section>
-
-<section id="admin">
-<div class="sectionhead">
-<div class="eyebrow">Restricted area</div>
-<h2>Owner administration</h2>
-<p>Private access for the platform owner.</p>
-</div>
-<div class="panel">
-<div id="adminLogin">
-<div class="adminrow">
-<input id="adminEmail" type="email" placeholder="Administrator email" autocomplete="username">
-<input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password">
-</div>
-<button class="btn" id="adminLoginButton" onclick="adminLogin()">Sign in as owner</button>
-<div id="adminLoginMessage" class="result" aria-live="polite"></div>
-</div>
-
-<div id="adminData" class="hidden">
-<div id="overview" class="result"></div>
-<button class="btn secondary" onclick="adminLogout()">Sign out</button>
-</div>
-
-<div class="notice">Owner dashboard access is protected by server-side credentials. Never share your administrator password or payment-provider secrets.</div>
-</div>
-</section>
-
+<section class="hero"><div><div class="eyebrow">Kenyan digital task marketplace</div><h1>Work with purpose.<br><span style="color:var(--gold)">Earn from verified work.</span></h1><p>Find structured digital assignments, access the resources needed to complete them, submit your work for review and receive approved earnings through M-Pesa.</p><div class="nav-actions"><button id="heroJoin">Create free account</button><button class="secondary" id="browse">Explore tasks</button></div></div><aside class="hero-card"><div class="eyebrow">Member participation</div><strong>10</strong><div>maximum task participations per day</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="row"><span class="muted">Registration</span><b>Free</b></div><div class="row"><span class="muted">Task access fee</span><b>From KSh 100</b></div><div class="row"><span class="muted">Payout channel</span><b>M-Pesa</b></div></aside></section>
+<section class="grid"><div class="stat"><small>Task departments</small><b>6</b><span class="muted">Research, data, content and more</span></div><div class="stat"><small>Difficulty levels</small><b>5</b><span class="muted">Different fees and rewards</span></div><div class="stat"><small>Generation</small><b>Hourly</b><span class="muted">Admin-reviewed assignments</span></div></section>
+<section id="authPanel" class="panel hidden"><div class="toolbar"><h2 id="authTitle">Create your free account</h2><button class="secondary" id="authClose">Close</button></div><form id="authForm"><div id="nameField"><label>Full name</label><input name="name" autocomplete="name" required></div><label>Email</label><input name="email" type="email" autocomplete="email" required><label>Kenyan M-Pesa phone</label><input name="phone" placeholder="0712345678" autocomplete="tel" required id="phoneField"><label>Password</label><input name="password" type="password" minlength="10" autocomplete="new-password" required><button type="submit" id="authSubmit">Create account</button><p class="status" id="authStatus"></p></form></section>
+<section id="memberArea" class="section hidden"><div class="toolbar"><div><div class="eyebrow">Member workspace</div><h2 id="welcome">Your workspace</h2></div><button class="secondary" id="logout">Sign out</button></div><div class="grid"><div class="stat"><small>Task service credits</small><b id="serviceBalance">KSh 0</b></div><div class="stat"><small>Approved earnings</small><b id="earningsBalance">KSh 0</b></div><div class="stat"><small>Pending earnings</small><b id="pendingBalance">KSh 0</b></div></div>
+<div class="panel"><div class="tabs"><button class="active" data-tab="tasks">Available tasks</button><button class="secondary" data-tab="wallet">Wallet</button><button class="secondary" data-tab="history">History</button></div><div id="tabTasks"><div class="toolbar"><h2>Available assignments</h2><span class="muted" id="dailyLimit">0 / 10 today</span></div><div class="notice">Task access fees pay for the specific resources or service described on each task. They are not deposits into the reward pool. Rewards are separately funded from documented WORKHUB business revenue; earnings are not guaranteed.</div><div class="tasks" id="taskList"></div></div>
+<div id="tabWallet" class="hidden"><h2>Your M-Pesa wallet</h2><div class="grid"><div class="stat"><small>Service credits</small><b id="walletService">KSh 0</b></div><div class="stat"><small>Withdrawable earnings</small><b id="walletEarn">KSh 0</b></div></div><div class="grid" style="margin-top:14px"><form id="depositForm" class="task"><h3>Deposit service credits</h3><label>Amount (KES)</label><input name="amount" type="number" min="100" step="1" value="100" required><label>M-Pesa phone</label><input name="phone" placeholder="0712345678" required><button>Send STK Push</button><p class="status" id="depositStatus"></p></form><form id="withdrawForm" class="task"><h3>Withdraw approved earnings</h3><label>Amount (KES)</label><input name="amount" type="number" min="100" step="1" value="100" required><label>M-Pesa phone</label><input name="phone" placeholder="0712345678" required><button>Request payout</button><p class="status" id="withdrawStatus"></p></form></div><h3>Recent transactions</h3><div id="ledger" class="muted">No transactions yet.</div></div>
+<div id="tabHistory" class="hidden"><h2>My submissions</h2><div id="historyList" class="muted">Your submissions will appear here.</div></div></div></section>
+<section class="section"><h2>How WORKHUB works</h2><div class="grid"><div class="panel"><b>1. Register free</b><p class="muted">Create an account and verify your contact details.</p></div><div class="panel"><b>2. Choose a task</b><p class="muted">Review the resource fee, reward, requirements and deadline before joining.</p></div><div class="panel"><b>3. Submit for review</b><p class="muted">Complete the deliverable. Approved rewards are credited to your earnings balance.</p></div></div></section>
+<div class="notice">Important: A task fee purchases the task-specific resources or service shown before payment. It does not buy a guaranteed job or guaranteed earnings. WORKHUB does not fund rewards using other members' fees or recruitment.</div>
+<footer class="footer">© WORKHUB Kenya. All rights reserved. Payments and withdrawals are subject to provider availability, account verification and applicable Kenyan laws.</footer>
 </main>
-
-<footer class="wrap footer">
-© <span id="year"></span> Aviator Predictor AI. Independent analytics service; not affiliated with or endorsed by Spribe or any betting operator. Gambling involves risk. Past performance does not predict future outcomes.
-</footer>
-
 <script>
-let selectedPackage=null;
-let adminToken=null;
-
-document.getElementById('year').textContent=new Date().getFullYear();
-
-function buy(code){
-selectedPackage=code;
-document.getElementById('checkout').classList.remove('hidden');
-document.getElementById('checkoutTitle').textContent='Complete '+({starter:'Starter · KSh 100',pro:'Pro · KSh 500',premium:'Premium · KSh 1,000'}[code])+' payment';
-document.getElementById('checkout').scrollIntoView({behavior:'smooth'});
-}
-
-async function startPayment(){
-const msg=document.getElementById('paymsg');
-msg.textContent='Requesting M-Pesa payment…';
-try{
-const r=await fetch('/api/payments/stk',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({
-phone:document.getElementById('phone').value,
-packageCode:selectedPackage
-})
-});
-const d=await r.json();
-if(!r.ok)throw Error(d.error||'Payment request failed.');
-msg.textContent=d.message||d.error||'Request complete.';
-}catch(e){
-msg.textContent=e.message||'Could not reach payment service. Please try again.';
-}
-}
-
-async function analyze(){
-const raw=document.getElementById('multipliers').value.trim();
-const vals=raw.split(/[,\s]+/).filter(Boolean).map(Number);
-const out=document.getElementById('analysisResult');
-
-if(!raw||!vals.length||vals.some(v=>!Number.isFinite(v)||v<=0)){
-out.textContent='Please enter valid positive multiplier values.';
-return;
-}
-
-out.textContent='Analysing…';
-
-try{
-const r=await fetch('/api/analyze',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({multipliers:vals})
-});
-const d=await r.json();
-if(!r.ok)throw Error(d.error||'Analysis failed.');
-
-out.innerHTML=
-'<strong>Sample size:</strong> '+d.sampleSize+
-'<br><strong>Mean:</strong> '+d.mean+'x &nbsp; <strong>Median:</strong> '+d.median+'x'+
-'<br><strong>Lowest:</strong> '+d.min+'x &nbsp; <strong>Highest:</strong> '+d.max+'x'+
-'<br><br><strong>Observed distribution</strong><br>'+
-d.bands.map(b=>b.label+': '+b.count+' ('+b.percent+'%)').join('<br>')+
-'<br><br>'+d.note;
-}catch(e){
-out.textContent=e.message;
-}
-}
-
-async function checkAccount(){
-const p=document.getElementById('accountPhone').value;
-const out=document.getElementById('accountResult');
-
-if(!p.trim()){
-out.textContent='Please enter your M-Pesa phone number.';
-return;
-}
-
-out.textContent='Checking…';
-
-try{
-const r=await fetch('/api/account/'+encodeURIComponent(p));
-const d=await r.json();
-if(!r.ok)throw Error(d.error||'Could not check account.');
-
-out.textContent=d.packages.length
-?d.packages.map(x=>x.package_code.toUpperCase()+' — '+(x.analyses_total-x.analyses_used)+' of '+x.analyses_total+' analysis sessions remaining').join(' | ')
-:'No paid package found for that number yet.';
-}catch(e){
-out.textContent=e.message;
-}
-}
-
-async function adminLogin(){
-const out=document.getElementById('adminLoginMessage');
-const button=document.getElementById('adminLoginButton');
-
-const email=document.getElementById('adminEmail').value.trim();
-const password=document.getElementById('adminPassword').value;
-
-if(!email||!password){
-out.textContent='Please enter both your administrator email and password.';
-return;
-}
-
-out.textContent='Signing in…';
-button.disabled=true;
-button.textContent='Signing in…';
-
-try{
-const r=await fetch('/api/admin/login',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({email,password})
-});
-
-const d=await r.json();
-
-if(!r.ok)throw Error(d.error||'Login failed. Check your credentials.');
-
-if(!d.token)throw Error('The server did not return a login token.');
-
-adminToken=d.token;
-
-document.getElementById('adminLogin').classList.add('hidden');
-document.getElementById('adminData').classList.remove('hidden');
-
-await loadAdmin();
-
-}catch(e){
-out.textContent=e.message||'Unable to sign in. Please try again.';
-}finally{
-button.disabled=false;
-button.textContent='Sign in as owner';
-}
-}
-
-async function loadAdmin(){
-const out=document.getElementById('overview');
-
-try{
-const r=await fetch('/api/admin/overview',{
-headers:{Authorization:'Bearer '+adminToken}
-});
-
-const d=await r.json();
-
-if(!r.ok)throw Error(d.error||'Unable to load dashboard.');
-
-out.innerHTML=
-'<strong>Gross confirmed collections:</strong> KSh '+(d.totals.grossCollected||0)+
-'<br><strong>Transactions:</strong> '+(d.totals.transactions||0)+
-'<br><strong>Pending payments:</strong> '+(d.totals.pendingPayments||0)+
-'<h3>Recent transactions</h3>'+
-'<div class="tablewrap"><table><thead><tr><th>Phone</th><th>Amount</th><th>Package</th><th>Status</th><th>Receipt</th></tr></thead><tbody>'+
-d.recent.map(x=>'<tr><td>'+escapeHTML(x.phone)+'</td><td>KSh '+escapeHTML(x.amount)+'</td><td>'+escapeHTML(x.package_code)+'</td><td>'+escapeHTML(x.status)+'</td><td>'+escapeHTML(x.mpesa_receipt||'—')+'</td></tr>').join('')+
-'</tbody></table></div>';
-
-}catch(e){
-out.textContent=e.message;
-adminToken=null;
-document.getElementById('adminLogin').classList.remove('hidden');
-document.getElementById('adminData').classList.add('hidden');
-}
-}
-
-function escapeHTML(value){
-return String(value??'').replace(/[&<>"']/g,function(c){
-return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-});
-}
-
-function adminLogout(){
-adminToken=null;
-document.getElementById('adminLogin').classList.remove('hidden');
-document.getElementById('adminData').classList.add('hidden');
-document.getElementById('adminPassword').value='';
-document.getElementById('adminLoginMessage').textContent='You have signed out.';
-}
+const $=s=>document.querySelector(s);let token=localStorage.getItem("workhub_token")||"",user=null,mode="register";
+const money=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})}});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d}
+function showAuth(which){mode=which;$("#authPanel").classList.remove("hidden");$("#authTitle").textContent=which==="register"?"Create your free account":"Sign in";$("#nameField").classList.toggle("hidden",which!=="register");$("#phoneField").required=which==="register";$("#nameField input").required=which==="register";$("#authSubmit").textContent=which==="register"?"Create account":"Sign in";$("#authForm").elements.password.autocomplete=which==="register"?"new-password":"current-password";$("#authPanel").scrollIntoView({behavior:"smooth"});}
+$("#registerOpen").onclick=$("#heroJoin").onclick=()=>showAuth("register");$("#loginOpen").onclick=()=>showAuth("login");$("#authClose").onclick=()=>$("#authPanel").classList.add("hidden");$("#browse").onclick=()=>$("#memberArea").scrollIntoView({behavior:"smooth"});
+$("#authForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await api("/api/auth/"+mode,{method:"POST",body:JSON.stringify(mode==="register"?f:{login:f.email,password:f.password})});token=d.token;localStorage.setItem("workhub_token",token);$("#authStatus").textContent="";$("#authPanel").classList.add("hidden");await loadWorkspace();}catch(err){$("#authStatus").textContent=err.message;}};
+$("#logout").onclick=()=>{token="";user=null;localStorage.removeItem("workhub_token");$("#memberArea").classList.add("hidden");};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.classList.remove("active");x.classList.add("secondary")});b.classList.add("active");b.classList.remove("secondary");["tasks","wallet","history"].forEach(t=>$("#tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("hidden",b.dataset.tab!==t));if(b.dataset.tab==="wallet")loadWallet();});
+async function loadWorkspace(){try{const d=await api("/api/me");user=d.user;$("#welcome").textContent="Welcome, "+user.name;$("#memberArea").classList.remove("hidden");$("#serviceBalance").textContent=money(user.service_balance);$("#earningsBalance").textContent=money(user.earnings_balance);$("#pendingBalance").textContent=money(user.pending_earnings);$("#dailyLimit").textContent=d.limits.completedOrJoinedToday+" / 10 today";await loadTasks();}catch(e){token="";localStorage.removeItem("workhub_token");}}
+async function loadTasks(){const d=await api("/api/tasks");$("#taskList").innerHTML=d.tasks.map(t=>'<article class="task"><div class="row"><span class="tag">'+t.department+'</span><span class="tag">'+t.difficulty+'</span></div><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.description)+'</p><div class="row"><span class="muted">Task access</span><b>'+money(t.participation_fee)+'</b></div><div class="row"><span class="muted">Advertised reward</span><span class="price">'+money(t.reward_amount)+'</span></div><p class="muted">Resources: '+escapeHtml(t.resource_description)+'</p><p class="muted">Deliverable: '+escapeHtml(t.deliverable)+'</p><button onclick="joinTask(\''+t.id+'\')">Pay fee & start task</button></article>').join("")||'<p class="muted">No funded and approved tasks are available right now.</p>';}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+window.joinTask=async id=>{if(!confirm("Join this task? The displayed fee will be deducted from your service credits. The advertised reward is subject to successful verification."))return;try{const d=await api("/api/tasks/"+id+"/join",{method:"POST",body:"{}"});const content=prompt("Enter your completed work (at least 20 characters). You can also submit later from task instructions.");if(content)await api("/api/tasks/"+id+"/submit",{method:"POST",body:JSON.stringify({content})});alert(d.message);await loadWorkspace();}catch(e){alert(e.message);}};
+async function loadWallet(){try{const d=await api("/api/wallet");$("#walletService").textContent=money(d.serviceBalance);$("#walletEarn").textContent=money(d.earningsBalance);$("#ledger").innerHTML=d.ledger.map(x=>'<p>'+escapeHtml(x.created_at)+' · '+escapeHtml(x.description)+' · '+money(x.amount)+' · '+escapeHtml(x.status)+'</p>').join("")||"No transactions yet.";}catch(e){alert(e.message);}}
+$("#depositForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await api("/api/wallet/deposit",{method:"POST",body:JSON.stringify({amount:Number(f.amount),phone:f.phone})});$("#depositStatus").textContent=d.message+" Reference: "+d.reference;}catch(err){$("#depositStatus").textContent=err.message;}};
+$("#withdrawForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await api("/api/wallet/withdraw",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({amount:Number(f.amount),phone:f.phone})});$("#withdrawStatus").textContent=d.message+" Reference: "+d.reference;}catch(err){$("#withdrawStatus").textContent=err.message;}};
+if(token)loadWorkspace();
 </script>
-</body>
-</html>
+</body></html>

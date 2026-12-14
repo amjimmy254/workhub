@@ -1,0 +1,9 @@
+name = "workhub-hourly-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-14"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[vars]
+# Set WORKHUB_INTERNAL_URL and WORKHUB_CRON_SECRET as Worker secrets/vars in Cloudflare.

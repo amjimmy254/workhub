@@ -1,37 +1,43 @@
 services:
   - type: web
-    name: aviator-predictor-ai
+    name: workhub-kenya
     runtime: node
     plan: starter
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /health
-    disk:
-      name: aviator-data
-      mountPath: /var/data
-      sizeGB: 1
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: DB_PATH
-        value: /var/data/aviator.sqlite
+        value: /var/data/workhub.sqlite
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
-      - key: ADMIN_PASSWORD_HASH
+      - key: ADMIN_PASSWORD
         sync: false
-      - key: MPESA_ENV
-        value: sandbox
-      - key: MPESA_CONSUMER_KEY
+      - key: ADMIN_PHONE
         sync: false
-      - key: MPESA_CONSUMER_SECRET
+      - key: WORKHUB_PUBLIC_URL
         sync: false
-      - key: MPESA_SHORTCODE
+      - key: WORKHUB_CRON_SECRET
         sync: false
-      - key: MPESA_PASSKEY
+      - key: PALPLUSS_API_KEY
         sync: false
-      - key: MPESA_CALLBACK_URL
+      - key: PALPLUSS_WEBHOOK_SECRET
         sync: false
-      - key: MPESA_TRANSACTION_TYPE
-        value: CustomerPayBillOnline
+      - key: PALPLUSS_API_BASE_URL
+        value: https://api.palpluss.com/v1
+      - key: WORKHUB_DEPOSITS_ENABLED
+        value: "false"
+      - key: WORKHUB_WITHDRAWALS_ENABLED
+        value: "false"
+      - key: PALPLUSS_B2C_FEES_CONFIRMED
+        value: "false"
+      - key: WORKHUB_PALPLUSS_PAYOUTS_AUTHORIZED
+        value: "false"
+    disk:
+      name: workhub-data
+      mountPath: /var/data
+      sizeGB: 1
