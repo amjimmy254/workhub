@@ -42,6 +42,18 @@ function mount(){
  <section class="wh-page" id="wh-support"><div class="wh-card"><h3>Contact support</h3><form id="whTicket" class="wh-form"><label>Subject<input name="subject" minlength="5" maxlength="120" required></label><label>Category<select name="category"><option value="account">Account</option><option value="tasks">Tasks and submissions</option><option value="wallet">Wallet and payments</option><option value="technical">Technical issue</option><option value="general">General</option></select></label><label>Describe the issue<textarea name="message" minlength="15" maxlength="4000" required></textarea></label><button>Create support ticket</button><p id="whTicketMsg" class="wh-muted"></p></form></div><div class="wh-card"><h3>Your support tickets</h3><div id="whTickets"></div></div></section>
  </div>`;
  area.appendChild(shell);
+ const legacy=area.querySelector(".panel");
+ if(legacy){
+  legacy.querySelector(".tabs")?.remove();
+  const taskPane=area.querySelector("#tabTasks"),walletPane=area.querySelector("#tabWallet"),historyPane=area.querySelector("#tabHistory");
+  const activeList=area.querySelector("#activeTaskList"),activeHeading=activeList?.previousElementSibling;
+  if(activeHeading&&activeList){$("#wh-work").append(activeHeading,activeList);}
+  if(taskPane)$("#wh-tasks").append(taskPane);
+  if(walletPane)$("#wh-wallet").append(walletPane);
+  if(historyPane)$("#wh-work").append(historyPane);
+  legacy.remove();
+  const oldStats=area.querySelector(":scope > .grid");if(oldStats)oldStats.style.display="none";
+ }
  shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.wh)));
  $("#whTaskSearch").addEventListener("input",filterTasks);
  $("#whStatement").addEventListener("click",downloadStatement);
