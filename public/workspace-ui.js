@@ -28,6 +28,7 @@ const css=`
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
  const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+ const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css";document.head.appendChild(theme);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<div class="wh-head"><div><h2>Member workspace</h2><p>Track your tasks, earnings, updates and account.</p></div><span class="wh-pill">WORKHUB · KENYA</span></div>
  <nav class="wh-nav" aria-label="Member navigation">
