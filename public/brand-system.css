@@ -342,3 +342,112 @@ body.wh-authenticated #whShell .wh-card,body.wh-authenticated #whShell .wh-stat{
  body.wh-authenticated #whShell .wh-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:360px){body.wh-authenticated #whShell .wh-grid{grid-template-columns:1fr 1fr!important}}
+
+
+/* Consistent card proportions and readable typography across WORKHUB. */
+body:not(.wh-document) .panel,
+body:not(.wh-document) .hero-card,
+body:not(.wh-document) .stat,
+body:not(.wh-document) .task,
+body:not(.wh-document) .market-card,
+html body #whShell .wh-card,
+html body #whShell .wh-stat,
+html body #whShell .wh-dashboard-panel,
+html body #whShell .wh-rule-tier,
+html body #whShell .wh-opportunity,
+html body #whShell .wh-wallet-panel .stat,
+html body #whShell .wh-wallet-panel form.task{
+ box-sizing:border-box!important;
+ padding:14px!important;
+ border-radius:14px!important;
+}
+html body #whShell .wh-card,
+html body #whShell .wh-dashboard-panel,
+html body #whShell .wh-rule-tier,
+html body #whShell .wh-opportunity{
+ min-height:0!important;
+}
+html body #whShell .wh-card h3,
+html body #whShell .wh-dashboard-panel h3,
+html body #whShell .wh-rule-tier h3{
+ font-size:15px!important;
+ line-height:1.35!important;
+ font-weight:750!important;
+ margin:0 0 8px!important;
+}
+html body #whShell .wh-card p,
+html body #whShell .wh-dashboard-panel p,
+html body #whShell .wh-rule-tier p{
+ font-size:13px!important;
+ line-height:1.5!important;
+}
+html body #whShell .wh-stat small,
+html body #whShell .wh-rule-tier small,
+html body #whShell .wh-muted,
+html body #whShell .wh-opportunity-copy small{
+ font-size:12px!important;
+ line-height:1.4!important;
+}
+html body #whShell .wh-stat strong{
+ font-size:clamp(18px,2vw,22px)!important;
+ line-height:1.25!important;
+ margin-top:5px!important;
+}
+html body #whShell .wh-rule-tier strong{
+ font-size:17px!important;
+ line-height:1.3!important;
+}
+html body #whShell .wh-opportunity-copy b{
+ font-size:14px!important;
+ line-height:1.35!important;
+}
+html body #whShell .wh-pill,
+html body #whShell .wh-opportunity-status{
+ font-size:11px!important;
+ line-height:1.25!important;
+}
+html body #whShell .wh-grid,
+html body #whShell .wh-dashboard-top,
+html body #whShell .wh-rules-grid,
+html body #whShell .wh-opportunity-grid{
+ align-items:stretch!important;
+ gap:12px!important;
+}
+html body #whShell .wh-stat{
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:center!important;
+ min-height:86px!important;
+}
+html body #whShell .wh-empty{
+ padding:16px!important;
+ font-size:13px!important;
+ line-height:1.5!important;
+}
+@media(max-width:760px){
+ html body #whShell .wh-card,
+ html body #whShell .wh-stat,
+ html body #whShell .wh-dashboard-panel,
+ html body #whShell .wh-rule-tier,
+ html body #whShell .wh-opportunity,
+ html body #whShell .wh-wallet-panel .stat,
+ html body #whShell .wh-wallet-panel form.task{
+  padding:12px!important;
+ }
+ html body #whShell .wh-card h3,
+ html body #whShell .wh-dashboard-panel h3,
+ html body #whShell .wh-rule-tier h3{font-size:14px!important}
+ html body #whShell .wh-card p,
+ html body #whShell .wh-dashboard-panel p,
+ html body #whShell .wh-rule-tier p{font-size:12px!important}
+ html body #whShell .wh-stat small,
+ html body #whShell .wh-rule-tier small,
+ html body #whShell .wh-muted,
+ html body #whShell .wh-opportunity-copy small{font-size:11px!important}
+ html body #whShell .wh-stat strong{font-size:18px!important}
+ html body #whShell .wh-grid,
+ html body #whShell .wh-dashboard-top,
+ html body #whShell .wh-rules-grid,
+ html body #whShell .wh-opportunity-grid{gap:9px!important}
+ html body #whShell .wh-stat{min-height:78px!important}
+}
