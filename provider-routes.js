@@ -100,7 +100,77 @@ async function fetchCpxSurveys(req) {
   const surveys=payload.surveys.map(s=>{const href=String(s.href_new||s.href||"");let safeUrl=null;try{const parsed=new URL(href);if(parsed.protocol==="https:"&&(parsed.hostname==="cpx-research.com"||parsed.hostname.endsWith(".cpx-research.com")))safeUrl=parsed.toString();}catch{}if(!safeUrl)return null;return{id:String(s.id||""),minutes:Number(s.loi)||null,payout:Number.isFinite(Number(s.payout))?Number(s.payout):null,publisherPayoutUsd:Number.isFinite(Number(s.payout_publisher_usd))?Number(s.payout_publisher_usd):null,qualityScore:Number.isFinite(Number(s.quality_score??s.score))?Number(s.quality_score??s.score):null,webcamRequired:String(s.webcam)==="1",url:safeUrl};}).filter(s=>s&&s.id).slice(0,12);
   return{surveys,countAvailable:Number(payload.count_available_surveys)||surveys.length,countReturned:surveys.length};
 }
+function bitlabsConfig() {
+  return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"};
+}
+function verifyBitlabsCallback(req,secret) {
+  const publicUrl=String(process.env.WORKHUB_PUBLIC_URL||"").trim();
+  if(!publicUrl)return false;
+  let origin;
+  try { origin=new URL(publicUrl).origin; } catch { return false; }
+  const rawUrl=origin+String(req.originalUrl||"");
+  const marker=rawUrl.lastIndexOf("&hash=");
+  if(marker<0)return false;
+  const supplied=rawUrl.slice(marker+6);
+  if(!/^[a-f0-9]{40}$/i.test(supplied)||supplied.includes("&"))return false;
+  const expected=crypto.createHmac("sha1",secret).update(rawUrl.slice(0,marker)).digest("hex");
+  return secureEqual(expected.toLowerCase(),supplied.toLowerCase());
+}
+function bitlabsWallUrl(req) {
+  const c=bitlabsConfig();
+  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is not connected yet. Publisher approval and WORKHUB-specific credentials are required.");e.status=503;throw e;}
+  const url=new URL("https://web.bitlabs.ai/");
+  url.searchParams.set("uid",String(req.user.id));
+  url.searchParams.set("token",c.appToken);
+  url.searchParams.set("display_mode","surveys,offers,gaming");
+  url.searchParams.set("sdk","TAB");
+  return url.toString();
+}
 function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
+  app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
+    try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
+    catch(e){return json(res,{error:e.message},e.status||503);}
+  });
+  const bitlabsCallback=async(req,res)=>{
+    try {
+      const c=bitlabsConfig();
+      if(!c.enabled||!c.appSecret)return res.status(503).type("text").send("provider disabled");
+      if(!verifyBitlabsCallback(req,c.appSecret))return res.status(403).type("text").send("invalid signature");
+      const q=req.query||{};
+      const memberId=String(q.uid||"").trim(),txId=String(q.tx||"").trim();
+      const state=String(q.offer_state||"").trim().toUpperCase();
+      const reward=Number(q.val||0),usd=Number(q.usd||0);
+      const offerId=String(q.offer_id||"bitlabs").slice(0,120);
+      const taskName=String(q.task_name||q.offer_name||"BitLabs assignment").slice(0,300);
+      const ref=String(q.ref||"").trim();
+      if(!UUID_RE.test(memberId)||txId.length<1||txId.length>200||!["COMPLETED","PENDING","RECONCILED","NONE"].includes(state)||!Number.isFinite(reward)||reward<0||!Number.isFinite(usd)||usd<0)return res.status(400).type("text").send("invalid callback");
+      if(state==="PENDING"||state==="NONE")return res.status(200).type("text").send("ok");
+      await tx(async db=>{
+        const targetTx=state==="RECONCILED"&&ref?ref:txId;
+        const prior=(await db.query("SELECT * FROM provider_leads WHERE provider='bitlabs' AND provider_transaction_id=$1 FOR UPDATE",[targetTx])).rows[0];
+        if(state==="COMPLETED") {
+          if(prior) {
+            if(prior.member_id!==memberId)throw Error("BitLabs transaction member mismatch");
+            if(prior.status!=="paid")await db.query("UPDATE provider_leads SET status='provider_confirmed',provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency='BitLabs app currency',task_name=$3,raw_event=$4::jsonb,updated_at=now() WHERE id=$5",[usd,reward,taskName,JSON.stringify({state,txId,offerId,taskName,reward,usd,ref}),prior.id]);
+          } else {
+            await db.query("INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('bitlabs',$1,$2,$3,$4,$5,$6,'BitLabs app currency','provider_confirmed',$7::jsonb)",[txId,memberId,offerId,taskName,usd,reward,JSON.stringify({state,txId,offerId,taskName,reward,usd,ref})]);
+          }
+        } else if(state==="RECONCILED") {
+          if(prior) {
+            if(prior.member_id!==memberId)throw Error("BitLabs reconciliation member mismatch");
+            await db.query("UPDATE provider_leads SET status=CASE WHEN status='paid' THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",[JSON.stringify({state,txId,ref,reward,usd,offerId}),prior.id]);
+          } else {
+            await db.query("INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('bitlabs',$1,$2,$3,$4,$5,$6,'BitLabs app currency','provider_reversed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",[txId,memberId,offerId,taskName,usd,reward,JSON.stringify({state,txId,ref,reward,usd,offerId})]);
+          }
+        }
+      });
+      return res.status(200).type("text").send("ok");
+    } catch(e) {
+      console.error("WORKHUB_BITLABS_CALLBACK_ERROR",e);
+      return res.status(500).type("text").send("retry");
+    }
+  };
+  app.get("/api/providers/bitlabs/callback",bitlabsCallback);
   app.get("/api/my/cpx-surveys",auth,async(req,res)=>{try{return json(res,{provider:"CPX Research",...await fetchCpxSurveys(req)});}catch(e){return json(res,{error:e.message},e.status||502);}});
   app.get("/api/my/provider-offers", auth, async (req,res) => {
     try {
@@ -197,7 +267,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
     );
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
-    return json(res,{leads:r.rows,funds:funds.rows,connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),cpxEnabled:cpxConfig().enabled,cpxCredentialsConfigured:Boolean(cpxConfig().appId&&cpxConfig().secureHash)}});
+    return json(res,{leads:r.rows,funds:funds.rows,connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),cpxEnabled:cpxConfig().enabled,cpxCredentialsConfigured:Boolean(cpxConfig().appId&&cpxConfig().secureHash),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
   });
 
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
