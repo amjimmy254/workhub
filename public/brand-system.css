@@ -649,3 +649,53 @@ body.wh-document p,body.wh-document li{color:#52677f!important}
 body.wh-document a{color:#2459d3!important}
 body.wh-document .note,body.wh-document .card{background:#edf7f8!important;border-color:#cce8e7!important;color:#285a60!important}
 body.wh-document .note{border-left-color:#13a89a!important}
+
+
+/* WORKHUB bright professional identity: porcelain, royal blue and teal */
+:root{
+ --wh-ink:#172b45;--wh-muted:#53677f;--wh-line:#d9e3ef;--wh-surface:#ffffff;
+ --wh-canvas:#f4f7fb;--wh-accent:#2457a6;--wh-accent-soft:#eaf1fb;
+ --wh-warm:#b88936;--wh-radius:16px;--wh-shadow:0 8px 24px rgba(24,48,78,.07);
+ color-scheme:light
+}
+html,body{background:#f4f7fb!important;color:#172b45!important}
+body:not(.wh-document){background:linear-gradient(180deg,#f8faff 0%,#f1f5fa 100%)!important;color:#172b45!important}
+body:not(.wh-document) header{background:rgba(255,255,255,.97)!important;border-color:#dce5ef!important;box-shadow:0 4px 18px rgba(25,48,78,.06)!important}
+body:not(.wh-document) .brand,body:not(.wh-document) .hero h1{color:#172b45!important}
+body:not(.wh-document) .brand span,body:not(.wh-document) .hero-card strong,body:not(.wh-document) .price,body:not(.wh-document) .tier b{color:#2457a6!important}
+body:not(.wh-document) .eyebrow{color:#087f83!important}
+body:not(.wh-document) .hero-card,body:not(.wh-document) .panel,body:not(.wh-document) .task,body:not(.wh-document) .stat,body:not(.wh-document) .market-card,body:not(.wh-document) .trust-item{
+ background:#fff!important;color:#172b45!important;border:1px solid #dce5ef!important;border-radius:16px!important;box-shadow:0 8px 24px rgba(24,48,78,.07)!important
+}
+body:not(.wh-document) .muted,body:not(.wh-document) .hero p,body:not(.wh-document) .market-card p,body:not(.wh-document) .task p,body:not(.wh-document) .stat small{color:#53677f!important}
+body:not(.wh-document) button:not(.secondary),body:not(.wh-document) .btn:not(.secondary){background:#2457a6!important;color:#fff!important;border:1px solid #2457a6!important;box-shadow:0 5px 13px rgba(36,87,166,.16)!important;font-weight:800!important}
+body:not(.wh-document) button.secondary,body:not(.wh-document) .btn.secondary{background:#eef3fa!important;color:#23466f!important;border:1px solid #d3dfed!important;font-weight:750!important}
+body:not(.wh-document) input,body:not(.wh-document) textarea,body:not(.wh-document) select{background:#fff!important;color:#172b45!important;border:1px solid #cbd8e7!important}
+body:not(.wh-document) label{color:#314a67!important;font-weight:750!important}
+body:not(.wh-document) .notice{background:#edf6f7!important;color:#24545c!important;border-left-color:#07868a!important}
+body:not(.wh-document) .tag{background:#edf3fb!important;border-color:#d4e0ef!important;color:#31557d!important}
+body:not(.wh-document) .footer{border-color:#dce5ef!important;color:#53677f!important}
+body:not(.wh-document) .nav-links a{color:#314a67!important;font-weight:750!important}
+body:not(.wh-document) .nav-links a:hover{color:#087f83!important}
+body:not(.wh-document) .tier{background:#fff!important;border-color:#dce5ef!important}
+body:not(.wh-document) .tier small{color:#53677f!important}
+body:not(.wh-document) .pill-note{background:#e9f5f3!important;border-color:#c9e6e1!important;color:#087f83!important}
+body:not(.wh-document) .faq summary{color:#203b5a!important;font-weight:800!important}
+body:not(.wh-document) .trust-item b,body:not(.wh-document) .market-card h3,body:not(.wh-document) .task h3{color:#172b45!important;font-weight:800!important}
+body:not(.wh-document) .section h2,body:not(.wh-document) h2,body:not(.wh-document) h3{font-weight:800!important}
+body:not(.wh-document) p,body:not(.wh-document) li,body:not(.wh-document) small,body:not(.wh-document) label{font-weight:600}
+body:not(.wh-document) .nav-links.open{background:#fff!important}
+body:not(.wh-document) #authPanel{background:#fff!important;color:#172b45!important;border-color:#dce5ef!important}
+body:not(.wh-document) #authPanel h2{color:#172b45!important;font-weight:850!important}
+body:not(.wh-document) #authPanel .auth-switch{color:#53677f!important}
+body:not(.wh-document) #authPanel a{color:#2457a6!important;font-weight:800!important}
+body.wh-document{background:#f4f7fb!important;color:#172b45!important}
+body.wh-document .wrap{background:#fff!important;border-color:#dce5ef!important}
+body.wh-document h1,body.wh-document h2{color:#172b45!important;font-weight:850!important}
+body.wh-document p,body.wh-document li{color:#53677f!important;font-weight:600!important}
+body.wh-document a{color:#2457a6!important;font-weight:800!important}
+@media(max-width:760px){
+ body:not(.wh-document) .nav-links{background:#fff!important;border-color:#dce5ef!important}
+ body:not(.wh-document) .nav-links a{color:#314a67!important}
+ body:not(.wh-document) .menu-toggle{background:#eef3fa!important;color:#2457a6!important;border-color:#d3dfed!important}
+}
