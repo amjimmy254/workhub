@@ -451,3 +451,201 @@ html body #whShell .wh-empty{
  html body #whShell .wh-opportunity-grid{gap:9px!important}
  html body #whShell .wh-stat{min-height:78px!important}
 }
+
+
+/* WORKHUB elegant bright identity: porcelain, royal blue, teal and champagne. */
+:root{
+ --wh-ink:#17263a!important;
+ --wh-muted:#5d6f84!important;
+ --wh-line:#dce6f0!important;
+ --wh-surface:#ffffff!important;
+ --wh-canvas:#f3f7fc!important;
+ --wh-accent:#2459d3!important;
+ --wh-accent-soft:#e9f0ff!important;
+ --wh-warm:#b78336!important;
+ --wh-danger:#b64050!important;
+ --wh-radius:16px!important;
+ --wh-shadow:0 12px 34px rgba(30,58,95,.09)!important;
+ color-scheme:light!important;
+}
+html,body{background:#f3f7fc!important;color:#17263a!important}
+body:not(.wh-document){
+ background:radial-gradient(ellipse at 8% 0%,rgba(73,132,238,.13),transparent 32%),radial-gradient(ellipse at 100% 4%,rgba(34,183,164,.10),transparent 28%),#f3f7fc!important;
+ color:#17263a!important;
+}
+body:not(.wh-document)>header{
+ background:rgba(255,255,255,.94)!important;border-color:#dce6f0!important;
+ box-shadow:0 5px 22px rgba(31,58,92,.07)!important;backdrop-filter:blur(18px)!important;
+}
+body:not(.wh-document) .brand,body:not(.wh-document) .hero h1{color:#17263a!important}
+body:not(.wh-document) .brand span,body:not(.wh-document) .hero-card strong,body:not(.wh-document) .price{color:#2459d3!important}
+body:not(.wh-document) .eyebrow{color:#087f83!important}
+body:not(.wh-document) .hero-card,
+body:not(.wh-document) .panel,
+body:not(.wh-document) .task,
+body:not(.wh-document) .stat,
+body:not(.wh-document) .market-card,
+body:not(.wh-document) .trust-item{
+ background:linear-gradient(145deg,#fff,#fafdff)!important;color:#17263a!important;
+ border:1px solid #dce6f0!important;border-radius:16px!important;
+ box-shadow:0 10px 28px rgba(31,58,92,.075)!important;
+}
+body:not(.wh-document) .muted,body:not(.wh-document) .hero p,
+body:not(.wh-document) .market-card p,body:not(.wh-document) .task p{color:#5d6f84!important}
+body:not(.wh-document) button:not(.secondary),
+body:not(.wh-document) .btn:not(.secondary){
+ background:linear-gradient(115deg,#2459d3,#3478ed)!important;color:#fff!important;
+ border:1px solid #2459d3!important;box-shadow:0 6px 16px rgba(36,89,211,.2)!important;
+}
+body:not(.wh-document) button.secondary,body:not(.wh-document) .btn.secondary{
+ background:#edf3ff!important;color:#234b9d!important;border:1px solid #cbdafd!important;box-shadow:none!important;
+}
+body:not(.wh-document) input,body:not(.wh-document) textarea,body:not(.wh-document) select{
+ background:#fff!important;color:#17263a!important;border:1px solid #cbd8e8!important;
+}
+body:not(.wh-document) label{color:#344a63!important}
+body:not(.wh-document) .notice{background:#e9f7f5!important;color:#145c5a!important;border-left-color:#17a99b!important}
+body:not(.wh-document) .tag{background:#edf3ff!important;border-color:#d4e1fb!important;color:#315a9f!important}
+body:not(.wh-document) .footer{border-color:#dce6f0!important;color:#5d6f84!important}
+body:not(.wh-document) a{color:#2459d3!important}
+body:not(.wh-document) a:hover{color:#143d9b!important}
+@media(max-width:760px){
+ body:not(.wh-document) .nav-links{background:#fff!important;border-color:#dce6f0!important;box-shadow:18px 0 50px rgba(20,42,75,.16)!important}
+ body:not(.wh-document) .nav-links a{color:#263b55!important}
+ body:not(.wh-document) .nav-links a:hover{background:#edf3ff!important}
+ body:not(.wh-document) .menu-toggle{background:#edf3ff!important;color:#2459d3!important;border-color:#d4e1fb!important}
+ body.wh-public-menu-open:before{background:rgba(23,38,58,.38)!important}
+}
+/* Member app surfaces and header */
+html body.wh-authenticated,html body.wh-authenticated main.wrap{background:#f3f7fc!important;color:#17263a!important}
+html body.wh-authenticated #memberArea{background:linear-gradient(135deg,#f5f8ff,#f1f8f8)!important;color:#17263a!important}
+html body.wh-authenticated #whShell{
+ background:#f3f7fc!important;border-color:#dce6f0!important;
+ box-shadow:0 18px 50px rgba(31,58,92,.08)!important;
+}
+html body.wh-authenticated #whShell>.wh-head{
+ background:linear-gradient(105deg,#fff 0%,#f4f8ff 64%,#effaf8 100%)!important;
+ border-bottom:1px solid #dce6f0!important;
+ box-shadow:0 4px 16px rgba(31,58,92,.045)!important;
+}
+html body.wh-authenticated #whShell .wh-head h2,
+html body.wh-authenticated #whShell .wh-head p,
+html body.wh-authenticated #whGreeting{color:#17263a!important}
+html body.wh-authenticated #whShell>.wh-nav{
+ background:#fff!important;border-color:#dce6f0!important;
+ box-shadow:5px 0 20px rgba(31,58,92,.035)!important;
+}
+html body.wh-authenticated #whShell>.wh-nav button{
+ background:transparent!important;color:#53677f!important;border:1px solid transparent!important;
+ box-shadow:none!important;
+}
+html body.wh-authenticated #whShell>.wh-nav button:hover{
+ background:#edf3ff!important;color:#2459d3!important;border-color:#d8e4fc!important;
+}
+html body.wh-authenticated #whShell>.wh-nav button.active{
+ background:linear-gradient(110deg,#2459d3,#3478ed)!important;color:#fff!important;
+ border-color:#2459d3!important;box-shadow:0 5px 14px rgba(36,89,211,.19)!important;
+}
+html body.wh-authenticated #whShell>.wh-content{
+ background:linear-gradient(135deg,#f5f8fd,#f2f8f8)!important;color:#17263a!important;
+}
+html body.wh-authenticated #whShell .wh-card,
+html body.wh-authenticated #whShell .wh-stat,
+html body.wh-authenticated #whShell .wh-dashboard-panel,
+html body.wh-authenticated #whShell .wh-rule-tier,
+html body.wh-authenticated #whShell .wh-opportunity,
+html body.wh-authenticated #whShell .wh-wallet-panel,
+html body.wh-authenticated #whShell .wh-chart{
+ background:linear-gradient(145deg,#fff,#fafdff)!important;
+ color:#17263a!important;border:1px solid #dce6f0!important;
+ box-shadow:0 9px 24px rgba(31,58,92,.065)!important;
+}
+html body.wh-authenticated #whShell .wh-card h3,
+html body.wh-authenticated #whShell .wh-dashboard-panel h3,
+html body.wh-authenticated #whShell .wh-rule-tier h3,
+html body.wh-authenticated #whShell .wh-wallet-panel h3{color:#1b3150!important}
+html body.wh-authenticated #whShell .wh-card p,
+html body.wh-authenticated #whShell .wh-dashboard-panel p,
+html body.wh-authenticated #whShell .wh-rule-tier p,
+html body.wh-authenticated #whShell .wh-muted,
+html body.wh-authenticated #whShell .wh-opportunity-copy small{color:#5d6f84!important}
+html body.wh-authenticated #whShell .wh-stat small,
+html body.wh-authenticated #whShell .wh-rule-tier small{color:#53677f!important}
+html body.wh-authenticated #whShell .wh-stat strong,
+html body.wh-authenticated #whShell .wh-dashboard-panel strong{color:#1d3f78!important}
+html body.wh-authenticated #whShell .wh-pill,
+html body.wh-authenticated #whShell .wh-opportunity-status{
+ background:#eaf1ff!important;border:1px solid #d3e0fb!important;color:#315a9f!important;
+}
+html body.wh-authenticated #whShell .wh-opportunity-status.live{
+ background:#e4f7f1!important;border-color:#b8e8d8!important;color:#08785d!important;
+}
+html body.wh-authenticated #whShell .wh-opportunity-icon{
+ background:linear-gradient(145deg,#eaf1ff,#e8f8f5)!important;
+ border-color:#d2e2f3!important;color:#2459d3!important;
+}
+html body.wh-authenticated #whShell .wh-level-badge.starter{background:#edf3ff!important;border-color:#cbdafd!important;color:#315a9f!important}
+html body.wh-authenticated #whShell .wh-level-badge.bronze{background:#fff2e8!important;border-color:#f1d0b4!important;color:#99572c!important}
+html body.wh-authenticated #whShell .wh-level-badge.silver{background:#edf2f7!important;border-color:#d2dce7!important;color:#52677e!important}
+html body.wh-authenticated #whShell .wh-level-badge.gold{background:#fff7df!important;border-color:#f0d58c!important;color:#8a641b!important}
+html body.wh-authenticated #whShell .wh-level-badge.elite{background:#f1edff!important;border-color:#d9ceff!important;color:#6345ad!important}
+html body.wh-authenticated #whShell .wh-header-membership{
+ background:linear-gradient(110deg,#fff8e7,#fff)!important;border-color:#ecd9a8!important;
+ box-shadow:0 5px 16px rgba(155,117,41,.09)!important;
+}
+html body.wh-authenticated #whShell .wh-header-membership-meta{color:#5d6f84!important}
+html body.wh-authenticated #whShell .wh-header-membership strong{color:#1d3f78!important}
+html body.wh-authenticated #whShell .wh-header-progress{background:#e4eaf2!important}
+html body.wh-authenticated #whShell .wh-header-progress span,
+html body.wh-authenticated #whShell .wh-progress-track span{background:linear-gradient(90deg,#e1b65e,#f0d58b)!important}
+html body.wh-authenticated #whShell .wh-progress-track{background:#e4eaf2!important}
+html body.wh-authenticated #whShell .wh-rule-tier.current{
+ border-color:#e0b85f!important;box-shadow:inset 0 0 0 1px #e0b85f,0 8px 20px rgba(155,117,41,.08)!important;
+}
+html body.wh-authenticated #whShell .wh-form label{color:#344a63!important}
+html body.wh-authenticated #whShell .wh-form input,
+html body.wh-authenticated #whShell .wh-form textarea,
+html body.wh-authenticated #whShell .wh-form select,
+html body.wh-authenticated #whShell input,
+html body.wh-authenticated #whShell textarea,
+html body.wh-authenticated #whShell select{
+ background:#fff!important;color:#17263a!important;border:1px solid #cbd8e8!important;
+}
+html body.wh-authenticated #whShell .wh-form button,
+html body.wh-authenticated #whShell .wh-action,
+html body.wh-authenticated #whShell .wh-dashboard-actions button:not(.wh-secondary){
+ background:linear-gradient(115deg,#2459d3,#3478ed)!important;color:#fff!important;
+ border:1px solid #2459d3!important;box-shadow:0 5px 14px rgba(36,89,211,.18)!important;
+}
+html body.wh-authenticated #whShell .wh-secondary{
+ background:#edf3ff!important;color:#234b9d!important;border:1px solid #cbdafd!important;
+}
+html body.wh-authenticated #whShell .wh-table th{background:#edf3ff!important;color:#315078!important}
+html body.wh-authenticated #whShell .wh-table td{color:#40566f!important;border-color:#e2eaf2!important}
+html body.wh-authenticated #whShell .wh-empty{
+ background:#f7faff!important;border-color:#cbd8e8!important;color:#5d6f84!important;
+}
+html body.wh-authenticated #whShell .wh-chart svg text{fill:#5d6f84!important}
+html body.wh-authenticated #whShell .wh-chart svg line{stroke:#dce6f0!important}
+/* Admin dashboard follows the same bright professional palette. */
+html body #admin .aw-nav{background:#fff!important;border-color:#dce6f0!important;box-shadow:0 8px 22px rgba(31,58,92,.06)!important}
+html body #admin .aw-nav button{background:#edf3ff!important;color:#405b7a!important;border-color:#d7e3f5!important}
+html body #admin .aw-nav button.active{background:linear-gradient(110deg,#2459d3,#3478ed)!important;color:#fff!important;border-color:#2459d3!important}
+html body #admin .aw-kpi,html body #admin .aw-chart{background:#fff!important;border-color:#dce6f0!important;box-shadow:0 8px 22px rgba(31,58,92,.06)!important}
+html body #admin .aw-kpi small,html body #admin .aw-legend{color:#5d6f84!important}
+html body #admin .aw-kpi strong{color:#1d3f78!important}
+html body #admin .aw-table th,html body #admin .aw-table td{color:#40566f!important;border-color:#e2eaf2!important}
+html body #admin .aw-chart svg text{fill:#5d6f84!important}
+html body #admin .aw-chart svg line{stroke:#dce6f0!important}
+html body #admin .aw-chart svg polyline:first-of-type{stroke:#2459d3!important}
+html body #admin .aw-chart svg polyline:nth-of-type(2){stroke:#13a89a!important}
+html body #admin .aw-legend .rewards{background:#2459d3!important}
+html body #admin .aw-legend .fees{background:#13a89a!important}
+html body #admin .aw-logout{background:#fff1f2!important;color:#a33a4a!important;border-color:#f0cbd1!important}
+body.wh-document{background:#f3f7fc!important;color:#17263a!important}
+body.wh-document .wrap{background:#fff!important;border-color:#dce6f0!important;box-shadow:0 14px 40px rgba(31,58,92,.08)!important}
+body.wh-document h1,body.wh-document h2{color:#17263a!important}
+body.wh-document p,body.wh-document li{color:#52677f!important}
+body.wh-document a{color:#2459d3!important}
+body.wh-document .note,body.wh-document .card{background:#edf7f8!important;border-color:#cce8e7!important;color:#285a60!important}
+body.wh-document .note{border-left-color:#13a89a!important}
