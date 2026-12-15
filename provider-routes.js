@@ -111,14 +111,15 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const offer = offers.find(o=>String(o.id)===String(req.params.offerId));
       if (!offer) return json(res,{error:"This offer is no longer available for Kenya."},404);
       const clickToken=crypto.randomBytes(24).toString("hex");
-      const target=String(offer.url).replace(/\{\{userid\}\}/gi,clickToken);
+      const target=String(offer.url).replace(/\{\{userid\}\}/gi,req.user.id);
       const parsed=new URL(target);
+      parsed.searchParams.set("subId",clickToken);
       if(parsed.protocol!=="https:"||parsed.hostname!=="api.monlix.com")return json(res,{error:"Provider tracking link is invalid."},502);
       await pool.query(
         "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
         [clickToken,req.user.id,String(offer.id),String(offer.name||"Partner assignment").slice(0,180)]
       );
-      return json(res,{url:target});
+      return json(res,{url:parsed.toString()});
     } catch(e) {
       return json(res,{error:e.message},e.status||400);
     }
@@ -130,18 +131,19 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       if(!c.enabled||!c.secret)return res.status(503).type("text").send("provider disabled");
       const p={...(req.query||{}),...(req.body||{})};
       if(!secureEqual(p.secretKey,c.secret))return res.status(403).type("text").send("invalid secret");
-      const clickToken=String(p.userId||p.subId||"").trim();
+      const clickToken=String(p.subId||"").trim();
+      const providerUserId=String(p.userId||"").trim();
       const transactionId=String(p.transactionId||"").trim();
       const taskName=String(p.taskName||"Partner assignment").trim().slice(0,300);
       const status=String(p.status||"");
       const payout=Number(p.payout||0);
       const rewardValue=Number(p.rewardValue||0);
-      if(!/^[a-f0-9]{48}$/i.test(clickToken)||transactionId.length<5||transactionId.length>200||!["1","2"].includes(status)||!Number.isFinite(payout)||payout<0) {
+      if(!/^[a-f0-9]{48}$/i.test(clickToken)||!UUID_RE.test(providerUserId)||transactionId.length<5||transactionId.length>200||!["1","2"].includes(status)||!Number.isFinite(payout)||payout<0) {
         return res.status(400).type("text").send("invalid callback");
       }
       const click=(await pool.query(
-        "SELECT * FROM provider_offer_clicks WHERE click_token=$1 AND created_at>now()-interval '45 days'",
-        [clickToken]
+        "SELECT * FROM provider_offer_clicks WHERE click_token=$1 AND member_id=$2 AND created_at>now()-interval '45 days'",
+        [clickToken,providerUserId]
       )).rows[0];
       if(!click)return res.status(404).type("text").send("unknown click");
       await tx(async db=>{
@@ -150,7 +152,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
           if(prior)return;
           await db.query(
             "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('monlix',$1,$2,$3,$4,$5,$6,$7,'provider_confirmed',$8::jsonb)",
-            [transactionId,click.member_id,click.offer_id,taskName,payout,Number.isFinite(rewardValue)?rewardValue:null,String(p.rewardCurrency||"").slice(0,40)||null,JSON.stringify({status,userId:p.userId||null,subId:p.subId||null,transactionId,payout,rewardValue:p.rewardValue||null})]
+            [transactionId,click.member_id,click.offer_id,taskName,payout,Number.isFinite(rewardValue)?rewardValue:null,String(p.rewardCurrency||"").slice(0,40)||null,JSON.stringify({status,userId:providerUserId,subId:clickToken,transactionId,payout,rewardValue:p.rewardValue||null})]
           );
         } else if(prior) {
           await db.query(
