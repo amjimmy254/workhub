@@ -1,11 +1,11 @@
 # WORKHUB Kenya
 
-WORKHUB is a Kenya-only digital task marketplace with free registration, hourly draft-task generation, admin review, a ten-task daily participation limit, and M-Pesa service-credit deposits / earnings withdrawals.
+WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review, a ten-task daily participation limit, and separate service-credit and approved-earnings ledgers.
 
 ## Important financial separation
 
-- Task participation fees purchase the specific task resources or services disclosed on the task.
-- Participation fees are recorded in the service-credit ledger and are not used to finance worker rewards.
+- Registration and task participation are free. Members must never be charged to unlock, join or complete an assignment.
+- Legacy service-credit balances remain separate from approved task earnings and are not used to finance worker rewards.
 - Worker rewards must be backed by documented, collected external business revenue. Admins record that revenue in the business-funds ledger and reserve the full task reward budget before publishing a task.
 - Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
 - Withdrawals are only from approved earnings, never from service-credit deposits.
@@ -42,7 +42,7 @@ The Worker calls the internal generation endpoint once per hour. The generator c
 ## Initial admin workflow
 
 1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
-2. Create task templates with a clear business purpose, deliverable and exact resource/service provided for the participation fee.
+2. Create task templates with a clear business purpose, deliverable, instructions and measurable acceptance criteria. Task participation must remain free.
 3. The hourly scheduler creates draft tasks from active templates.
 4. Select an external revenue fund and approve a draft. The full reward budget is reserved before the task is visible to members.
 5. Review submissions. Approving a valid submission credits its reward from the reserved external revenue.

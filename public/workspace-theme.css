@@ -263,3 +263,30 @@ body.wh-authenticated #memberArea{margin-top:22px}
  .wh-stat strong{font-size:18px!important}
 }
 @media(min-width:761px){.wh-nav{display:flex!important}.wh-nav #logout{width:auto!important;margin:0 0 0 auto!important}}
+
+/* Final hierarchy and interaction refinements */
+#memberArea>.toolbar #logout{display:none!important}
+.wh-nav #logout{margin-top:auto!important;align-self:stretch!important;width:100%!important;text-align:left!important}
+.wh-nav #logout:before{content:"↪"!important}
+.wh-head:before{background:#eaf0f5!important;color:#365b7c!important;box-shadow:none!important}
+.wh-nav button.active{background:#eaf0f5!important;border-color:#dce5ec!important;color:#263f58!important}
+.wh-nav button.active:before{color:#365b7c!important}
+.wh-stat strong{color:#1f2d3a!important;font-variant-numeric:tabular-nums}
+.wh-kicker{color:#526d86!important}
+.wh-form button,.wh-action{background:#365b7c!important;color:#fff!important}
+.wh-form button:hover,.wh-action:hover{background:#294a68!important}
+.wh-empty{background:#f8fafb!important;color:#657485!important;border-color:#d9e1e8!important}
+.wh-pill{font-weight:700!important}
+.wh-page h3{letter-spacing:-.02em}
+.wh-nav button:focus-visible,.wh-menu-toggle:focus-visible{outline:3px solid rgba(54,91,124,.25)!important;outline-offset:2px!important}
+@media(min-width:761px){.wh-nav #logout{margin-top:auto!important}}
+
+.wh-nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 5px;border-radius:99px;background:#365b7c;color:#fff;font-size:10px;font-weight:800;line-height:1}
+.wh-nav-count[hidden]{display:none}
+.wh-nav button[data-wh="updates"]{gap:6px}
+.wh-nav #logout{margin-top:auto!important}
+.wh-wallet-panel .notice{background:#edf2f6!important;color:#40576b!important}
+.wh-opportunity-status{background:#f2f4f6!important;color:#667586!important;border-color:#dfe5eb!important}
+.wh-opportunity-status.live{background:#eaf0f5!important;color:#365b7c!important;border-color:#d6e1ea!important}
+.wh-nav button.active .wh-nav-count{background:#365b7c;color:#fff}
+@media(max-width:760px){.wh-nav-count{position:absolute;top:3px;right:7px;min-width:16px;height:16px;font-size:9px}.wh-nav button[data-wh="updates"]{position:relative}}
