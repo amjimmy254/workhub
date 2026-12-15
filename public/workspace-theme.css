@@ -280,3 +280,13 @@ body.wh-authenticated #memberArea{margin-top:22px}
 .wh-page h3{letter-spacing:-.02em}
 .wh-nav button:focus-visible,.wh-menu-toggle:focus-visible{outline:3px solid rgba(54,91,124,.25)!important;outline-offset:2px!important}
 @media(min-width:761px){.wh-nav #logout{margin-top:auto!important}}
+
+.wh-nav-count{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 5px;border-radius:99px;background:#365b7c;color:#fff;font-size:10px;font-weight:800;line-height:1}
+.wh-nav-count[hidden]{display:none}
+.wh-nav button[data-wh="updates"]{gap:6px}
+.wh-nav #logout{margin-top:auto!important}
+.wh-wallet-panel .notice{background:#edf2f6!important;color:#40576b!important}
+.wh-opportunity-status{background:#f2f4f6!important;color:#667586!important;border-color:#dfe5eb!important}
+.wh-opportunity-status.live{background:#eaf0f5!important;color:#365b7c!important;border-color:#d6e1ea!important}
+.wh-nav button.active .wh-nav-count{background:#365b7c;color:#fff}
+@media(max-width:760px){.wh-nav-count{position:absolute;top:3px;right:7px;min-width:16px;height:16px;font-size:9px}.wh-nav button[data-wh="updates"]{position:relative}}
