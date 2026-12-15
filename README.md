@@ -76,3 +76,18 @@ This is a first integration, not a claim that a Monlix account is already connec
 ## Current implementation boundaries
 
 This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+
+## CPX Research survey integration (user-specific inventory)
+
+WORKHUB includes a server-side CPX Research survey-list adapter. It calls CPX's documented user-based API for the authenticated member only, uses that member's stable WORKHUB UUID as `ext_user_id`, sends the request IP and user agent, and computes the documented MD5 secure hash on the server. Survey links are returned only to the member whose identity was used for the request; inventory is not shared or cached across members.
+
+Configure these server-side variables only:
+- `CPX_APP_ID`
+- `CPX_SECURE_HASH`
+- `WORKHUB_CPX_ENABLED=true` only after CPX approves the WORKHUB publisher account and credentials are configured.
+
+The survey list is fetched on demand with no cross-member cache. CPX's documentation says inventory is user-specific and should not be cached longer than 120 seconds. Displayed provider reward estimates are not WORKHUB earnings and are not guaranteed; CPX's publisher account currency setting controls the local payout display.
+
+**Completion callbacks are deliberately not enabled yet.** CPX's public API documentation describes survey inventory and secure-hash generation, but does not specify enough postback signature-validation details to safely implement an automatic credit callback. Do not configure a guessed callback signature or credit members from browser redirects. Before adding CPX completions to Admin > External provider approvals, obtain the exact callback URL macros, signature/hash formula, completion and reversal statuses, and test-callback procedure from CPX support/dashboard. Until then, CPX surveys are visible and launchable, but do not automatically generate WORKHUB KES rewards.
+
+CPX publisher terms state that commissions are based on net proceeds actually collected, may be devalidated, have a USD 25 carry-forward threshold (subject to the terms' year-end clause), and use NET90 payment terms after invoice creation. Plan owner-funded member rewards independently of that later settlement and maintain enough prefunded KES for every reward already approved.
