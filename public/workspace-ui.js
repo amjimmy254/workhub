@@ -42,8 +42,36 @@ const css=`
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
- const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
- const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css";document.head.appendChild(theme);const brand=document.createElement("link");brand.rel="stylesheet";brand.href="/brand-system.css";document.head.appendChild(brand);
+ const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css";document.head.appendChild(theme);
+ const brand=document.createElement("link");brand.rel="stylesheet";brand.href="/brand-system.css";document.head.appendChild(brand);
+ // Keep the member-app layout rules after both shared stylesheets so older
+ // mobile-menu and viewport rules cannot hide or collapse the active page.
+ const st=document.createElement("style");
+ st.textContent=css+`
+ body.wh-authenticated{width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;overflow:hidden!important}
+ body.wh-authenticated>header,body.wh-authenticated main.wrap>.hero,body.wh-authenticated main.wrap>.grid,body.wh-authenticated main.wrap>#authPanel,body.wh-authenticated main.wrap>.section:not(#memberArea),body.wh-authenticated main.wrap>.notice,body.wh-authenticated main.wrap>footer{display:none!important}
+ body.wh-authenticated main.wrap{display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ body.wh-authenticated main.wrap>#memberArea{display:flex!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ body.wh-authenticated #whShell{display:grid!important;grid-template-columns:minmax(190px,220px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"head head" "nav content"!important;position:relative!important;flex:1 1 0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+ body.wh-authenticated #whShell>.wh-head{grid-area:head!important;display:flex!important;min-width:0!important;min-height:64px!important;padding:10px 18px!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important}
+ body.wh-authenticated #whShell>.wh-nav{grid-area:nav!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-width:0!important;min-height:0!important;padding:12px 10px!important;overflow-x:hidden!important;overflow-y:auto!important}
+ body.wh-authenticated #whShell>.wh-nav button{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:42px!important;padding:9px 11px!important;text-align:left!important;white-space:normal!important}
+ body.wh-authenticated #whShell>.wh-content{grid-area:content!important;display:block!important;position:relative!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;padding:16px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;visibility:visible!important}
+ body.wh-authenticated #whShell>.wh-content>.wh-page{display:none!important;position:relative!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;visibility:hidden!important}
+ body.wh-authenticated #whShell>.wh-content>.wh-page.active{display:block!important;visibility:visible!important;opacity:1!important}
+ body.wh-authenticated #whShell .wh-menu-toggle{display:none!important}
+ @media(max-width:760px){
+  body.wh-authenticated #whShell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;grid-template-areas:"head" "nav" "content"!important}
+  body.wh-authenticated #whShell>.wh-head{min-height:58px!important;padding:9px 12px!important}
+  body.wh-authenticated #whShell>.wh-nav{flex-direction:row!important;align-items:center!important;gap:5px!important;padding:7px 9px!important;overflow-x:auto!important;overflow-y:hidden!important;border-right:0!important;border-bottom:1px solid #293d55!important;scrollbar-width:none!important}
+  body.wh-authenticated #whShell>.wh-nav:before{display:none!important}
+  body.wh-authenticated #whShell>.wh-nav button{flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:36px!important;padding:7px 10px!important;font-size:11px!important;white-space:nowrap!important}
+  body.wh-authenticated #whShell>.wh-content{padding:11px 10px max(16px,env(safe-area-inset-bottom))!important}
+  body.wh-authenticated #whShell .wh-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
+ @media(max-width:360px){body.wh-authenticated #whShell>.wh-nav button{padding-inline:8px!important;font-size:10px!important}}
+ `;
+ document.head.appendChild(st);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div><h2 id="whGreeting">Welcome</h2><p id="whWelcomeSub">Your tasks and opportunities are here.</p></div><span class="wh-pill">WORKHUB · KENYA</span></div>
  <nav class="wh-nav" id="whNavigation" aria-label="Member navigation">
