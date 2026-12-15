@@ -290,3 +290,8 @@ body.wh-authenticated #memberArea{margin-top:22px}
 .wh-opportunity-status.live{background:#eaf0f5!important;color:#365b7c!important;border-color:#d6e1ea!important}
 .wh-nav button.active .wh-nav-count{background:#365b7c;color:#fff}
 @media(max-width:760px){.wh-nav-count{position:absolute;top:3px;right:7px;min-width:16px;height:16px;font-size:9px}.wh-nav button[data-wh="updates"]{position:relative}}
+
+/* Review polish: replace oversized dashed empty-state outlines and chart guides with quiet separators */
+.wh-empty{border-style:solid!important;border-width:1px!important;border-color:#e1e6eb!important;border-radius:12px!important}
+.wh-chart svg line[stroke-dasharray]{stroke-dasharray:none!important;opacity:.55}
+.wh-card hr,.wh-content hr{height:1px!important;border:0!important;border-top:1px solid #e8edf1!important;margin:16px 0!important}
