@@ -72,8 +72,8 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       [value === null ? null : Number(value), req.user.id]
     );
     await pool.query(
-      "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,details) VALUES($1,'withdrawal_balance_threshold_updated','finance_settings',$2::jsonb)",
-      [req.user.id, JSON.stringify({minimumBalance: value === null ? null : Number(value)})]
+      "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'withdrawal_balance_threshold_updated','finance_settings',$2,$3::jsonb)",
+      [req.user.id, crypto.randomUUID(), JSON.stringify({minimumBalance: value === null ? null : Number(value)})]
     );
     return json(res, {message: "Minimum withdrawal account-balance threshold saved.", minimumBalance: value === null ? null : Number(value)});
   });
