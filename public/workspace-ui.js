@@ -70,7 +70,7 @@ function mount(){
   legacy.remove();
   const oldStats=area.querySelector(":scope > .grid");if(oldStats)oldStats.style.display="none";
  }
- shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);shell.classList.remove("wh-menu-open");$("#whMenuToggle").setAttribute("aria-expanded","false");}));const menu=$("#whMenuToggle");menu?.addEventListener("click",()=>{const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});
+ shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);shell.classList.remove("wh-menu-open");$("#whMenuToggle").setAttribute("aria-expanded","false");$("#whMenuToggle").textContent="☰";$("#whMenuToggle").setAttribute("aria-label","Open navigation");}));const menu=$("#whMenuToggle");menu?.addEventListener("click",()=>{const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});
  $("#whTaskSearch").addEventListener("input",filterTasks);
  $("#whStatement").addEventListener("click",downloadStatement);
  $("#whPassword").addEventListener("submit",changePassword);$("#logout")?.addEventListener("click",()=>document.body.classList.remove("wh-authenticated"));
