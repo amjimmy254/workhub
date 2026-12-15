@@ -70,6 +70,23 @@ function mount(){
   body.wh-authenticated #whShell .wh-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
  @media(max-width:360px){body.wh-authenticated #whShell>.wh-nav button{padding-inline:8px!important;font-size:10px!important}}
+ /* Final high-specificity member layout overrides. The old theme contained
+    height:0 and off-canvas drawer rules that otherwise beat earlier rules. */
+ body.wh-authenticated main.wrap>#memberArea>#whShell{display:grid!important;grid-template-columns:minmax(190px,220px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"head head" "nav content"!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{grid-area:head!important;position:relative!important;display:flex!important;min-width:0!important;min-height:60px!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{grid-area:nav!important;display:flex!important;position:relative!important;inset:auto!important;transform:none!important;width:auto!important;height:auto!important;max-height:none!important;min-width:0!important;min-height:0!important;flex-direction:column!important;align-items:stretch!important;overflow-x:hidden!important;overflow-y:auto!important;z-index:auto!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{grid-area:content!important;display:block!important;position:relative!important;flex:none!important;width:100%!important;height:100%!important;max-height:none!important;min-width:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;visibility:visible!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page{display:none!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;visibility:hidden!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active{display:block!important;height:auto!important;min-height:0!important;visibility:visible!important;opacity:1!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell .wh-menu-toggle{display:none!important}
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;grid-template-areas:"head" "nav" "content"!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{min-height:56px!important;padding:9px 12px!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{display:flex!important;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;height:auto!important;max-height:none!important;flex-direction:row!important;align-items:center!important;gap:5px!important;padding:7px 8px!important;overflow-x:auto!important;overflow-y:hidden!important;border-right:0!important;border-bottom:1px solid #293d55!important;scrollbar-width:none!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav:before{display:none!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button{display:flex!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:36px!important;padding:7px 9px!important;font-size:11px!important;white-space:nowrap!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{padding:11px 10px max(16px,env(safe-area-inset-bottom))!important}
+ }
  `;
  document.head.appendChild(st);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";

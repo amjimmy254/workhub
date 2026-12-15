@@ -123,8 +123,46 @@ $("#togglePassword").onclick=()=>{$("#authPassword").type=$("#authPassword").typ
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const d=await api("/api/auth/"+mode,{method:"POST",body:JSON.stringify(mode==="register"?f:{login:f.email,password:f.password})});token=d.token;localStorage.setItem("workhub_token",token);$("#authStatus").textContent="";$("#authPanel").classList.add("hidden");await loadWorkspace();if(user)window.dispatchEvent(new Event("workhub:workspace-ready"));}catch(err){$("#authStatus").textContent=err.message;}};
 $("#logout").onclick=()=>{token="";user=null;localStorage.removeItem("workhub_token");document.body.classList.remove("wh-authenticated");$("#memberArea").classList.add("hidden");};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>{x.classList.remove("active");x.classList.add("secondary")});b.classList.add("active");b.classList.remove("secondary");["tasks","wallet","history"].forEach(t=>$("#tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("hidden",b.dataset.tab!==t));if(b.dataset.tab==="wallet")loadWallet();if(b.dataset.tab==="history")loadHistory();});
-async function loadWorkspace(){try{const d=await api("/api/me");user=d.user;$("#welcome").textContent="Welcome, "+user.name;$("#memberArea").classList.remove("hidden");$("#serviceBalance").textContent=money(user.service_balance);$("#earningsBalance").textContent=money(user.earnings_balance);$("#pendingBalance").textContent=money(user.pending_earnings);$("#dailyLimit").textContent=d.limits.completedOrJoinedToday+" / 10 today";await loadTasks();}catch(e){token="";localStorage.removeItem("workhub_token");document.body.classList.remove("wh-authenticated");}}
-async function loadTasks(){const [d,a]=await Promise.all([api("/api/tasks"),api("/api/my/participations")]);$("#taskList").innerHTML=d.tasks.map(t=>'<article class="task"><div class="row"><span class="tag">'+escapeHtml(t.department)+'</span><span class="tag">'+escapeHtml(t.difficulty)+'</span><span class="tag" style="color:#55d6ad">FREE TO JOIN</span></div><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((t.instructions||{}).acceptanceCriteria||"See task details")+'</p><div class="row"><span class="muted">Your reward if approved</span><span class="price">'+money(t.reward_amount)+'</span></div><p class="muted">Resources: '+escapeHtml(t.resource_description)+'</p><p class="muted">Deliverable: '+escapeHtml(t.deliverable)+'</p><button onclick="joinTask(\''+t.id+'\')">Start this task</button></article>').join("")||'<p class="muted">No funded and approved tasks are available right now. Check back soon — new opportunities are reviewed before they appear here.</p>';$("#activeTaskList").innerHTML=a.participations.map(p=>'<article class="task"><span class="tag">In progress · Free to join</span><h3>'+escapeHtml(p.title)+'</h3><p>'+escapeHtml(p.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((p.instructions||{}).acceptanceCriteria||"See task details")+'</p><p class="muted">Deliverable: '+escapeHtml(p.deliverable)+'</p><p class="muted">Reward if approved: '+money(p.reward_amount)+'</p><label>Completed work</label><textarea id="work-'+p.task_id+'" minlength="20" maxlength="20000" placeholder="Write your completed work here..."></textarea><label>Evidence URL (optional)</label><input id="evidence-'+p.task_id+'" type="url" placeholder="https://..."><button onclick="submitTask(\''+p.task_id+'\')">Submit work for review</button></article>').join("")||'<p class="muted">You have no active assignments. Pick a free task when one is available.</p>';}
+async function loadWorkspace(){
+ let d;
+ try{
+  d=await api("/api/me");
+  if(!d||!d.user)throw new Error("Your account session could not be verified.");
+ }catch(e){
+  token="";user=null;localStorage.removeItem("workhub_token");
+  document.body.classList.remove("wh-authenticated");
+  $("#memberArea").classList.add("hidden");
+  $("#authPanel").classList.remove("hidden");
+  $("#authTitle").textContent="Sign in";
+  $("#authStatus").textContent="Your session could not be restored. Please sign in again.";
+  throw e;
+ }
+ user=d.user;
+ $("#welcome").textContent="Welcome, "+(user.name||"member");
+ $("#memberArea").classList.remove("hidden");
+ $("#serviceBalance").textContent=money(user.service_balance);
+ $("#earningsBalance").textContent=money(user.earnings_balance);
+ $("#pendingBalance").textContent=money(user.pending_earnings);
+ $("#dailyLimit").textContent=Number(d.limits?.completedOrJoinedToday||0)+" / 10 today";
+ document.body.classList.add("wh-authenticated");
+ await loadTasks();
+ return true;
+}
+async function loadTasks(){
+ const taskHost=$("#taskList"),activeHost=$("#activeTaskList");
+ if(taskHost)taskHost.innerHTML='<p class="muted">Loading available assignments…</p>';
+ if(activeHost)activeHost.innerHTML='<p class="muted">Loading your active assignments…</p>';
+ try{
+  const [d,a]=await Promise.all([api("/api/tasks"),api("/api/my/participations")]);
+  const tasks=Array.isArray(d.tasks)?d.tasks:[];
+  const participations=Array.isArray(a.participations)?a.participations:[];
+  if(taskHost)taskHost.innerHTML=tasks.map(t=>'<article class="task"><div class="row"><span class="tag">'+escapeHtml(t.department)+'</span><span class="tag">'+escapeHtml(t.difficulty)+'</span><span class="tag" style="color:#55d6ad">FREE TO JOIN</span></div><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((t.instructions||{}).acceptanceCriteria||"See task details")+'</p><div class="row"><span class="muted">Your reward if approved</span><span class="price">'+money(t.reward_amount)+'</span></div><p class="muted">Resources: '+escapeHtml(t.resource_description)+'</p><p class="muted">Deliverable: '+escapeHtml(t.deliverable)+'</p><button onclick="joinTask(\''+t.id+'\')">Start this task</button></article>').join("")||'<p class="muted">No funded and approved tasks are available right now. Check back soon — new opportunities are reviewed before they appear here.</p>';
+  if(activeHost)activeHost.innerHTML=participations.map(p=>'<article class="task"><span class="tag">In progress · Free to join</span><h3>'+escapeHtml(p.title)+'</h3><p>'+escapeHtml(p.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((p.instructions||{}).acceptanceCriteria||"See task details")+'</p><p class="muted">Deliverable: '+escapeHtml(p.deliverable)+'</p><p class="muted">Reward if approved: '+money(p.reward_amount)+'</p><label>Completed work</label><textarea id="work-'+p.task_id+'" minlength="20" maxlength="20000" placeholder="Write your completed work here..."></textarea><label>Evidence URL (optional)</label><input id="evidence-'+p.task_id+'" type="url" placeholder="https://..."><button onclick="submitTask(\''+p.task_id+'\')">Submit work for review</button></article>').join("")||'<p class="muted">You have no active assignments. Pick a free task when one is available.</p>';
+ }catch(e){
+  if(taskHost)taskHost.innerHTML='<div class="wh-empty" role="alert"><p>We could not load available assignments. Your account is still signed in. ('+escapeHtml(e.message)+')</p><button type="button" onclick="loadTasks()">Try again</button></div>';
+  if(activeHost)activeHost.innerHTML='<p class="muted">Your active assignments could not be loaded just now.</p>';
+ }
+}
 function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 window.joinTask=async id=>{if(!confirm("Start this task? Joining is free. Your reward will be credited only if your completed work meets the published requirements and is approved."))return;try{const d=await api("/api/tasks/"+id+"/join",{method:"POST",body:"{}"});alert(d.message);await loadWorkspace();}catch(e){alert(e.message);}};
 async function loadHistory(){try{const d=await api("/api/my/submissions");$("#historyList").innerHTML=d.submissions.map(x=>'<article class="task"><div class="row"><b>'+escapeHtml(x.task_title)+'</b><span class="tag">'+escapeHtml(x.status)+'</span></div><p class="muted">Submitted: '+escapeHtml(x.submitted_at)+'</p><p>'+escapeHtml(x.content)+'</p><p class="muted">Review feedback: '+escapeHtml(x.review_notes||"Awaiting review")+'</p><div class="row"><span>Task access</span><b>Free</b></div><div class="row"><span>Reward if approved</span><b class="price">'+money(x.reward_amount)+'</b></div></article>').join("")||"No submissions yet.";}catch(e){$("#historyList").textContent=e.message;}}
