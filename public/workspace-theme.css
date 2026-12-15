@@ -122,3 +122,78 @@ body.wh-authenticated #memberArea{margin-top:22px}
 /* Friendly free-to-join task cues */
 #tabTasks .notice{background:#102b2a;border-color:#55d6ad;color:#c8e9dd}
 #tabTasks .task button{min-height:44px}
+
+
+/* WORKHUB LIGHT SYSTEM — clean, accessible, responsive */
+#memberArea{color:#20352c}
+.wh-shell{position:relative;background:#f7faf8!important;border:1px solid #e0e9e3!important;border-radius:22px!important;box-shadow:0 16px 48px rgba(27,61,43,.08)!important;color:#20352c!important;overflow:visible!important}
+.wh-head{background:#fff!important;border-bottom:1px solid #e7eee9!important;min-height:78px}
+.wh-head:before{background:linear-gradient(145deg,#dff2e8,#bfe3d1)!important;color:#176348!important;box-shadow:none!important}
+.wh-head h2{color:#183b2d!important}
+.wh-head>.wh-pill{background:#eff8f2!important;border:1px solid #d7e9dd!important;color:#28734f!important}
+.wh-nav{background:#fff!important;border-right:1px solid #e7eee9!important}
+.wh-nav:before{color:#8a9d91!important}
+.wh-nav button{color:#52675c!important}
+.wh-nav button:before{color:#7c9587!important}
+.wh-nav button:hover{background:#f4f8f5!important;border-color:#e3ece6!important;color:#1c5139!important}
+.wh-nav button.active{background:#eaf6ee!important;border-color:#cde7d5!important;color:#17633f!important}
+.wh-nav button.active:before{color:#168456!important}
+.wh-content{background:#f7faf8!important}
+.wh-stat,.wh-card{background:#fff!important;border:1px solid #e4ece7!important;box-shadow:0 5px 18px rgba(31,68,47,.045)!important;color:#20352c!important}
+.wh-stat small,.wh-muted,.wh-card p{color:#718378!important}
+.wh-stat strong{color:#193c2d!important}
+.wh-card h3{color:#1d3c2e!important}
+.wh-pill{background:#f0f7f2!important;border:1px solid #dcebe0!important;color:#367454!important}
+.wh-empty{background:#f8fbf9!important;border-color:#dbe8df!important;color:#75877c!important}
+.wh-form label{color:#405b4b!important}
+.wh-form input,.wh-form textarea,.wh-form select{background:#fff!important;border:1px solid #d7e3db!important;color:#20352c!important}
+.wh-form input:focus,.wh-form textarea:focus,.wh-form select:focus{outline:3px solid #d8eee0;border-color:#64a77d}
+.wh-form button,.wh-action{background:#18764f!important;color:#fff!important;box-shadow:0 5px 12px rgba(24,118,79,.13)!important}
+.wh-secondary{background:#f0f6f2!important;color:#315642!important;border:1px solid #dce9e0!important;box-shadow:none!important}
+.wh-table th,.wh-table td{border-bottom:1px solid #e7eee9!important;color:#40594b}
+.wh-opportunity{background:#fff!important;border-color:#e2ebe5!important;box-shadow:0 4px 14px rgba(31,68,47,.04)}
+.wh-opportunity-icon{background:#eff7f1!important;border-color:#dcebe0!important;color:#18764f!important}
+.wh-opportunity-copy b{color:#244535!important}
+.wh-opportunity-copy small{color:#75877c!important}
+.wh-opportunity-status{background:#fff8e8!important;border-color:#f0dfb8!important;color:#8b6824!important}
+.wh-opportunity-status.live{background:#eaf7ef!important;border-color:#cce8d4!important;color:#26734b!important}
+.wh-chart{background:#fff!important;border-color:#e5ede8!important}
+.wh-chart-head,.wh-chart-legend{color:#718378!important}
+.wh-chart-legend .credit{background:#16865a!important}.wh-chart-legend .debit{background:#d88a42!important}
+.wh-wallet-intro{background:linear-gradient(120deg,#f0f8f2,#fff)!important;border-color:#dcebe0!important}
+.wh-kicker{color:#238255!important}
+.wh-wallet-rules span{background:#f7faf8!important;border-color:#e1ebe4!important;color:#52685b!important}
+.wh-wallet-rules b{color:#28734f!important}
+.wh-wallet-note{background:#f3f8f4!important;color:#63786a!important;border-color:#3c9a68!important}
+.wh-wallet-panel{background:#fff!important;border-color:#e2ebe5!important}
+.wh-wallet-panel h3{color:#244535!important}
+.wh-wallet-panel .stat{background:#f7faf8!important;border-color:#e1ebe4!important}
+.wh-wallet-panel .stat small{color:#718378!important}
+.wh-wallet-panel .stat b{color:#193c2d!important}
+.wh-wallet-panel form.task{background:#f9fbf9!important;border-color:#e1ebe4!important}
+.wh-wallet-panel form.task label{color:#52685b!important}
+.wh-wallet-panel form.task input{background:#fff!important;border-color:#d7e3db!important;color:#20352c!important}
+.wh-wallet-panel form#withdrawForm{background:#f2f8f4!important;border-color:#cfe4d5!important}
+.wh-wallet-panel form#withdrawForm h3:before{background:#e0f1e5!important;color:#18764f!important}
+.wh-wallet-panel .status{color:#54715e!important}
+.wh-wallet-panel #ledger p{background:#f8fbf9!important;border-color:#e5ede8!important;color:#52685b!important}
+#tabTasks .notice{background:#edf8f1!important;border-color:#4baf78!important;color:#315e43!important}
+#whTaskSearch{background:#fff!important;border-color:#d7e3db!important;color:#20352c!important}
+.wh-menu-toggle{display:none!important}
+@media(max-width:680px){
+ .wh-shell{overflow:visible!important}
+ .wh-head{position:relative;z-index:32;border-radius:20px 20px 0 0}
+ .wh-menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;order:-1;width:42px;height:42px;padding:0!important;background:#f1f7f3!important;border:1px solid #dce9e0!important;border-radius:11px!important;color:#236345!important;font-size:22px!important;line-height:1;box-shadow:none!important}
+ .wh-head:before{display:none!important}
+ .wh-head>div{margin-right:auto}
+ .wh-nav{display:none!important;position:absolute!important;left:10px!important;right:10px!important;top:70px!important;z-index:31!important;flex-direction:column!important;gap:4px!important;padding:10px!important;border:1px solid #e1ebe4!important;border-radius:15px!important;background:#fff!important;box-shadow:0 16px 38px rgba(30,62,43,.16)!important}
+ .wh-shell.wh-menu-open .wh-nav{display:flex!important}
+ .wh-nav button{width:100%!important;min-height:43px!important;flex-direction:row!important;justify-content:flex-start!important;gap:12px!important;font-size:13px!important}
+ .wh-content{padding:14px 11px 22px!important}
+}
+
+.wh-chart svg text{fill:#718378!important}
+.wh-chart svg line{stroke:#dfe9e3!important}
+.wh-chart svg rect[fill="#d7ad68"]{fill:#16865a!important}
+.wh-chart svg rect[fill="#6f91b8"]{fill:#d88a42!important}
+@media(max-width:680px){.wh-menu-toggle{cursor:pointer}.wh-shell.wh-menu-open .wh-nav{max-height:75vh;overflow:auto!important}}

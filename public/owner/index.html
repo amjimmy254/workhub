@@ -15,7 +15,21 @@ button{padding:12px 18px;background:var(--gold);color:#111722;border:0;border-ra
 #queue button{margin:4px 6px 4px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .status{min-height:22px;color:var(--green)}
 @media(max-width:760px){.topbar{padding:18px}.wrap{padding:18px 14px 40px}#admin{display:block}section{padding:19px}#loginSection{margin:30px auto}.grid{grid-template-columns:1fr}}
-</style></head><body><header class="topbar"><div class="topbar-inner"><div class="brand">WORK<span>HUB</span> <span style="color:#9aabc0;font-size:12px">/ OPERATIONS</span></div><p>Private administration workspace</p></div></header><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
+</style><style>
+:root{color-scheme:light;--bg:#f6faf7;--panel:#fff;--line:#e1eae4;--muted:#718378;--text:#20352c;--gold:#18764f;--green:#27965f}
+body{background:#f6faf7!important;color:#20352c!important}
+.topbar{background:#fff!important;border-color:#e1eae4!important;box-shadow:0 4px 18px rgba(27,61,43,.05)}
+.brand{color:#1c4733!important}.brand span{color:#168456!important}
+section{background:#fff!important;border-color:#e1eae4!important;box-shadow:0 8px 26px rgba(31,68,47,.05)!important}
+.muted{color:#718378!important}
+label{color:#52685b!important}
+input,textarea,select{background:#fff!important;color:#20352c!important;border-color:#d7e3db!important}
+input:focus,textarea:focus,select:focus{border-color:#62a77c!important;box-shadow:0 0 0 3px #dff1e5!important}
+button{background:#18764f!important;color:#fff!important;box-shadow:0 5px 14px rgba(24,118,79,.13)}
+#queue section{background:#f8fbf9!important;border-color:#e1eae4!important}
+.status{color:#18764f!important}
+</style>
+</head><body><header class="topbar"><div class="topbar-inner"><div class="brand">WORK<span>HUB</span> <span style="color:#9aabc0;font-size:12px">/ OPERATIONS</span></div><p>Private administration workspace</p></div></header><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
 <section id="loginSection"><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Secure access</div><h2 style="margin-top:8px">Sign in to WORKHUB</h2><p class="muted">Authorised administrators only.</p><form id="login"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button>Sign in</button></form><p id="status" class="muted"></p></section>
 <div id="admin" hidden><section style="grid-column:1/-1"><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Operations overview</div><h2>Administration workspace</h2><p class="muted">Manage verified revenue, task templates and worker submissions. All publishing and review actions remain subject to the existing funding and acceptance rules.</p></section>
 <section><h2>Business revenue funding</h2><p class="muted">Record only real, collected business revenue. These funds, not task participation fees, fund worker rewards.</p><form id="fund"><label>Revenue source</label><input name="sourceName" required><label>External transaction/reference</label><input name="externalReference" required><label>Amount (KES)</label><input name="amount" type="number" min="1" required><label>Evidence note</label><textarea name="evidenceNote" required></textarea><button>Record business revenue</button></form></section>
