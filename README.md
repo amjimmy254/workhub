@@ -91,3 +91,22 @@ The survey list is fetched on demand with no cross-member cache. CPX's documenta
 **Completion callbacks are deliberately not enabled yet.** CPX's public API documentation describes survey inventory and secure-hash generation, but does not specify enough postback signature-validation details to safely implement an automatic credit callback. Do not configure a guessed callback signature or credit members from browser redirects. Before adding CPX completions to Admin > External provider approvals, obtain the exact callback URL macros, signature/hash formula, completion and reversal statuses, and test-callback procedure from CPX support/dashboard. Until then, CPX surveys are visible and launchable, but do not automatically generate WORKHUB KES rewards.
 
 CPX publisher terms state that commissions are based on net proceeds actually collected, may be devalidated, have a USD 25 carry-forward threshold (subject to the terms' year-end clause), and use NET90 payment terms after invoice creation. Plan owner-funded member rewards independently of that later settlement and maintain enough prefunded KES for every reward already approved.
+
+## BitLabs offerwall integration
+
+WORKHUB includes a member-authenticated BitLabs web offerwall launch. The server builds the BitLabs URL using the member's stable WORKHUB UUID and the configured app token. The member can access surveys, offers and gaming inventory through the provider-hosted wall; inventory is not copied between members.
+
+Server-side environment variables:
+- `BITLABS_APP_TOKEN`
+- `BITLABS_APP_SECRET`
+- `WORKHUB_BITLABS_ENABLED=true` only after BitLabs approves the WORKHUB placement and both WORKHUB-specific credentials are configured.
+- `WORKHUB_PUBLIC_URL` must be the exact public HTTPS origin used to reconstruct the callback URL for signature verification.
+
+Configure a BitLabs advanced Offer Callback to:
+`https://YOUR_WORKHUB_DOMAIN/api/providers/bitlabs/callback?uid=[%USER:UID%]&tx=[%TX%]&val=[%VALUE:CURRENCY%]&usd=[%VALUE:USD%]&offer_id=[%OFFER:ID%]&task_name=[%OFFER:TASK:NAME%]&offer_state=[%OFFER:TASK:STATE%]&ref=[%REF%]`
+
+Enable stateful offer callbacks in the BitLabs dashboard so the same transaction ID is retained across PENDING, COMPLETED and RECONCILED states. The callback handler validates BitLabs' SHA-1 HMAC over the exact callback URL before trusting any parameters, requires the stable member UUID, ignores PENDING/NONE for reward approval, inserts COMPLETED events idempotently into the provider approval queue, and flags RECONCILED events as reversed. If a previously paid event is reconciled, it is flagged for admin review; WORKHUB does not silently claw back a member's balance.
+
+Only COMPLETED events enter the admin approval queue. Provider app-currency values and USD publisher proceeds are recorded separately; neither is treated as KES member earnings. An admin must approve a specific KES reward against a selected owner-funded KES balance before the member is credited.
+
+BitLabs retries failed callbacks and may send duplicate events, so transaction IDs are deduplicated. Do not enable the integration until the BitLabs callback tester succeeds against the deployed HTTPS URL. Keep the app secret private and never place it in frontend code or GitHub.
