@@ -191,3 +191,9 @@ body.wh-authenticated #memberArea{margin-top:22px}
  .wh-nav button{width:100%!important;min-height:43px!important;flex-direction:row!important;justify-content:flex-start!important;gap:12px!important;font-size:13px!important}
  .wh-content{padding:14px 11px 22px!important}
 }
+
+.wh-chart svg text{fill:#718378!important}
+.wh-chart svg line{stroke:#dfe9e3!important}
+.wh-chart svg rect[fill="#d7ad68"]{fill:#16865a!important}
+.wh-chart svg rect[fill="#6f91b8"]{fill:#d88a42!important}
+@media(max-width:680px){.wh-menu-toggle{cursor:pointer}.wh-shell.wh-menu-open .wh-nav{max-height:75vh;overflow:auto!important}}
