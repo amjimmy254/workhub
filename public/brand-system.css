@@ -75,3 +75,21 @@ body.wh-document{margin:0!important;min-height:100vh!important;padding:32px 18px
 .wh-document .note{border-left:4px solid #7891a8!important}
 .wh-document ul{padding-left:22px}
 @media(max-width:600px){body.wh-document{padding:12px!important}.wh-document .wrap{padding:24px 18px!important;border-radius:14px!important}}
+
+
+/* Member workspace behaves like an app: fixed frame, independently scrolling page content. */
+body.wh-authenticated{height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+body.wh-authenticated main.wrap{height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body.wh-authenticated #memberArea{height:100%!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.wh-authenticated #memberArea>.toolbar,
+body.wh-authenticated #memberArea>.grid{display:none!important}
+body.wh-authenticated #whShell{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:100%!important;margin:0!important;border-radius:0!important;overflow:hidden!important}
+body.wh-authenticated #whShell .wh-head{flex:0 0 auto!important}
+body.wh-authenticated #whShell .wh-nav{flex:0 0 auto!important}
+body.wh-authenticated #whShell .wh-content{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+body.wh-authenticated #whShell .wh-head p{display:block!important;margin:5px 0 0!important;color:#647382!important;font-size:13px!important}
+body.wh-authenticated #whGreeting{font-size:22px!important;letter-spacing:-.035em!important}
+@media(max-width:760px){
+ body.wh-authenticated #whShell .wh-head{padding-top:max(14px,env(safe-area-inset-top))!important}
+ body.wh-authenticated #whShell .wh-content{padding-bottom:max(22px,env(safe-area-inset-bottom))!important}
+}
