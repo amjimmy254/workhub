@@ -87,7 +87,18 @@ async function createTicket(e){e.preventDefault();const f=Object.fromEntries(new
 async function loadTickets(){try{const d=await api("/api/my/tickets");$("#whTickets").innerHTML=d.tickets.length?d.tickets.map(t=>'<article class="wh-card"><div class="wh-row"><b>'+esc(t.subject)+'</b><span class="wh-pill">'+esc(t.status.replace("_"," ")) +'</span></div><p class="wh-muted">'+esc(t.category)+' · Updated '+esc(new Date(t.updated_at).toLocaleString("en-KE"))+'</p><button class="wh-action wh-secondary" type="button" data-ticket="'+esc(t.id)+'">View conversation</button></article>').join(""):'<div class="wh-empty">You have not opened a support ticket.</div>';$("#whTickets").querySelectorAll("[data-ticket]").forEach(b=>b.addEventListener("click",()=>viewTicket(b.dataset.ticket)));}catch(e){$("#whTickets").textContent=e.message;}}
 async function viewTicket(id){const host=$("#whTickets");host.innerHTML='<div class="wh-empty">Loading conversation…</div>';try{const d=await api("/api/my/tickets/"+encodeURIComponent(id));host.innerHTML='<div class="wh-card"><div class="wh-row"><div><b>'+esc(d.ticket.subject)+'</b><p class="wh-muted">'+esc(d.ticket.status.replace("_"," ")) +'</p></div><button class="wh-action wh-secondary" type="button" id="whTicketBack">Back to tickets</button></div>'+d.messages.map(m=>'<article class="wh-card"><div class="wh-row"><b>'+esc(m.sender)+'</b><small class="wh-muted">'+esc(new Date(m.created_at).toLocaleString("en-KE"))+'</small></div><p>'+esc(m.message).replace(/\\n/g,"<br>") +'</p></article>').join("")+'</div>';$("#whTicketBack").onclick=loadTickets;}catch(e){host.innerHTML='<div class="wh-empty">'+esc(e.message)+'</div><button class="wh-action wh-secondary" id="whTicketBack">Back</button>';$("#whTicketBack").onclick=loadTickets;}}
 async function downloadStatement(){try{const d=await api("/api/my/statements");const rows=[["Date","Type","Direction","Amount KES","Bucket","Status","Reference","Description","Balance after"],...d.transactions.map(x=>[x.created_at,x.transaction_type,x.direction,x.amount,x.bucket,x.status,x.reference,x.description,x.balance_after])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const blob=new Blob([csv],{type:"text/csv"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-account-statement.csv";a.click();URL.revokeObjectURL(url);}catch(e){alert(e.message);}}
-const old=window.loadWorkspace;
-if(typeof old==="function"){window.loadWorkspace=async()=>{await old();if(!$("#memberArea").classList.contains("hidden")){document.body.classList.add("wh-authenticated");mount();show("tasks");}};if(token)window.loadWorkspace();}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{mount();show("tasks");});else{mount();show("tasks");}
+window.addEventListener("workhub:workspace-ready",()=>{
+ const area=$("#memberArea");
+ if(area&&!area.classList.contains("hidden")){
+  document.body.classList.add("wh-authenticated");
+  mount();
+  show("tasks");
+ }
+});
+if(token&&typeof window.loadWorkspace==="function"){
+ window.loadWorkspace().then(()=>{
+  const area=$("#memberArea");
+  if(area&&!area.classList.contains("hidden"))window.dispatchEvent(new Event("workhub:workspace-ready"));
+ }).catch(()=>{});
+}
 })();
