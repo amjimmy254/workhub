@@ -54,7 +54,10 @@ body:not(.wh-document) .footer{border-color:var(--wh-line)!important;color:var(-
 #admin .aw-kpi small,#admin .aw-legend{color:var(--wh-muted)!important}
 #admin .aw-kpi strong{color:var(--wh-ink)!important}
 #admin .aw-table th,#admin .aw-table td{border-color:#e8edf1!important;color:#405365!important}
-#admin .aw-admin-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center}\n#admin .aw-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}\n#admin .aw-row>div{flex:1;min-width:240px}\n#admin .aw-logout{margin-left:auto!important;background:#fff!important;color:#8b4141!important;border:1px solid #ead9d9!important;box-shadow:none!important}
+#admin .aw-admin-actions{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center}
+#admin .aw-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+#admin .aw-row>div{flex:1;min-width:240px}
+#admin .aw-logout{margin-left:auto!important;background:#fff!important;color:#8b4141!important;border:1px solid #ead9d9!important;box-shadow:none!important}
 #admin .aw-chart svg text{fill:#657485!important}
 #admin .aw-chart svg line{stroke:#e4e9ee!important}
 #admin .aw-chart svg polyline:first-of-type{stroke:#365b7c!important}
