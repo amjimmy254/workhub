@@ -1,5 +1,21 @@
 const crypto = require("crypto");
 
+const MEMBERSHIP_LEVELS = [
+  { name: "Starter", minimumLifetime: 0, minimumWithdrawal: 1300, nextTarget: 3000 },
+  { name: "Bronze", minimumLifetime: 3000, minimumWithdrawal: 800, nextTarget: 12000 },
+  { name: "Silver", minimumLifetime: 12000, minimumWithdrawal: 500, nextTarget: 20000 },
+  { name: "Gold", minimumLifetime: 20000, minimumWithdrawal: 300, nextTarget: 50000 },
+  { name: "Elite", minimumLifetime: 50000, minimumWithdrawal: 50, nextTarget: null }
+];
+function membershipFor(value) {
+  const lifetimeEarned = Math.max(0, Number(value) || 0);
+  let index = 0;
+  for (let i = 1; i < MEMBERSHIP_LEVELS.length; i++) if (lifetimeEarned >= MEMBERSHIP_LEVELS[i].minimumLifetime) index = i;
+  const current = MEMBERSHIP_LEVELS[index], next = MEMBERSHIP_LEVELS[index + 1] || null;
+  const progressPercent = next ? Math.min(100, Math.max(0, ((lifetimeEarned - current.minimumLifetime) / (next.minimumLifetime - current.minimumLifetime)) * 100)) : 100;
+  return { level: current.name, lifetimeEarned, minimumWithdrawal: current.minimumWithdrawal, nextLevel: next?.name || null, nextTarget: next?.minimumLifetime ?? null, progressPercent: Math.round(progressPercent), levels: MEMBERSHIP_LEVELS.map(x => ({ name: x.name, lifetimeTarget: x.minimumLifetime, minimumWithdrawal: x.minimumWithdrawal })) };
+}
+
 async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
   await pool.query("UPDATE members SET referral_code='WH'||upper(substr(replace(id::text,'-',''),1,8)) WHERE referral_code IS NULL");
@@ -34,7 +50,7 @@ function registerWorkspace(app, deps) {
       pool.query("SELECT transaction_type,direction,amount,description,created_at,status FROM wallet_transactions WHERE member_id=$1 ORDER BY created_at DESC LIMIT 6",[req.user.id]),
       pool.query("SELECT referral_code FROM members WHERE id=$1",[req.user.id])
     ]);
-    return json(res,{stats:a.rows[0],activity:b.rows,referralCode:c.rows[0]?.referral_code||null});
+    return json(res,{stats:a.rows[0],activity:b.rows,membership:req.user.membership,referralCode:c.rows[0]?.referral_code||null});
   });
   app.get("/api/my/profile",auth,async(req,res)=>{const r=await pool.query("SELECT full_name,email,phone,referral_code,created_at,email_verified_at,phone_verified_at FROM members WHERE id=$1",[req.user.id]);return json(res,{profile:r.rows[0]});});
   app.patch("/api/my/profile",auth,async(req,res)=>{try{const n=String(req.body.name||"").trim();if(n.length<2||n.length>80)throw Error("Name must be between 2 and 80 characters.");await pool.query("UPDATE members SET full_name=$1,updated_at=now() WHERE id=$2",[n,req.user.id]);return json(res,{message:"Profile updated."});}catch(e){return json(res,{error:e.message},400);}});
@@ -47,7 +63,7 @@ function registerWorkspace(app, deps) {
   app.get("/api/my/tickets",auth,async(req,res)=>{const r=await pool.query("SELECT id,subject,category,priority,status,created_at,updated_at FROM support_tickets WHERE member_id=$1 ORDER BY updated_at DESC LIMIT 50",[req.user.id]);return json(res,{tickets:r.rows});});
   app.post("/api/my/tickets",auth,async(req,res)=>{try{const subject=String(req.body.subject||"").trim(),message=String(req.body.message||"").trim(),category=String(req.body.category||"general");if(subject.length<5||subject.length>120||message.length<15||message.length>4000)throw Error("Enter a clear subject and a message of at least 15 characters.");const t=await tx(async c=>{const x=await c.query("INSERT INTO support_tickets(member_id,subject,category) VALUES($1,$2,$3) RETURNING id",[req.user.id,subject,category]);await c.query("INSERT INTO support_ticket_messages(ticket_id,sender_member_id,message) VALUES($1,$2,$3)",[x.rows[0].id,req.user.id,message]);return x.rows[0];});return json(res,{message:"Ticket created.",ticketId:t.id},201);}catch(e){return json(res,{error:e.message},400);}});
   app.get("/api/my/tickets/:id",auth,async(req,res)=>{const t=await pool.query("SELECT id,subject,category,status,created_at FROM support_tickets WHERE id=$1 AND member_id=$2",[req.params.id,req.user.id]);if(!t.rowCount)return json(res,{error:"Ticket not found."},404);const m=await pool.query("SELECT x.message,x.created_at,u.full_name AS sender FROM support_ticket_messages x JOIN members u ON u.id=x.sender_member_id WHERE x.ticket_id=$1 ORDER BY x.created_at",[req.params.id]);return json(res,{ticket:t.rows[0],messages:m.rows});});
-  app.get("/api/admin/members",auth,admin,async(req,res)=>{const q=String(req.query.q||"").trim().slice(0,80);const r=await pool.query("SELECT m.id,m.full_name,m.email,m.phone,m.role,m.account_status,m.created_at,COALESCE(w.service_balance,0) AS service_balance,COALESCE(w.earnings_balance,0) AS earnings_balance,(SELECT count(*)::int FROM task_submissions s WHERE s.member_id=m.id) AS submissions FROM members m LEFT JOIN wallets w ON w.member_id=m.id WHERE m.role IN ('worker','member') AND ($1='' OR m.full_name ILIKE '%'||$1||'%' OR m.email ILIKE '%'||$1||'%' OR m.phone ILIKE '%'||$1||'%') ORDER BY m.created_at DESC LIMIT 200",[q]);return json(res,{members:r.rows});});
+  app.get("/api/admin/members",auth,admin,async(req,res)=>{const q=String(req.query.q||"").trim().slice(0,80);const r=await pool.query("SELECT m.id,m.full_name,m.email,m.phone,m.role,m.account_status,m.created_at,COALESCE(w.service_balance,0) AS service_balance,COALESCE(w.earnings_balance,0) AS earnings_balance,(SELECT COALESCE(SUM(amount),0) FROM wallet_transactions wt WHERE wt.member_id=m.id AND wt.transaction_type='task_reward' AND wt.direction='credit' AND wt.status='confirmed') AS lifetime_earned,(SELECT count(*)::int FROM task_submissions s WHERE s.member_id=m.id) AS submissions FROM members m LEFT JOIN wallets w ON w.member_id=m.id WHERE m.role IN ('worker','member') AND ($1='' OR m.full_name ILIKE '%'||$1||'%' OR m.email ILIKE '%'||$1||'%' OR m.phone ILIKE '%'||$1||'%') ORDER BY m.created_at DESC LIMIT 200",[q]);return json(res,{members:r.rows.map(m=>({...m,membership:membershipFor(m.lifetime_earned)}))});});
   app.get("/api/admin/reports",auth,admin,async(req,res)=>{const [d,t]=await Promise.all([pool.query("SELECT date_trunc('week',created_at AT TIME ZONE 'Africa/Nairobi') AS week,COUNT(*)::int AS transactions,COALESCE(SUM(CASE WHEN transaction_type='task_reward' AND direction='credit' THEN amount ELSE 0 END),0) AS rewards_paid,COALESCE(SUM(CASE WHEN transaction_type='task_fee' AND direction='debit' THEN amount ELSE 0 END),0) AS access_fees FROM wallet_transactions WHERE created_at>=now()-interval '12 weeks' GROUP BY 1 ORDER BY 1 DESC"),pool.query("SELECT (SELECT count(*)::int FROM members WHERE role IN ('worker','member')) AS members,(SELECT count(*)::int FROM tasks) AS tasks,(SELECT count(*)::int FROM task_submissions) AS submissions,(SELECT COALESCE(sum(amount),0) FROM wallet_transactions WHERE transaction_type='task_reward' AND direction='credit') AS rewards_paid,(SELECT COALESCE(sum(available_amount),0) FROM business_funds) AS available_business_funds,(SELECT COALESCE(sum(reserved_amount),0) FROM business_funds) AS reserved_rewards")]);return json(res,{daily:d.rows,totals:t.rows[0]});});
   app.get("/api/admin/payments",auth,admin,async(req,res)=>{const r=await pool.query("SELECT p.id,p.kind,p.reference,p.phone,p.amount,p.status,p.mpesa_receipt,p.created_at,m.full_name AS member_name FROM payment_transactions p JOIN members m ON m.id=p.member_id ORDER BY p.created_at DESC LIMIT 200");return json(res,{payments:r.rows});});
   app.get("/api/admin/audit",auth,admin,async(req,res)=>{const r=await pool.query("SELECT a.action,a.target_type,a.target_id,a.details,a.created_at,m.full_name AS admin_name FROM admin_audit_logs a LEFT JOIN members m ON m.id=a.admin_member_id ORDER BY a.created_at DESC LIMIT 200");return json(res,{events:r.rows});});
@@ -57,4 +73,4 @@ function registerWorkspace(app, deps) {
   app.post("/api/admin/announcements",auth,admin,async(req,res)=>{try{const title=String(req.body.title||"").trim(),body=String(req.body.body||"").trim(),audience=String(req.body.audience||"all");if(title.length<4||title.length>120||body.length<10||body.length>5000||!["all","members","admins"].includes(audience))throw Error("Enter a valid title, message and audience.");const r=await pool.query("INSERT INTO announcements(title,body,audience,created_by) VALUES($1,$2,$3,$4) RETURNING id",[title,body,audience,req.user.id]);if(audience!=="admins")await pool.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) SELECT id,$1,$2,'announcement' FROM members WHERE role IN ('worker','member') AND account_status='active'",[title,body.slice(0,500)]);return json(res,{message:"Announcement published.",id:r.rows[0].id},201);}catch(e){return json(res,{error:e.message},400);}});
 }
 
-module.exports = {ensureWorkspaceSchema,registerWorkspace};
+module.exports = {ensureWorkspaceSchema,registerWorkspace,membershipFor};
