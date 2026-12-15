@@ -40,6 +40,65 @@ const css=`
 @media(max-width:700px){.wh-opportunity-grid{gap:9px}.wh-opportunity{padding:11px;gap:9px}.wh-opportunity-icon{width:36px;height:36px;flex-basis:36px;font-size:16px}.wh-opportunity-copy b{font-size:12px}.wh-opportunity-copy small{font-size:10px}}
 
 @media(max-width:700px){.wh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wh-content{padding:13px}.wh-head{padding:18px}.wh-stat strong{font-size:19px}.wh-table{font-size:12px}}
+
+/* Bright professional member workspace and compact wallet */
+.wh-shell{background:#f4f7fb!important;color:#172b45!important;border:1px solid #dce5ef!important;box-shadow:0 12px 34px rgba(24,48,78,.08)!important}
+.wh-head{background:linear-gradient(110deg,#ffffff,#f0f5fb)!important;border-bottom:1px solid #dce5ef!important}
+.wh-head h2{color:#172b45!important;font-weight:850!important}
+.wh-head p{color:#53677f!important;font-weight:600!important}
+.wh-head .wh-menu-toggle{background:#eef3fa!important;color:#2457a6!important;border-color:#d3dfed!important}
+.wh-nav{background:#fff!important;border-color:#dce5ef!important}
+.wh-nav button{background:#f1f5fa!important;color:#314a67!important;border:1px solid #dce5ef!important;font-weight:800!important}
+.wh-nav button.active{background:#2457a6!important;color:#fff!important;border-color:#2457a6!important}
+.wh-content{background:#f4f7fb!important}
+.wh-stat,.wh-card,.wh-opportunity,.wh-chart,.wh-wallet-panel{background:#fff!important;color:#172b45!important;border:1px solid #dce5ef!important;box-shadow:0 7px 22px rgba(24,48,78,.06)!important}
+.wh-card h3,.wh-wallet-panel h3,.wh-opportunities-head h3,.wh-opportunity-copy b{color:#172b45!important;font-weight:850!important}
+.wh-card p,.wh-stat small,.wh-muted,.wh-opportunities-head p,.wh-opportunity-copy small{color:#53677f!important;font-weight:600!important}
+.wh-stat strong,.wh-wallet-panel .stat b{color:#172b45!important;font-weight:850!important}
+.wh-pill,.wh-opportunity-status{background:#edf3fb!important;border:1px solid #d4e0ef!important;color:#31557d!important;font-weight:800!important}
+.wh-form label,.wh-wallet-panel form.task label{color:#314a67!important;font-weight:800!important}
+.wh-form input,.wh-form textarea,.wh-form select,.wh-wallet-panel form.task input,#whTaskSearch{background:#fff!important;color:#172b45!important;border:1px solid #cbd8e7!important}
+.wh-form button,.wh-action,.wh-opportunity-status.live{background:#2457a6!important;color:#fff!important;border:1px solid #2457a6!important;font-weight:850!important}
+.wh-secondary{background:#eef3fa!important;color:#23466f!important;border:1px solid #d3dfed!important}
+.wh-table th,.wh-table td{color:#314a67!important;border-color:#e0e7f0!important;font-weight:650!important}
+.wh-empty{background:#f8faff!important;border-color:#d3dfed!important;color:#53677f!important}
+.wh-wallet-panel{padding:14px!important}
+.wh-wallet-panel>h2{display:none!important}
+.wh-wallet-panel .wallet-balance-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin:0 0 14px!important}
+.wh-wallet-panel .wallet-balance-grid>.stat{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;min-height:88px!important;padding:13px 15px!important;background:#f8faff!important;border:1px solid #dce5ef!important;border-radius:14px!important;box-shadow:none!important}
+.wh-wallet-panel .wallet-balance-grid>.stat:first-child{border-top:3px solid #0b8588!important}
+.wh-wallet-panel .wallet-balance-grid>.stat:last-child{border-top:3px solid #2457a6!important}
+.wh-wallet-panel .wallet-balance-grid .stat small{color:#53677f!important;font-size:12px!important;font-weight:800!important}
+.wh-wallet-panel .wallet-balance-grid .stat b{color:#172b45!important;font-size:clamp(17px,3vw,22px)!important;font-weight:900!important;line-height:1.25!important}
+.wh-wallet-panel #withdrawForm{background:#fff!important;border:1px solid #dce5ef!important;border-radius:14px!important;box-shadow:none!important;padding:16px!important}
+.wh-wallet-panel #withdrawForm h3{font-size:16px!important;color:#172b45!important;font-weight:850!important}
+.wh-wallet-panel #withdrawMinimumText{display:none!important}
+.wh-wallet-panel #ledger,.wh-wallet-panel #paymentHistory{color:#53677f!important;font-weight:600!important}
+.wh-wallet-panel #ledger p,.wh-wallet-panel #paymentHistory p{background:#f8faff!important;border:1px solid #e1e8f1!important;border-radius:10px!important;padding:10px 12px!important;color:#314a67!important}
+.wh-wallet-membership{background:#edf3fb!important;border:1px solid #d6e2f0!important;border-radius:14px!important;padding:12px 14px!important;color:#172b45!important}
+.wh-wallet-membership .wh-level-badge{font-weight:850!important}
+.wh-wallet-membership .wh-header-membership-meta{color:#53677f!important;font-weight:700!important}
+.wh-header-progress{background:#d8e3ef!important}
+.wh-header-progress span{background:linear-gradient(90deg,#07868a,#2457a6)!important}
+.wh-level-badge.starter,.wh-level-badge.bronze,.wh-level-badge.silver,.wh-level-badge.gold,.wh-level-badge.elite{background:#fff!important;border-color:#cbd8e7!important;color:#23466f!important}
+.wh-rule-tier,.wh-dashboard-panel{background:#fff!important;border:1px solid #dce5ef!important;color:#172b45!important}
+.wh-rule-tier.current{border-color:#2457a6!important;box-shadow:inset 0 0 0 1px #2457a6!important}
+.wh-rule-tier strong{color:#172b45!important;font-weight:850!important}
+.wh-rule-tier small{color:#53677f!important;font-weight:700!important}
+.wh-dashboard-panel .wh-kicker,.wh-kicker{color:#087f83!important;font-weight:850!important}
+.wh-opportunity{background:#fff!important}
+.wh-opportunity-icon{background:#edf3fb!important;color:#2457a6!important;border-color:#d4e0ef!important}
+.wh-opportunity-copy b{color:#172b45!important}
+.wh-chart-head,.wh-chart-legend{color:#53677f!important}
+.wh-chart svg text{fill:#53677f!important}
+.wh-chart svg line{stroke:#dce5ef!important}
+@media(max-width:600px){
+ .wh-wallet-panel .wallet-balance-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .wh-wallet-panel .wallet-balance-grid>.stat{min-height:82px!important;padding:10px!important}
+ .wh-wallet-panel .wallet-balance-grid .stat small{font-size:10px!important}
+ .wh-wallet-panel .wallet-balance-grid .stat b{font-size:16px!important}
+}
+
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
@@ -111,7 +170,7 @@ function mount(){
  </nav><div class="wh-content">
  <section class="wh-page" id="wh-overview"><div class="wh-dashboard-top"><div class="wh-dashboard-panel" style="grid-column:1/-1"><span class="wh-kicker">TASK ACCESS</span><h3 style="margin:8px 0">Task participation</h3><strong style="font-size:24px">No daily cap</strong><p class="wh-muted" style="margin:5px 0 0">Join as many tasks as you want while places are available.</p><div class="wh-dashboard-actions"><button type="button" data-wh="tasks">Browse tasks</button><button type="button" class="wh-secondary" data-wh="wallet">Open wallet</button></div></div></div><div class="wh-grid" id="whStats"></div><div class="wh-card"><div class="wh-row"><h3>Account activity</h3><span class="wh-muted">Recent transactions</span></div><div id="whTrend" class="wh-chart"></div><div id="whActivity"></div></div></section><section class="wh-page" id="wh-rules"><div class="wh-card"><span class="wh-kicker">MEMBERSHIP & WITHDRAWAL RULES</span><h3>Progress through the WORKHUB milestones</h3><p>Your membership is earned through lifetime approved task rewards. Each level has its own badge and minimum withdrawal amount.</p><div class="wh-rules-grid" id="whMembershipRules"></div></div><div class="wh-card"><h3>How you move up a level</h3><p>WORKHUB levels are based on the total value of your task rewards that have been reviewed and approved over time. Every approved reward adds to your lifetime progress.</p><ol><li><b>Complete a task:</b> submit your work and wait for the provider or WORKHUB to approve it.</li><li><b>Earn approved rewards:</b> only rewards marked approved count toward your level. Pending, rejected or unverified tasks do not count.</li><li><b>Reach the next milestone:</b> once your lifetime approved rewards reach a level target, your membership moves up automatically.</li><li><b>Keep your level:</b> withdrawing your money does not erase lifetime progress or move you down a level.</li></ol><p><b>Example:</b> If you are Starter and have KSh 2,500 in lifetime approved task rewards, you are KSh 500 away from Bronze. When another KSh 500 is approved, you reach Bronze. Your Wallet balance is separate from this lifetime total.</p><p class="wh-muted">Your level also sets the minimum amount you can request to withdraw. You still need that amount in available, approved Wallet earnings; pending rewards and service credits cannot be withdrawn.</p></div><div class="wh-card"><h3>How membership works</h3><ul><li>Only confirmed, approved task rewards count toward your lifetime milestone.</li><li>Withdrawing money does not reduce lifetime approved rewards or lower your membership level.</li><li>Your minimum withdrawal amount is determined by your current membership level.</li><li>Withdrawals use available approved earnings only. Pending rewards and service credits are not withdrawable.</li><li>All tasks must be free to access and complete. Never pay to unlock a task.</li></ul></div></section>
  <section class="wh-page active" id="wh-tasks"></section>
- <section class="wh-page" id="wh-wallet"><div class="wh-card" id="whWalletMembership" aria-live="polite"></div><div class="wh-card wh-wallet-intro"><div class="wh-row"><div><span class="wh-kicker">YOUR MONEY</span><h3>Wallet & payouts</h3><p>Track service credits, approved earnings and M-Pesa payment activity in one place.</p></div><span class="wh-pill">KES · Kenya</span></div></div><div id="whWalletMount"></div><div class="wh-card"><div class="wh-row"><div><h3>Account statement</h3><p>Download a record of your wallet activity.</p></div><button class="wh-action" id="whStatement">Download CSV</button></div></div></section>
+ <section class="wh-page" id="wh-wallet"><div class="wh-card" id="whWalletMembership" aria-live="polite"></div><div id="whWalletMount"></div><div class="wh-card"><div class="wh-row"><div><h3>Account statement</h3><p>Download a record of your wallet activity.</p></div><button class="wh-action" id="whStatement">Download CSV</button></div></div></section>
  <section class="wh-page" id="wh-work"><div class="wh-card"><h3>My work and submission history</h3><p>See active assignments, submissions, review outcomes and feedback in the task workspace below.</p></div></section>
  <section class="wh-page" id="wh-updates"><div class="wh-card"><h3>Notifications</h3><div id="whNotifications"></div></div><div class="wh-card"><h3>WORKHUB announcements</h3><div id="whAnnouncements"></div></div></section>
  <section class="wh-page" id="wh-profile"><div class="wh-card"><h3>Personal profile</h3><div id="whProfile"></div></div><div class="wh-card"><h3>Security</h3><form id="whPassword" class="wh-form"><label>Current password<input name="currentPassword" type="password" required></label><label>New password<input name="newPassword" type="password" minlength="10" required></label><button>Change password</button><p id="whPasswordMsg" class="wh-muted"></p></form></div><div class="wh-card"><h3>Refer a friend</h3><div id="whReferral"></div></div></section>
