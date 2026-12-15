@@ -239,3 +239,8 @@ html body #tabTasks .tasks{gap:9px!important}
  html body .wh-grid{grid-template-columns:1fr 1fr!important}
  html body .wh-stat strong{font-size:16px!important}
 }
+
+/* Ensure the active member page remains visible across inherited theme styles. */
+html body #whShell .wh-content{display:block!important;visibility:visible!important;min-height:220px!important}
+html body #whShell .wh-page{display:none!important;visibility:hidden!important}
+html body #whShell .wh-page.active{display:block!important;visibility:visible!important;opacity:1!important}
