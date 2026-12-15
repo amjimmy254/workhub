@@ -699,3 +699,17 @@ body.wh-document a{color:#2457a6!important;font-weight:800!important}
  body:not(.wh-document) .nav-links a{color:#314a67!important}
  body:not(.wh-document) .menu-toggle{background:#eef3fa!important;color:#2457a6!important;border-color:#d3dfed!important}
 }
+
+/* Admin workspace follows the same bright, readable identity */
+html body #admin{background:#f4f7fb!important;color:#172b45!important}
+html body #admin .aw-nav,html body #admin .aw-kpi,html body #admin .aw-chart,html body #admin .aw-card{
+ background:#fff!important;color:#172b45!important;border:1px solid #dce5ef!important;box-shadow:0 7px 22px rgba(24,48,78,.06)!important
+}
+html body #admin .aw-nav button{background:#eef3fa!important;color:#314a67!important;border-color:#d3dfed!important;font-weight:800!important}
+html body #admin .aw-nav button.active{background:#2457a6!important;color:#fff!important;border-color:#2457a6!important}
+html body #admin .aw-kpi small,html body #admin .aw-legend{color:#53677f!important;font-weight:700!important}
+html body #admin .aw-kpi strong{color:#172b45!important;font-weight:850!important}
+html body #admin .aw-table th,html body #admin .aw-table td{color:#314a67!important;border-color:#e0e7f0!important}
+html body #admin .aw-chart svg text{fill:#53677f!important}
+html body #admin .aw-chart svg line{stroke:#dce5ef!important}
+html body #admin .aw-logout{background:#fff!important;color:#8a4141!important;border:1px solid #eadada!important}
