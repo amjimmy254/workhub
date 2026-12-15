@@ -118,3 +118,7 @@ body.wh-authenticated #memberArea{margin-top:22px}
  .wh-wallet-panel .grid{grid-template-columns:1fr}
  .wh-wallet-panel .stat b{font-size:19px}
 }
+
+/* Friendly free-to-join task cues */
+#tabTasks .notice{background:#102b2a;border-color:#55d6ad;color:#c8e9dd}
+#tabTasks .task button{min-height:44px}

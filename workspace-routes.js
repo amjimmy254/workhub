@@ -12,6 +12,18 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket_created ON support_ticket_messages(ticket_id,created_at)");
   await pool.query("CREATE TABLE IF NOT EXISTS announcements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),title text NOT NULL,body text NOT NULL,audience text NOT NULL DEFAULT 'all' CHECK(audience IN ('all','members','admins')),published boolean NOT NULL DEFAULT true,created_by uuid REFERENCES members(id) ON DELETE SET NULL,created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_announcements_published ON announcements(published,created_at DESC)");
+  // Task participation is free. Preserve historical participation and wallet ledger entries.
+  await pool.query("ALTER TABLE task_templates DROP CONSTRAINT IF EXISTS task_templates_check");
+  await pool.query("ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_participation_fee_check");
+  await pool.query("ALTER TABLE task_participations DROP CONSTRAINT IF EXISTS task_participations_participation_fee_check");
+  await pool.query("UPDATE task_templates SET participation_fee=0 WHERE participation_fee<>0");
+  await pool.query("UPDATE tasks SET participation_fee=0 WHERE participation_fee<>0");
+  await pool.query("ALTER TABLE task_templates DROP CONSTRAINT IF EXISTS task_templates_free_access_check");
+  await pool.query("ALTER TABLE task_templates ADD CONSTRAINT task_templates_free_access_check CHECK (participation_fee=0)");
+  await pool.query("ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_free_access_check");
+  await pool.query("ALTER TABLE tasks ADD CONSTRAINT tasks_free_access_check CHECK (participation_fee=0)");
+  await pool.query("ALTER TABLE task_participations DROP CONSTRAINT IF EXISTS task_participations_nonnegative_fee_check");
+  await pool.query("ALTER TABLE task_participations ADD CONSTRAINT task_participations_nonnegative_fee_check CHECK (participation_fee>=0)");
 }
 
 function registerWorkspace(app, deps) {
