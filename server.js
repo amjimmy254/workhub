@@ -4,7 +4,8 @@ const bcrypt=require("bcryptjs"),jwt=require("jsonwebtoken"),{Pool}=require("pg"
 const path=require("path"),crypto=require("crypto");
 const app=express();
 const {ensureWorkspaceSchema,registerWorkspace}=require("./workspace-routes");
-const {ensureFinanceSchema,registerFinance}=require("./finance-routes");app.set("trust proxy",1);app.disable("x-powered-by");
+const {ensureFinanceSchema,registerFinance}=require("./finance-routes");
+const {ensureProviderSchema,registerProviders}=require("./provider-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false}));
 app.use(express.static(path.join(__dirname,"public")));
@@ -57,6 +58,7 @@ app.post("/api/internal/tasks/generate",async(req,res)=>{const got=String(req.ge
 app.get("/api/admin/queue",auth,admin,async(req,res)=>{const [d,s,f]=await Promise.all([pool.query("SELECT * FROM tasks WHERE status='draft' ORDER BY generated_at DESC LIMIT 100"),pool.query("SELECT s.id,s.content,s.submission_data,m.full_name AS worker_name,t.title AS task_title,t.reward_amount,t.instructions,t.business_purpose,t.deliverable,t.resource_description FROM task_submissions s JOIN members m ON m.id=s.member_id JOIN task_participations p ON p.id=s.participation_id JOIN tasks t ON t.id=p.task_id WHERE s.status='pending' ORDER BY s.submitted_at ASC LIMIT 100"),pool.query("SELECT id,source_name,external_reference,gross_amount,available_amount,reserved_amount,created_at FROM business_funds ORDER BY created_at DESC LIMIT 100")]);return json(res,{drafts:d.rows,submissions:s.rows,funds:f.rows});});
 registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt});
 registerFinance(app,{pool,auth,admin,tx,json});
+registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
-(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await seedAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
+(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await seedAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
