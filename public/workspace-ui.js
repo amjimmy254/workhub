@@ -45,8 +45,8 @@ function mount(){
  const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
  const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css";document.head.appendChild(theme);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
- shell.innerHTML=`<div class="wh-head"><div><h2>WORKHUB</h2></div><span class="wh-pill">WORKHUB · KENYA</span></div>
- <nav class="wh-nav" aria-label="Member navigation">
+ shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div><h2>WORKHUB</h2><p>Your work, earnings and progress</p></div><span class="wh-pill">WORKHUB · KENYA</span></div>
+ <nav class="wh-nav" id="whNavigation" aria-label="Member navigation">
  <button data-wh="overview" class="active">Home</button><button data-wh="tasks">Tasks</button><button data-wh="wallet">Wallet</button><button data-wh="work">My work</button><button data-wh="updates">Updates</button><button data-wh="profile">Profile</button><button data-wh="support">Help & support</button>
  </nav><div class="wh-content">
  <section class="wh-page active" id="wh-overview"><div id="whMembership"></div><div class="wh-grid" id="whStats"></div><div class="wh-card"><div class="wh-row"><h3>Account activity</h3><span class="wh-muted">Recent transactions</span></div><div id="whTrend" class="wh-chart"></div><div id="whActivity"></div></div><div class="wh-card"><div class="wh-row"><h3>Daily task limit</h3><strong id="whLimit" class="wh-muted"></strong></div></div></section>
@@ -70,7 +70,7 @@ function mount(){
   legacy.remove();
   const oldStats=area.querySelector(":scope > .grid");if(oldStats)oldStats.style.display="none";
  }
- shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.wh)));
+ shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);shell.classList.remove("wh-menu-open");$("#whMenuToggle").setAttribute("aria-expanded","false");}));const menu=$("#whMenuToggle");menu?.addEventListener("click",()=>{const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});
  $("#whTaskSearch").addEventListener("input",filterTasks);
  $("#whStatement").addEventListener("click",downloadStatement);
  $("#whPassword").addEventListener("submit",changePassword);$("#logout")?.addEventListener("click",()=>document.body.classList.remove("wh-authenticated"));
