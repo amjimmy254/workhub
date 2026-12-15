@@ -85,3 +85,36 @@ body.wh-authenticated #memberArea{margin-top:22px}
 .wh-chart-legend{justify-content:flex-start;gap:18px;margin-top:6px}
 .wh-chart-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .wh-chart-legend .credit{background:#d7ad68}.wh-chart-legend .debit{background:#6f91b8}
+
+/* Wallet and payout presentation */
+.wh-wallet-intro{background:linear-gradient(135deg,#172a40 0%,#101d2e 70%);border-color:#3a5069}
+.wh-kicker{display:inline-block;margin-bottom:7px;color:#e5bd7e;font-size:10px;font-weight:900;letter-spacing:.16em}
+.wh-wallet-intro h3{font-size:21px;margin:0 0 5px}
+.wh-wallet-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 12px}
+.wh-wallet-rules span{display:grid;gap:5px;padding:12px;border:1px solid #354b63;border-radius:12px;background:#0b1929;color:#c7d3e1;font-size:12px}
+.wh-wallet-rules b{color:#f1d7ad;font-size:11px}
+.wh-wallet-note{padding:11px 13px;border-left:3px solid #d7ad68;border-radius:0 9px 9px 0;background:#0c1a2a;color:#aebed0!important;font-size:12px}
+.wh-wallet-panel{display:block!important;margin:12px 0!important;padding:20px!important;border:1px solid #2b4059!important;border-radius:17px!important;background:#0e1b2b!important}
+.wh-wallet-panel h2{margin:0 0 16px!important;font-size:18px!important}
+.wh-wallet-panel h3{font-size:15px!important;color:#eef3fa}
+.wh-wallet-panel .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wh-wallet-panel .stat{padding:15px;border:1px solid #2e455f;border-radius:13px;background:#14243a}
+.wh-wallet-panel .stat small{color:#9aafc5}
+.wh-wallet-panel .stat b{display:block;margin-top:6px;font-size:22px;color:#f3f6fb}
+.wh-wallet-panel form.task{display:grid;align-content:start;gap:9px;min-width:0;padding:17px;border:1px solid #2e455f;border-radius:14px;background:#14243a}
+.wh-wallet-panel form.task h3{margin:0 0 4px}
+.wh-wallet-panel form.task label{margin-top:4px;color:#bdcad9;font-size:12px;font-weight:750}
+.wh-wallet-panel form.task input{width:100%;min-width:0;padding:12px;border:1px solid #3a5069;border-radius:10px;background:#0a1625;color:#f5f7fb;font:inherit}
+.wh-wallet-panel form.task button{margin-top:5px;min-height:43px;border:0;border-radius:10px;background:linear-gradient(135deg,#e5c58f,#c99a55);color:#111925;font-weight:850}
+.wh-wallet-panel form#withdrawForm{border-color:#806744;background:linear-gradient(145deg,#1b2b3d,#14243a)}
+.wh-wallet-panel form#withdrawForm h3:before{content:"↗";display:inline-grid;place-items:center;width:26px;height:26px;margin-right:8px;border-radius:8px;background:#3b3021;color:#e8c68f}
+.wh-wallet-panel .status{min-height:18px;color:#d7c39f;font-size:12px;line-height:1.5}
+.wh-wallet-panel #ledger{display:grid;gap:7px;overflow-wrap:anywhere}
+.wh-wallet-panel #ledger p{margin:0;padding:10px 12px;border:1px solid #293f57;border-radius:10px;background:#122237;color:#c4d0df;font-size:12px}
+@media(max-width:680px){
+ .wh-wallet-rules{grid-template-columns:1fr;gap:7px}
+ .wh-wallet-rules span{grid-template-columns:1fr 1fr;align-items:center}
+ .wh-wallet-panel{padding:13px!important}
+ .wh-wallet-panel .grid{grid-template-columns:1fr}
+ .wh-wallet-panel .stat b{font-size:19px}
+}
