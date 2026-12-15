@@ -48,6 +48,23 @@ The Worker calls the internal generation endpoint once per hour. The generator c
 - Provider settlement recording and crypto conversion are currently manual reconciliation steps. Automated provider task feeds, provider-side verification, wallet monitoring and exchange integrations must be connected and tested before describing this flow as fully automated.
 - M-Pesa withdrawals remain disabled until WORKHUB-specific provider authorization, confirmed fees, credentials and callback verification are in place.
 
+## External provider offerwall integration (Monlix first)
+
+WORKHUB includes a first provider adapter for Monlix's Static JSON API and server-to-server postbacks. Monlix must approve the WORKHUB website and issue WORKHUB-specific credentials before the feed can be enabled.
+
+Configure these server-side variables only:
+- `MONLIX_APP_ID`
+- `MONLIX_API_KEY`
+- `MONLIX_SECRET_KEY` (used for the documented static API token and postback validation)
+- `WORKHUB_MONLIX_ENABLED=true` only after provider approval and a successful test
+
+Set the Monlix postback URL to:
+`https://YOUR_WORKHUB_DOMAIN/api/providers/monlix/postback?userId={{userId}}&subId={{subId}}&transactionId={{transactionId}}&taskName={{taskName}}&payout={{payout}}&rewardCurrency={{rewardCurrency}}&rewardValue={{rewardValue}}&status={{status}}&secretKey={{secretKey}}`
+
+The adapter displays only offers whose country list includes Kenya (KE) or ALL and filters obvious gambling, wagering, deposit, purchase, paid-subscription and investment offers. A member launch uses their authenticated WORKHUB account ID plus a one-time click reference. Provider callbacks are deduplicated by provider transaction ID. Valid provider callbacks enter Admin > External provider approvals; they do not automatically credit a member. Admin selects an actual owner-funded KES balance and sets the worker reward. Approval debits that owner fund and credits the member's WORKHUB earnings immediately. Provider settlement is reconciled later.
+
+This is a first integration, not a claim that a Monlix account is already connected. No provider credentials are stored in GitHub. The offer feed and postback remain unavailable until the provider has approved the WORKHUB placement and the environment variables are configured. Confirm the exact postback macros and sub-ID passthrough with Monlix during setup before switching it on.
+
 ## Initial admin workflow
 
 1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
