@@ -39,6 +39,15 @@ Deploy `cloudflare/worker.js` as a Cloudflare Worker using `cloudflare/wrangler.
 
 The Worker calls the internal generation endpoint once per hour. The generator creates draft tasks only. Admin approval and a full external business-revenue reward reserve are required before publication.
 
+## Owner-funded rewards and provider settlement flow
+
+- WORKHUB credits a member's internal approved-earnings balance as soon as an admin approves valid work. The member's balance accumulates inside WORKHUB.
+- The withdrawal control is gated by a configurable minimum total approved-earnings balance. The threshold is intentionally unset until the owner configures it after the payment setup is connected. This is an account-balance threshold, not a minimum amount per individual withdrawal.
+- The owner records actual prefunded KES in Admin > Owner payout funding. WORKHUB reserves the full reward budget before publishing each task. Member service-credit deposits are never used for worker rewards.
+- Provider payouts received later in crypto are recorded in Admin > Withdrawal threshold & provider settlements. After the crypto is converted and KES is actually received, the conversion is recorded and the resulting KES is added to the owner payout fund.
+- Provider settlement recording and crypto conversion are currently manual reconciliation steps. Automated provider task feeds, provider-side verification, wallet monitoring and exchange integrations must be connected and tested before describing this flow as fully automated.
+- M-Pesa withdrawals remain disabled until WORKHUB-specific provider authorization, confirmed fees, credentials and callback verification are in place.
+
 ## Initial admin workflow
 
 1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
