@@ -50,3 +50,75 @@ The Worker calls the internal generation endpoint once per hour. The generator c
 ## Current implementation boundaries
 
 This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+
+## Owner-funded rewards and provider settlement flow
+
+- WORKHUB credits a member's internal approved-earnings balance as soon as an admin approves valid work. The member's balance accumulates inside WORKHUB.
+- The withdrawal control is gated by a configurable minimum total approved-earnings balance. The threshold is intentionally unset until the owner configures it after the payment setup is connected. This is an account-balance threshold, not a minimum amount per individual withdrawal.
+- The owner records actual prefunded KES in Admin > Owner payout funding. WORKHUB reserves the full reward budget before publishing each task. Member service-credit deposits are never used for worker rewards.
+- Provider payouts received later in crypto are recorded in Admin > Withdrawal threshold & provider settlements. After the crypto is converted and KES is actually received, the conversion is recorded and the resulting KES is added to the owner payout fund.
+- Provider settlement recording and crypto conversion are currently manual reconciliation steps. Automated provider task feeds, provider-side verification, wallet monitoring and exchange integrations must be connected and tested before describing this flow as fully automated.
+- M-Pesa withdrawals remain disabled until WORKHUB-specific provider authorization, confirmed fees, credentials and callback verification are in place.
+
+## External provider offerwall integration (Monlix first)
+
+WORKHUB includes a first provider adapter for Monlix's Static JSON API and server-to-server postbacks. Monlix must approve the WORKHUB website and issue WORKHUB-specific credentials before the feed can be enabled.
+
+Configure these server-side variables only:
+- `MONLIX_APP_ID`
+- `MONLIX_API_KEY`
+- `MONLIX_SECRET_KEY` (used for the documented static API token and postback validation)
+- `WORKHUB_MONLIX_ENABLED=true` only after provider approval and a successful test
+
+Set the Monlix postback URL to:
+`https://YOUR_WORKHUB_DOMAIN/api/providers/monlix/postback?userId={{userId}}&subId={{subId}}&transactionId={{transactionId}}&taskName={{taskName}}&payout={{payout}}&rewardCurrency={{rewardCurrency}}&rewardValue={{rewardValue}}&status={{status}}&secretKey={{secretKey}}`
+
+The adapter displays only offers whose country list includes Kenya (KE) or ALL and filters obvious gambling, wagering, deposit, purchase, paid-subscription and investment offers. A member launch uses their authenticated WORKHUB account ID plus a one-time click reference. Provider callbacks are deduplicated by provider transaction ID. Valid provider callbacks enter Admin > External provider approvals; they do not automatically credit a member. Admin selects an actual owner-funded KES balance and sets the worker reward. Approval debits that owner fund and credits the member's WORKHUB earnings immediately. Provider settlement is reconciled later.
+
+This is a first integration, not a claim that a Monlix account is already connected. No provider credentials are stored in GitHub. The offer feed and postback remain unavailable until the provider has approved the WORKHUB placement and the environment variables are configured. Confirm the exact postback macros and sub-ID passthrough with Monlix during setup before switching it on.
+
+## Initial admin workflow
+
+1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
+2. Create task templates with a clear business purpose, deliverable and exact resource/service provided for the participation fee.
+3. The hourly scheduler creates draft tasks from active templates.
+4. Select an external revenue fund and approve a draft. The full reward budget is reserved before the task is visible to members.
+5. Review submissions. Approving a valid submission credits its reward from the reserved external revenue.
+
+## Current implementation boundaries
+
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+
+## BitLabs offerwall integration
+
+WORKHUB includes a member-authenticated BitLabs web offerwall launch. The server builds the BitLabs URL using the member's stable WORKHUB UUID and the configured app token. The member can access surveys, offers and gaming inventory through the provider-hosted wall; inventory is not copied between members.
+
+Server-side environment variables:
+- `BITLABS_APP_TOKEN`
+- `BITLABS_APP_SECRET`
+- `WORKHUB_BITLABS_ENABLED=true` only after BitLabs approves the WORKHUB placement and both WORKHUB-specific credentials are configured.
+- `WORKHUB_PUBLIC_URL` must be the exact public HTTPS origin used to reconstruct the callback URL for signature verification.
+
+Configure a BitLabs advanced Offer Callback to:
+`https://YOUR_WORKHUB_DOMAIN/api/providers/bitlabs/callback?uid=[%USER:UID%]&tx=[%TX%]&val=[%VALUE:CURRENCY%]&usd=[%VALUE:USD%]&offer_id=[%OFFER:ID%]&task_name=[%OFFER:TASK:NAME%]&offer_state=[%OFFER:TASK:STATE%]&ref=[%REF%]`
+
+Enable stateful offer callbacks in the BitLabs dashboard so the same transaction ID is retained across PENDING, COMPLETED and RECONCILED states. The callback handler validates BitLabs' SHA-1 HMAC over the exact callback URL before trusting any parameters, requires the stable member UUID, ignores PENDING/NONE for reward approval, inserts COMPLETED events idempotently into the provider approval queue, and flags RECONCILED events as reversed. If a previously paid event is reconciled, it is flagged for admin review; WORKHUB does not silently claw back a member's balance.
+
+Only COMPLETED events enter the admin approval queue. Provider app-currency values and USD publisher proceeds are recorded separately; neither is treated as KES member earnings. An admin must approve a specific KES reward against a selected owner-funded KES balance before the member is credited.
+
+BitLabs retries failed callbacks and may send duplicate events, so transaction IDs are deduplicated. Do not enable the integration until the BitLabs callback tester succeeds against the deployed HTTPS URL. Keep the app secret private and never place it in frontend code or GitHub.
+
+## Private social-promotion screenshot storage
+
+Social-promotion proof screenshots are stored in a **private Cloudflare R2 bucket**. The bucket must not have public access enabled. Create an R2 bucket and an S3 API token scoped to that bucket with object read/write permissions (WORKHUB also deletes an object if its database record cannot be saved). Add these environment variables to the **WORKHUB Railway service**:
+
+- `R2_ACCOUNT_ID` — Cloudflare account ID.
+- `R2_ACCESS_KEY_ID` — R2 S3 access key ID.
+- `R2_SECRET_ACCESS_KEY` — R2 S3 secret access key.
+- `R2_BUCKET_NAME` — exact private bucket name.
+
+Do not put these credentials in source control or browser code. The application accepts JPG, PNG and WEBP screenshots up to 8 MB, checks the image signature, and serves stored evidence only through authenticated member/admin routes. Direct browser-to-R2 CORS is not required because the upload is proxied through the authenticated WORKHUB API. Without the four Railway variables, uploads remain unavailable and the API reports that private storage is not configured.
+
+## Social promotion launch state
+
+The member Social Promotion page remains visible while there are no campaigns and displays: “No campaigns yet — WORKHUB is preparing approved product photos. Check back soon.” Do not publish a campaign until its product image is approved and the full reward budget is reserved from verified business revenue.
