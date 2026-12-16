@@ -641,10 +641,20 @@ function mount(){
   if(activeHeading&&activeList){$("#wh-work").append(activeHeading,activeList);}
   if(taskPane){taskPane.classList.remove("hidden");$("#wh-tasks").append(taskPane);}
   if(walletPane){walletPane.classList.remove("hidden");walletPane.classList.add("wh-wallet-panel");$("#whWalletMount").append(walletPane);const historyMount=$("#whWalletHistoryMount");if(historyMount){const ledger=walletPane.querySelector("#ledger"),payments=walletPane.querySelector("#paymentHistory");if(ledger){const h=ledger.previousElementSibling;if(h)historyMount.append(h);historyMount.append(ledger);}if(payments){const h=payments.previousElementSibling;if(h)historyMount.append(h);historyMount.append(payments);}}}
-  mountPayoutMethods(walletPane);
   if(historyPane){historyPane.classList.remove("hidden");$("#wh-work").append(historyPane);}
   legacy.remove();
   const oldStats=area.querySelector(":scope > .grid");if(oldStats)oldStats.style.display="none";
+ }
+
+ // Mount the wallet independently of the legacy panel wrapper. The member
+ // dashboard can render without that wrapper, so payout setup must not depend
+ // on finding the old .panel element.
+ const payoutPane=area.querySelector("#tabWallet"),payoutMount=$("#whWalletMount");
+ if(payoutPane&&payoutMount){
+  payoutPane.classList.remove("hidden");
+  payoutPane.classList.add("wh-wallet-panel");
+  if(payoutPane.parentElement!==payoutMount)payoutMount.append(payoutPane);
+  mountPayoutMethods(payoutPane);
  }
 
  const logout=$("#logout");if(logout&&!shell.querySelector("#logout")){logout.textContent="Logout";logout.classList.add("wh-nav-signout");logout.setAttribute("aria-label","Sign out of WORKHUB");shell.querySelector("#whNavigation").appendChild(logout);}
