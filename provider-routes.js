@@ -84,22 +84,6 @@ async function fetchMonlixOffers() {
   }).slice(0,150);
 }
 
-function cpxConfig() {
-  return {appId:String(process.env.CPX_APP_ID||"").trim(),secureHash:String(process.env.CPX_SECURE_HASH||"").trim(),enabled:process.env.WORKHUB_CPX_ENABLED==="true"};
-}
-async function fetchCpxSurveys(req) {
-  const c=cpxConfig();
-  if(!c.enabled||!c.appId||!c.secureHash){const e=new Error("CPX Research is not connected yet. Publisher approval and WORKHUB-specific credentials are required.");e.status=503;throw e;}
-  const userId=String(req.user.id),url=new URL("https://live-api.cpx-research.com/api/get-surveys.php");
-  url.searchParams.set("app_id",c.appId);url.searchParams.set("ext_user_id",userId);url.searchParams.set("output_method","api");
-  url.searchParams.set("ip_user",String(req.ip||"").replace(/^::ffff:/,""));url.searchParams.set("user_agent",String(req.get("user-agent")||"").slice(0,500));
-  url.searchParams.set("limit","12");url.searchParams.set("secure_hash",crypto.createHash("md5").update(userId+"-"+c.secureHash).digest("hex"));
-  const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw new Error("CPX Research survey inventory could not be retrieved.");
-  const payload=await response.json();if(payload?.status!=="success"||!Array.isArray(payload.surveys))throw new Error("CPX Research did not return a valid survey list.");
-  const surveys=payload.surveys.map(s=>{const href=String(s.href_new||s.href||"");let safeUrl=null;try{const parsed=new URL(href);if(parsed.protocol==="https:"&&(parsed.hostname==="cpx-research.com"||parsed.hostname.endsWith(".cpx-research.com")))safeUrl=parsed.toString();}catch{}if(!safeUrl)return null;return{id:String(s.id||""),minutes:Number(s.loi)||null,payout:Number.isFinite(Number(s.payout))?Number(s.payout):null,publisherPayoutUsd:Number.isFinite(Number(s.payout_publisher_usd))?Number(s.payout_publisher_usd):null,qualityScore:Number.isFinite(Number(s.quality_score??s.score))?Number(s.quality_score??s.score):null,webcamRequired:String(s.webcam)==="1",url:safeUrl};}).filter(s=>s&&s.id).slice(0,12);
-  return{surveys,countAvailable:Number(payload.count_available_surveys)||surveys.length,countReturned:surveys.length};
-}
 function bitlabsConfig() {
   return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"};
 }
@@ -171,7 +155,6 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     }
   };
   app.get("/api/providers/bitlabs/callback",bitlabsCallback);
-  app.get("/api/my/cpx-surveys",auth,async(req,res)=>{try{return json(res,{provider:"CPX Research",...await fetchCpxSurveys(req)});}catch(e){return json(res,{error:e.message},e.status||502);}});
   app.get("/api/my/provider-offers", auth, async (req,res) => {
     try {
       const offers = await fetchMonlixOffers();
@@ -267,7 +250,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
     );
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
-    return json(res,{leads:r.rows,funds:funds.rows,connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),cpxEnabled:cpxConfig().enabled,cpxCredentialsConfigured:Boolean(cpxConfig().appId&&cpxConfig().secureHash),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
+    return json(res,{leads:r.rows,funds:funds.rows,connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
   });
 
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
