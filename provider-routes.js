@@ -287,7 +287,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const ownerShareKes=grossKes-reward;
         if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
         const fund=(await db.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[fundingId])).rows[0];
-        if(!fund||Number(fund.available_amount)<reward)throw Error("The selected verified KES fund does not have enough available money to pay this calculated 43% member share.");
+        if(!fund||Number(fund.available_amount)<reward)throw Error("The selected verified KES fund does not have enough available money to pay the calculated member share.");
         const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[lead.member_id])).rows[0];
         if(!wallet)throw Error("Member wallet not found.");
         const next=Number(wallet.earnings_balance)+reward;
