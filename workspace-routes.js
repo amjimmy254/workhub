@@ -20,6 +20,10 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS date_of_birth date");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS phone_country_code text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS username text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS country text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS gender text");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS members_username_lower_key ON members(lower(username)) WHERE username IS NOT NULL");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_lesson_progress(member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,lesson_id text NOT NULL,completed_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(member_id,lesson_id))");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_certificates(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL UNIQUE REFERENCES members(id) ON DELETE RESTRICT,certificate_number text NOT NULL UNIQUE,course_title text NOT NULL,score integer NOT NULL,issued_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("UPDATE members SET referral_code='WH'||upper(substr(replace(id::text,'-',''),1,8)) WHERE referral_code IS NULL");
