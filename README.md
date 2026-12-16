@@ -110,3 +110,14 @@ Enable stateful offer callbacks in the BitLabs dashboard so the same transaction
 Only COMPLETED events enter the admin approval queue. Provider app-currency values and USD publisher proceeds are recorded separately; neither is treated as KES member earnings. An admin must approve a specific KES reward against a selected owner-funded KES balance before the member is credited.
 
 BitLabs retries failed callbacks and may send duplicate events, so transaction IDs are deduplicated. Do not enable the integration until the BitLabs callback tester succeeds against the deployed HTTPS URL. Keep the app secret private and never place it in frontend code or GitHub.
+
+## Private social-promotion screenshot storage
+
+Social-promotion proof screenshots are stored in a **private Cloudflare R2 bucket**. The bucket must not have public access enabled. Create an R2 bucket and an S3 API token scoped to that bucket with object read/write permissions (WORKHUB also deletes an object if its database record cannot be saved). Add these environment variables to the **WORKHUB Railway service**:
+
+- `R2_ACCOUNT_ID` — Cloudflare account ID.
+- `R2_ACCESS_KEY_ID` — R2 S3 access key ID.
+- `R2_SECRET_ACCESS_KEY` — R2 S3 secret access key.
+- `R2_BUCKET_NAME` — exact private bucket name.
+
+Do not put these credentials in source control or browser code. The application accepts JPG, PNG and WEBP screenshots up to 8 MB, checks the image signature, and serves stored evidence only through authenticated member/admin routes. Direct browser-to-R2 CORS is not required because the upload is proxied through the authenticated WORKHUB API. Without the four Railway variables, uploads remain unavailable and the API reports that private storage is not configured.
