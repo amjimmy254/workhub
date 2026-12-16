@@ -307,6 +307,12 @@ function mount(){
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{display:none!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{padding-top:0!important;margin-top:0!important;}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open .wh-page-context{margin-top:0!important;padding-top:0!important;}
+ /* Pin the workspace brand row to the very top edge; remove inherited top spacing. */
+ body.wh-authenticated main.wrap>#memberArea,
+ body.wh-authenticated main.wrap>#memberArea>#whShell{margin-top:0!important;padding-top:0!important;top:0!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open)>.wh-head{margin:0!important;padding-top:0!important;min-height:54px!important;align-items:flex-start!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open)>.wh-head .wh-brand-block{margin-top:0!important;padding-top:0!important;}
  @media(max-width:760px){
   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"nav" "content"!important;}
  }
