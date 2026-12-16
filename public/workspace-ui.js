@@ -292,19 +292,19 @@ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content
 .wh-payout-help{margin:10px 0 0;color:#64778d;font-size:11px;line-height:1.5}
 .wh-payout-empty{padding:16px;border:1px dashed #ccd9e7;border-radius:12px;color:#687d93;text-align:center;font-size:12px}
 
-.wh-wallet-panel #withdrawForm{display:grid!important;gap:14px!important;padding:20px!important;border:1px solid #e2e8f0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 8px 26px rgba(15,35,60,.055)!important;color:#172b45!important}
-.wh-withdraw-summary{display:grid;gap:13px;margin:0 0 3px;padding:17px;border:1px solid #e4eaf1;border-radius:14px;background:#f8fafc}
-.wh-withdraw-balance-label{display:block;color:#64748b;font-size:11px;font-weight:800;letter-spacing:.045em;text-transform:uppercase}
-.wh-withdraw-balance{display:block;margin-top:5px;color:#142d49;font-size:clamp(27px,4vw,34px);font-weight:900;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.wh-wallet-panel #withdrawForm{display:grid!important;gap:14px!important;padding:20px!important;border:1px solid #d9e6f7!important;border-radius:20px!important;background:linear-gradient(135deg,#f0f7ff 0%,#fff4f8 36%,#f3fbf7 68%,#fff9e9 100%)!important;box-shadow:0 10px 28px rgba(63,99,155,.10)!important;color:#20364d!important}
+.wh-withdraw-summary{display:grid;gap:13px;margin:0 0 3px;padding:17px;border:1px solid #d7e7fb;border-radius:15px;background:linear-gradient(115deg,#e5f2ff 0%,#f0eaff 48%,#e6fbf3 100%)}
+.wh-withdraw-balance-label{display:block;color:#526783;font-size:11px;font-weight:850;letter-spacing:.045em;text-transform:uppercase}
+.wh-withdraw-balance{display:block;margin-top:5px;color:#254d83;font-size:clamp(27px,4vw,34px);font-weight:900;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .wh-withdraw-limits{display:flex;flex-wrap:wrap;gap:8px}
-.wh-withdraw-limit{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#52657a;font-size:10px;font-weight:750}
+.wh-withdraw-limit{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #d8e5f4;border-radius:9px;background:linear-gradient(120deg,#fff,#f1f7ff);color:#52657a;font-size:10px;font-weight:750}
 .wh-withdraw-limit strong{color:#203b59;font-weight:900}
 .wh-wallet-panel #withdrawForm h3{margin:0!important;color:#172b45!important;font-size:18px!important}
 .wh-wallet-panel #withdrawForm>p.muted{margin:0!important;color:#64748b!important;font-size:12px!important;line-height:1.55!important}
 .wh-wallet-panel #withdrawForm label{display:grid!important;gap:7px!important;color:#34465d!important;font-size:11px!important;font-weight:850!important}
 .wh-wallet-panel #withdrawForm input,.wh-wallet-panel #withdrawForm select{min-height:46px!important;padding:12px 13px!important;border:1px solid #cfd8e3!important;border-radius:10px!important;background:#fff!important;color:#172b45!important;font-size:14px!important;box-shadow:none!important}
 .wh-wallet-panel #withdrawForm input:focus,.wh-wallet-panel #withdrawForm select:focus{outline:3px solid rgba(37,99,235,.12)!important;border-color:#5683c7!important}
-.wh-wallet-panel #withdrawForm button[type=submit]{min-height:48px!important;border:0!important;border-radius:11px!important;background:#183b63!important;color:#fff!important;font-size:13px!important;font-weight:900!important;box-shadow:0 5px 12px rgba(24,59,99,.14)!important}
+.wh-wallet-panel #withdrawForm button[type=submit]{min-height:48px!important;border:0!important;border-radius:12px!important;background:linear-gradient(100deg,#3678d8 0%,#7959d6 52%,#159b83 100%)!important;color:#fff!important;font-size:13px!important;font-weight:900!important;box-shadow:0 7px 16px rgba(82,103,193,.22)!important}
 .wh-wallet-panel #withdrawForm button[type=submit]:disabled{opacity:.45!important;box-shadow:none!important}
 @media(max-width:520px){.wh-wallet-panel #withdrawForm{padding:15px!important}.wh-withdraw-summary{padding:14px!important}}
 
