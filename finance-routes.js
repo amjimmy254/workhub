@@ -9,7 +9,7 @@ async function ensureFinanceSchema(pool) {
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
-  await pool.query("INSERT INTO workhub_finance_settings(singleton) VALUES(true) ON CONFLICT(singleton) DO NOTHING");
+  await pool.query("INSERT INTO workhub_finance_settings(singleton,minimum_withdrawal_balance) VALUES(true,800) ON CONFLICT(singleton) DO UPDATE SET minimum_withdrawal_balance=800,updated_at=now()");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS provider_settlements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
