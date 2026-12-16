@@ -180,6 +180,24 @@ body.wh-authenticated #whShell .wh-nav-group button.active .wh-nav-icon{backgrou
  .wh-wallet-panel .wallet-balance-grid .stat b{font-size:16px!important}
 }
 
+
+/* Profile is a full-width destination, not a split side panel. */
+body.wh-authenticated main.wrap>#memberArea>#whShell #wh-profile{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ width:100%!important;
+ max-width:none!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell #wh-profile>.wh-card{
+ grid-column:1/-1!important;
+ width:100%!important;
+ max-width:none!important;
+ min-width:0!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell #wh-profile>.wh-card:first-child{
+ grid-row:auto!important;
+}
+
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
