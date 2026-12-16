@@ -497,6 +497,62 @@ function mount(){
 
  `;
  document.head.appendChild(st);
+ // Compact member navigation: show the main destinations together on mobile
+ // instead of forcing members to swipe through a long horizontal menu.
+ const navStyle=document.createElement("style");
+ navStyle.textContent=`
+ @media(max-width:760px){
+  body.wh-authenticated #whShell>.wh-nav{
+   display:grid!important;
+   grid-template-columns:repeat(4,minmax(0,1fr))!important;
+   grid-auto-flow:row!important;
+   align-content:start!important;
+   align-items:stretch!important;
+   gap:4px!important;
+   max-height:204px!important;
+   min-height:0!important;
+   padding:7px 8px!important;
+   overflow-x:hidden!important;
+   overflow-y:auto!important;
+   border-bottom:1px solid #293d55!important;
+  }
+  body.wh-authenticated #whShell>.wh-nav>.wh-nav-group{display:contents!important}
+  body.wh-authenticated #whShell>.wh-nav .wh-nav-heading{display:none!important}
+  body.wh-authenticated #whShell>.wh-nav button{
+   display:flex!important;
+   flex:0 0 auto!important;
+   flex-direction:column!important;
+   justify-content:center!important;
+   align-items:center!important;
+   gap:2px!important;
+   width:100%!important;
+   min-width:0!important;
+   min-height:35px!important;
+   height:35px!important;
+   padding:3px 2px!important;
+   border:1px solid #30445b!important;
+   border-radius:8px!important;
+   background:#142338!important;
+   color:#d9e4ef!important;
+   font-size:9px!important;
+   line-height:1.1!important;
+   text-align:center!important;
+   white-space:normal!important;
+   overflow:hidden!important;
+  }
+  body.wh-authenticated #whShell>.wh-nav button.active{
+   background:#e8f0fb!important;
+   color:#1e4d8d!important;
+   border-color:#c7d8ef!important;
+  }
+  body.wh-authenticated #whShell>.wh-nav .wh-nav-icon{display:none!important}
+  body.wh-authenticated #whShell>.wh-nav .wh-nav-count{display:none!important}
+ }
+ @media(max-width:360px){
+  body.wh-authenticated #whShell>.wh-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-height:220px!important}
+ }
+ `;
+ document.head.appendChild(navStyle);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><h2 id="whGreeting">Member</h2></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span><b id="whHeaderNotificationCount" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile"><span class="wh-header-avatar" aria-hidden="true">👤</span><span>My Profile</span></button></div></div>
  <nav class="wh-nav wh-nav-organized" id="whNavigation" aria-label="Member navigation">
