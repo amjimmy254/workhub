@@ -1,0 +1,141 @@
+const crypto = require("crypto");
+
+async function ensureFinanceSchema(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS workhub_finance_settings (
+      singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton = true),
+      minimum_withdrawal_balance bigint,
+      updated_by uuid REFERENCES members(id) ON DELETE SET NULL,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("INSERT INTO workhub_finance_settings(singleton) VALUES(true) ON CONFLICT(singleton) DO NOTHING");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS provider_settlements (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      provider_name text NOT NULL,
+      provider_reference text NOT NULL UNIQUE,
+      crypto_amount numeric(24,8) NOT NULL CHECK(crypto_amount > 0),
+      currency text NOT NULL,
+      status text NOT NULL DEFAULT 'received' CHECK(status IN ('received','converted')),
+      kes_amount bigint,
+      kes_per_crypto_unit numeric(24,10),
+      conversion_reference text,
+      evidence_note text NOT NULL,
+      received_at timestamptz NOT NULL DEFAULT now(),
+      converted_at timestamptz,
+      business_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT,
+      recorded_by uuid REFERENCES members(id) ON DELETE SET NULL
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_settlements_status_received ON provider_settlements(status, received_at DESC)");
+}
+
+function registerFinance(app, {pool, auth, admin, tx, json}) {
+  app.get("/api/my/withdrawal-eligibility", auth, async (req, res) => {
+    const r = await pool.query("SELECT minimum_withdrawal_balance FROM workhub_finance_settings WHERE singleton=true");
+    const threshold = r.rows[0]?.minimum_withdrawal_balance;
+    const balance = Number(req.user.earnings_balance || 0);
+    return json(res, {
+      approvedEarningsBalance: balance,
+      minimumBalance: threshold == null ? null : Number(threshold),
+      eligible: threshold == null ? false : balance >= Number(threshold),
+      configured: threshold != null
+    });
+  });
+
+  app.get("/api/admin/finance", auth, admin, async (req, res) => {
+    const [s, f, p] = await Promise.all([
+      pool.query("SELECT minimum_withdrawal_balance,updated_at FROM workhub_finance_settings WHERE singleton=true"),
+      pool.query("SELECT id,source_name,external_reference,gross_amount,available_amount,reserved_amount,created_at FROM business_funds ORDER BY created_at DESC LIMIT 100"),
+      pool.query("SELECT id,provider_name,provider_reference,crypto_amount,currency,status,kes_amount,kes_per_crypto_unit,conversion_reference,received_at,converted_at,evidence_note FROM provider_settlements ORDER BY received_at DESC LIMIT 100")
+    ]);
+    return json(res, {
+      minimumWithdrawalBalance: s.rows[0]?.minimum_withdrawal_balance == null ? null : Number(s.rows[0].minimum_withdrawal_balance),
+      ownerPayoutFunds: f.rows,
+      providerSettlements: p.rows,
+      totals: {
+        availableKes: f.rows.reduce((n, x) => n + Number(x.available_amount || 0), 0),
+        reservedKes: f.rows.reduce((n, x) => n + Number(x.reserved_amount || 0), 0),
+        cryptoAwaitingConversion: p.rows.filter(x => x.status === "received").length
+      }
+    });
+  });
+
+  app.put("/api/admin/finance/withdrawal-threshold", auth, admin, async (req, res) => {
+    const value = req.body.minimumBalance;
+    if (value !== null && (!Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > 10000000)) {
+      return json(res, {error: "Minimum account balance must be a whole KSh amount between 1 and 10,000,000, or null to leave it unset."}, 400);
+    }
+    await pool.query(
+      "UPDATE workhub_finance_settings SET minimum_withdrawal_balance=$1,updated_by=$2,updated_at=now() WHERE singleton=true",
+      [value === null ? null : Number(value), req.user.id]
+    );
+    await pool.query(
+      "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'withdrawal_balance_threshold_updated','finance_settings',$2,$3::jsonb)",
+      [req.user.id, crypto.randomUUID(), JSON.stringify({minimumBalance: value === null ? null : Number(value)})]
+    );
+    return json(res, {message: "Minimum withdrawal account-balance threshold saved.", minimumBalance: value === null ? null : Number(value)});
+  });
+
+  app.post("/api/admin/provider-settlements", auth, admin, async (req, res) => {
+    try {
+      const provider = String(req.body.providerName || "").trim();
+      const reference = String(req.body.providerReference || "").trim();
+      const currency = String(req.body.currency || "").trim().toUpperCase();
+      const amount = Number(req.body.cryptoAmount);
+      const note = String(req.body.evidenceNote || "").trim();
+      if (provider.length < 2 || provider.length > 100 || reference.length < 6 || reference.length > 180 ||
+          !/^[A-Z0-9]{2,12}$/.test(currency) || !Number.isFinite(amount) || amount <= 0 || note.length < 10) {
+        throw Error("Enter the provider, unique settlement reference, crypto amount, currency and receipt/evidence note.");
+      }
+      const r = await pool.query(
+        "INSERT INTO provider_settlements(provider_name,provider_reference,crypto_amount,currency,evidence_note,recorded_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
+        [provider, reference, amount, currency, note, req.user.id]
+      );
+      await pool.query(
+        "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_crypto_settlement_recorded','provider_settlement',$2,$3::jsonb)",
+        [req.user.id, r.rows[0].id, JSON.stringify({providerName:provider,providerReference:reference,cryptoAmount:amount,currency})]
+      );
+      return json(res, {message: "Received provider settlement recorded. Convert it to KES to replenish the owner payout fund.", settlementId: r.rows[0].id}, 201);
+    } catch (e) {
+      return json(res, {error: e.code === "23505" ? "That provider settlement reference has already been recorded." : e.message}, 400);
+    }
+  });
+
+  app.post("/api/admin/provider-settlements/:id/convert", auth, admin, async (req, res) => {
+    try {
+      const kes = Number(req.body.kesAmount);
+      const rate = Number(req.body.kesPerCryptoUnit);
+      const ref = String(req.body.conversionReference || "").trim();
+      const note = String(req.body.evidenceNote || "").trim();
+      if (!Number.isSafeInteger(kes) || kes < 1 || !Number.isFinite(rate) || rate <= 0 || ref.length < 4 || note.length < 10) {
+        throw Error("Enter the actual KES received, conversion rate, exchange reference and evidence note.");
+      }
+      const fundId = crypto.randomUUID();
+      await tx(async c => {
+        const s = (await c.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE", [req.params.id])).rows[0];
+        if (!s) throw Error("Provider settlement not found.");
+        if (s.status !== "received") throw Error("This provider settlement has already been converted.");
+        const f = await c.query(
+          "INSERT INTO business_funds(source_name,external_reference,gross_amount,available_amount,reserved_amount,evidence_note,recorded_by) VALUES($1,$2,$3,$3,0,$4,$5) RETURNING id",
+          ["Provider settlement converted to KES: " + s.provider_name, "WHFX-" + fundId, kes,
+           "Provider reference: " + s.provider_reference + ". Crypto received: " + s.crypto_amount + " " + s.currency + ". Conversion reference: " + ref + ". " + note, req.user.id]
+        );
+        await c.query(
+          "UPDATE provider_settlements SET status='converted',kes_amount=$1,kes_per_crypto_unit=$2,conversion_reference=$3,converted_at=now(),business_fund_id=$4 WHERE id=$5",
+          [kes, rate, ref, f.rows[0].id, s.id]
+        );
+        await c.query(
+          "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_settlement_converted','provider_settlement',$2,$3::jsonb)",
+          [req.user.id, s.id, JSON.stringify({kesAmount:kes,kesPerCryptoUnit:rate,conversionReference:ref,ownerFundId:f.rows[0].id})]
+        );
+      });
+      return json(res, {message: "KES conversion recorded and added to the owner payout fund."});
+    } catch (e) {
+      return json(res, {error: e.message}, 400);
+    }
+  });
+}
+
+module.exports = {ensureFinanceSchema, registerFinance};
