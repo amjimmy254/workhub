@@ -713,3 +713,53 @@ html body #admin .aw-table th,html body #admin .aw-table td{color:#314a67!import
 html body #admin .aw-chart svg text{fill:#53677f!important}
 html body #admin .aw-chart svg line{stroke:#dce5ef!important}
 html body #admin .aw-logout{background:#fff!important;color:#8a4141!important;border:1px solid #eadada!important}
+
+
+/* WORKHUB FINAL BRAND SYSTEM — bright, elegant, accessible; no gold palette */
+:root{--wh-ink:#172b45;--wh-muted:#5b6f86;--wh-line:#dce6f2;--wh-surface:#fff;--wh-canvas:#f3f7fd;--wh-accent:#2864d8;--wh-accent-soft:#eaf1ff;--wh-teal:#0d9c91;--wh-violet:#7557d5;--wh-coral:#e36b78;--wh-radius:18px;--wh-shadow:0 12px 30px rgba(35,69,118,.075);color-scheme:light}
+html{background:#f3f7fd!important}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important;color:#172b45!important;background:#f3f7fd!important;letter-spacing:-.008em}
+button,input,select,textarea{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif!important}
+h1,h2,h3,h4{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif!important;letter-spacing:-.035em}
+a{color:#2864d8}::selection{background:#dce9ff;color:#17345f}
+body:not(.wh-document){background:linear-gradient(180deg,#f9fbff 0%,#f0f5fc 100%)!important}
+body:not(.wh-document) header{background:rgba(255,255,255,.96)!important;border-color:#dce6f2!important;box-shadow:0 5px 22px rgba(34,67,115,.07)!important}
+body:not(.wh-document) .brand,body:not(.wh-document) .hero h1{color:#172b45!important}
+body:not(.wh-document) .brand span,body:not(.wh-document) .eyebrow{color:#2864d8!important}
+body:not(.wh-document) .hero p,body:not(.wh-document) .muted,body:not(.wh-document) .market-card p,body:not(.wh-document) .task p{color:#5b6f86!important}
+body:not(.wh-document) .hero-card,body:not(.wh-document) .panel,body:not(.wh-document) .task,body:not(.wh-document) .stat,body:not(.wh-document) .market-card,body:not(.wh-document) .trust-item,body:not(.wh-document) .faq{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(35,69,118,.065)!important}
+body:not(.wh-document) button:not(.secondary),body:not(.wh-document) .btn:not(.secondary){background:linear-gradient(110deg,#2864d8,#397fe8)!important;color:#fff!important;border:1px solid #2864d8!important;box-shadow:0 7px 18px rgba(40,100,216,.18)!important}
+body:not(.wh-document) button.secondary,body:not(.wh-document) .btn.secondary{background:#eef4ff!important;color:#2856a4!important;border:1px solid #d5e3fb!important;box-shadow:none!important}
+body:not(.wh-document) input,body:not(.wh-document) textarea,body:not(.wh-document) select{background:#fff!important;color:#172b45!important;border:1px solid #cbd9eb!important;border-radius:11px!important}
+body:not(.wh-document) input:focus,body:not(.wh-document) textarea:focus,body:not(.wh-document) select:focus{outline:3px solid rgba(40,100,216,.13)!important;border-color:#6291e8!important}
+body:not(.wh-document) label{color:#354e6b!important}
+body:not(.wh-document) .notice{background:#eaf8f6!important;color:#176b69!important;border-left-color:#0d9c91!important}
+body:not(.wh-document) .tag{background:#edf3ff!important;border-color:#d7e4fa!important;color:#315b9e!important}
+body:not(.wh-document) .tier{background:#fff!important;border-color:#dce6f2!important}
+body:not(.wh-document) .tier b,body:not(.wh-document) .price,body:not(.wh-document) .hero-card strong{color:#2864d8!important}
+body:not(.wh-document) .footer{border-color:#dce6f2!important;color:#5b6f86!important}
+body:not(.wh-document) .footer a,body:not(.wh-document) .nav-links a{color:#405b7d!important}
+body:not(.wh-document) .nav-links a:hover{color:#2864d8!important}
+body:not(.wh-document) #authPanel{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important;box-shadow:0 24px 80px rgba(30,57,96,.2)!important}
+body:not(.wh-document) #authPanel h2{color:#172b45!important}
+body:not(.wh-document) #authPanel .auth-switch{color:#5b6f86!important}
+body:not(.wh-document) #authPanel a{color:#2864d8!important}
+body.wh-document{background:linear-gradient(180deg,#f8fbff,#eff4fb)!important;color:#172b45!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important}
+body.wh-document .wrap{background:#fff!important;border:1px solid #dce6f2!important;border-radius:20px!important;box-shadow:0 16px 42px rgba(35,69,118,.08)!important}
+body.wh-document h1,body.wh-document h2{color:#172b45!important}
+body.wh-document p,body.wh-document li{color:#526981!important}
+body.wh-document a{color:#2864d8!important}
+body.wh-document .note,body.wh-document .card{background:linear-gradient(135deg,#eff5ff,#effaf8)!important;border:1px solid #d9e7f4!important;border-left:4px solid #0d9c91!important;color:#31536b!important;border-radius:14px!important}
+html body #admin{background:#f3f7fd!important;color:#172b45!important;font-family:Inter,"Segoe UI",system-ui,sans-serif!important}
+html body #admin .aw-nav,html body #admin .aw-kpi,html body #admin .aw-chart,html body #admin .aw-card{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important;border-radius:16px!important;box-shadow:0 9px 25px rgba(35,69,118,.06)!important}
+html body #admin .aw-nav button{background:#edf3ff!important;color:#405b7d!important;border:1px solid #d8e4f6!important}
+html body #admin .aw-nav button.active{background:linear-gradient(110deg,#2864d8,#397fe8)!important;color:#fff!important;border-color:#2864d8!important}
+html body #admin .aw-kpi small,html body #admin .aw-legend,html body #admin .aw-table td{color:#5b6f86!important}
+html body #admin .aw-kpi strong{color:#244f9f!important}
+html body #admin .aw-table th,html body #admin .aw-table td{border-color:#e2eaf4!important}
+html body #admin .aw-chart svg text{fill:#5b6f86!important}
+html body #admin .aw-chart svg line{stroke:#dce6f2!important}
+html body #admin .aw-chart svg polyline:first-of-type{stroke:#2864d8!important}
+html body #admin .aw-chart svg polyline:nth-of-type(2){stroke:#0d9c91!important}
+html body #admin .aw-logout{background:#fff1f3!important;color:#a43d50!important;border:1px solid #f1d0d7!important}
+@media(max-width:760px){body:not(.wh-document) .nav-links{background:#fff!important;border-color:#dce6f2!important;box-shadow:0 18px 44px rgba(35,69,118,.14)!important}body:not(.wh-document) .nav-links a{color:#405b7d!important}body:not(.wh-document) .menu-toggle{background:#edf3ff!important;color:#2864d8!important;border:1px solid #d5e3fb!important}}
