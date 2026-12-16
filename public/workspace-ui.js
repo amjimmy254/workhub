@@ -447,6 +447,52 @@ function mount(){
  }
 
  }
+
+ /* Top-edge normalization for every member destination.
+    The shared workspace must fill its parent instead of inheriting section
+    margins or a theme wrapper's top offset. The account header remains row 1. */
+ body.wh-authenticated main.wrap{
+  inset:0!important;margin:0!important;padding:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea{
+  position:relative!important;inset:0!important;top:0!important;
+  flex:1 1 0!important;width:100%!important;height:100%!important;
+  min-height:0!important;margin:0!important;padding:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell{
+  position:absolute!important;inset:0!important;top:0!important;left:0!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;transform:none!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+  grid-area:head!important;position:relative!important;top:0!important;
+  align-self:stretch!important;margin:0!important;
+  padding-top:7px!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+  grid-template-rows:60px minmax(0,1fr)!important;
+  grid-template-areas:"head head" "nav content"!important;
+  margin:0!important;padding:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+  display:flex!important;visibility:visible!important;height:auto!important;
+  min-height:60px!important;margin:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+  grid-area:content!important;grid-column:1/-1!important;
+  min-height:0!important;margin:0!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:60px minmax(0,1fr)!important;
+   grid-template-areas:"head" "content"!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+   min-height:60px!important;padding:7px 10px!important;
+  }
+ }
+
  `;
  document.head.appendChild(st);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
