@@ -262,9 +262,9 @@ function mount(){
  // Bind navigation immediately after the shell is mounted. This must happen
  // before wallet/profile setup so a later widget error cannot leave a dead menu.
  const menu=$("#whMenuToggle");
- const closeMenu=()=>{shell.classList.remove("wh-menu-open");menu?.setAttribute("aria-expanded","false");if(menu){menu.textContent="☰";menu.setAttribute("aria-label","Open navigation");}};
+ const closeMenu=()=>{shell.classList.remove("wh-menu-open");menu?.setAttribute("aria-expanded","false");if(menu){menu.textContent="☰";menu.setAttribute("aria-label","Toggle navigation");}};
  shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);closeMenu();}));
- menu?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});
+ menu?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label","Toggle navigation");menu.textContent="☰";});
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
  document.addEventListener("click",e=>{if(shell.classList.contains("wh-menu-open")&&!e.target.closest("#whNavigation")&&!e.target.closest("#whMenuToggle"))closeMenu();});
 
