@@ -100,7 +100,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       if (!req.file) throw Error("Choose a JPG, PNG or WEBP screenshot from your phone.");
       const detected=imageType(req.file.buffer);
       if (!detected || detected!==req.file.mimetype) throw Error("The selected file is not a supported image.");
-      const campaign=await pool.query("SELECT id FROM social_campaigns WHERE id=$1 AND status='published' AND claimed_count<capacity",[req.params.id]);
+      const campaign=await pool.query("SELECT c.id FROM social_campaigns c WHERE c.id=$1 AND c.status='published' AND c.claimed_count<c.capacity AND NOT EXISTS(SELECT 1 FROM social_submissions s WHERE s.campaign_id=c.id AND s.member_id=$2)",[req.params.id,req.user.id]);
       if(!campaign.rowCount)throw Error("This campaign is no longer available.");
       const storage=r2Client();client=storage.client;
       const ext=detected==="image/jpeg"?"jpg":detected==="image/png"?"png":"webp";
