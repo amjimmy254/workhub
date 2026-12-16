@@ -1,0 +1,32 @@
+name: WORKHUB checks
+
+on:
+  push:
+    branches:
+      - main
+      - workhub/main-integration
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check server and route syntax
+        run: |
+          node --check server.js
+          node --check workspace-routes.js
+          node --check finance-routes.js
+          node --check provider-routes.js
+          node --check social-routes.js
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check public/workspace-ui.js
+          node --check public/owner/admin-workspace.js
