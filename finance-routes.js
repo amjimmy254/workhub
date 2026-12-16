@@ -5,11 +5,17 @@ async function ensureFinanceSchema(pool) {
     CREATE TABLE IF NOT EXISTS workhub_finance_settings (
       singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton = true),
       minimum_withdrawal_balance bigint,
+      provider_kes_per_usd numeric(12,4) NOT NULL DEFAULT 130,
+      provider_member_share_percent numeric(5,2) NOT NULL DEFAULT 43,
+      provider_owner_share_percent numeric(5,2) NOT NULL DEFAULT 57,
       updated_by uuid REFERENCES members(id) ON DELETE SET NULL,
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
-  await pool.query("INSERT INTO workhub_finance_settings(singleton,minimum_withdrawal_balance) VALUES(true,800) ON CONFLICT(singleton) DO UPDATE SET minimum_withdrawal_balance=800,updated_at=now()");
+  await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_kes_per_usd numeric(12,4) NOT NULL DEFAULT 130");
+  await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_member_share_percent numeric(5,2) NOT NULL DEFAULT 43");
+  await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_owner_share_percent numeric(5,2) NOT NULL DEFAULT 57");
+  await pool.query("INSERT INTO workhub_finance_settings(singleton,minimum_withdrawal_balance,provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent) VALUES(true,800,130,43,57) ON CONFLICT(singleton) DO NOTHING");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS provider_settlements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -46,12 +52,15 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
 
   app.get("/api/admin/finance", auth, admin, async (req, res) => {
     const [s, f, p] = await Promise.all([
-      pool.query("SELECT minimum_withdrawal_balance,updated_at FROM workhub_finance_settings WHERE singleton=true"),
+      pool.query("SELECT minimum_withdrawal_balance,provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent,updated_at FROM workhub_finance_settings WHERE singleton=true"),
       pool.query("SELECT id,source_name,external_reference,gross_amount,available_amount,reserved_amount,created_at FROM business_funds ORDER BY created_at DESC LIMIT 100"),
       pool.query("SELECT id,provider_name,provider_reference,crypto_amount,currency,status,kes_amount,kes_per_crypto_unit,conversion_reference,received_at,converted_at,evidence_note FROM provider_settlements ORDER BY received_at DESC LIMIT 100")
     ]);
     return json(res, {
       minimumWithdrawalBalance: s.rows[0]?.minimum_withdrawal_balance == null ? null : Number(s.rows[0].minimum_withdrawal_balance),
+      providerKesPerUsd: Number(s.rows[0]?.provider_kes_per_usd ?? 130),
+      providerMemberSharePercent: Number(s.rows[0]?.provider_member_share_percent ?? 43),
+      providerOwnerSharePercent: Number(s.rows[0]?.provider_owner_share_percent ?? 57),
       ownerPayoutFunds: f.rows,
       providerSettlements: p.rows,
       totals: {
@@ -60,6 +69,27 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
         cryptoAwaitingConversion: p.rows.filter(x => x.status === "received").length
       }
     });
+  });
+
+  app.put("/api/admin/finance/provider-reward-settings", auth, admin, async (req, res) => {
+    const rate = Number(req.body.kesPerUsd);
+    const memberShare = Number(req.body.memberSharePercent);
+    const ownerShare = Number(req.body.ownerSharePercent);
+    if (!Number.isFinite(rate) || rate < 1 || rate > 10000 ||
+        !Number.isFinite(memberShare) || !Number.isFinite(ownerShare) ||
+        memberShare < 0 || ownerShare < 0 || memberShare > 100 || ownerShare > 100 ||
+        Math.abs(memberShare + ownerShare - 100) > 0.0001) {
+      return json(res, {error: "Enter a valid KSh-per-USD rate and reward shares that total exactly 100%."}, 400);
+    }
+    await pool.query(
+      "UPDATE workhub_finance_settings SET provider_kes_per_usd=$1,provider_member_share_percent=$2,provider_owner_share_percent=$3,updated_by=$4,updated_at=now() WHERE singleton=true",
+      [rate, memberShare, ownerShare, req.user.id]
+    );
+    await pool.query(
+      "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_reward_settings_updated','finance_settings',$2,$3::jsonb)",
+      [req.user.id, crypto.randomUUID(), JSON.stringify({kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare})]
+    );
+    return json(res, {message:"Provider reward settings saved.",kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare});
   });
 
   app.put("/api/admin/finance/withdrawal-threshold", auth, admin, async (req, res) => {
