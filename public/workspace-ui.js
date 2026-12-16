@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cash=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
-let current="tasks";
+let current="overview";
 const css=`
 /* Keep the member workspace fixed to the device width: vertical scrolling only, no pinch zoom or sideways page drift. */
 html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none!important;touch-action:pan-y!important}
