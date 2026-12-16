@@ -291,7 +291,23 @@ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content
 .wh-payout-fields input,.wh-payout-fields select{width:100%;min-width:0;padding:11px 12px;border:1px solid #cfdbe8;border-radius:10px;background:#fff;color:#173452;font:inherit;box-sizing:border-box}
 .wh-payout-help{margin:10px 0 0;color:#64778d;font-size:11px;line-height:1.5}
 .wh-payout-empty{padding:16px;border:1px dashed #ccd9e7;border-radius:12px;color:#687d93;text-align:center;font-size:12px}
-.wh-wallet-panel #withdrawForm{display:grid!important;gap:12px!important}
+
+.wh-wallet-panel #withdrawForm{display:grid!important;gap:14px!important;padding:20px!important;border:1px solid #e2e8f0!important;border-radius:18px!important;background:#fff!important;box-shadow:0 8px 26px rgba(15,35,60,.055)!important;color:#172b45!important}
+.wh-withdraw-summary{display:grid;gap:13px;margin:0 0 3px;padding:17px;border:1px solid #e4eaf1;border-radius:14px;background:#f8fafc}
+.wh-withdraw-balance-label{display:block;color:#64748b;font-size:11px;font-weight:800;letter-spacing:.045em;text-transform:uppercase}
+.wh-withdraw-balance{display:block;margin-top:5px;color:#142d49;font-size:clamp(27px,4vw,34px);font-weight:900;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.wh-withdraw-limits{display:flex;flex-wrap:wrap;gap:8px}
+.wh-withdraw-limit{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#52657a;font-size:10px;font-weight:750}
+.wh-withdraw-limit strong{color:#203b59;font-weight:900}
+.wh-wallet-panel #withdrawForm h3{margin:0!important;color:#172b45!important;font-size:18px!important}
+.wh-wallet-panel #withdrawForm>p.muted{margin:0!important;color:#64748b!important;font-size:12px!important;line-height:1.55!important}
+.wh-wallet-panel #withdrawForm label{display:grid!important;gap:7px!important;color:#34465d!important;font-size:11px!important;font-weight:850!important}
+.wh-wallet-panel #withdrawForm input,.wh-wallet-panel #withdrawForm select{min-height:46px!important;padding:12px 13px!important;border:1px solid #cfd8e3!important;border-radius:10px!important;background:#fff!important;color:#172b45!important;font-size:14px!important;box-shadow:none!important}
+.wh-wallet-panel #withdrawForm input:focus,.wh-wallet-panel #withdrawForm select:focus{outline:3px solid rgba(37,99,235,.12)!important;border-color:#5683c7!important}
+.wh-wallet-panel #withdrawForm button[type=submit]{min-height:48px!important;border:0!important;border-radius:11px!important;background:#183b63!important;color:#fff!important;font-size:13px!important;font-weight:900!important;box-shadow:0 5px 12px rgba(24,59,99,.14)!important}
+.wh-wallet-panel #withdrawForm button[type=submit]:disabled{opacity:.45!important;box-shadow:none!important}
+@media(max-width:520px){.wh-wallet-panel #withdrawForm{padding:15px!important}.wh-withdraw-summary{padding:14px!important}}
+
 .wh-wallet-panel #withdrawForm h3{margin-bottom:0!important}
 .wh-wallet-panel #withdrawForm label{display:grid!important;gap:6px!important;color:#425a74!important;font-size:11px!important;font-weight:850!important}
 .wh-wallet-panel #withdrawForm input{min-height:44px!important;padding:11px 12px!important;border-radius:10px!important}
@@ -709,6 +725,15 @@ function mountPayoutMethods(walletPane){
  card.id="whPayoutMethods";
  card.innerHTML='<div class="wh-payout-heading"><div><h3>Payout methods</h3><p>Register the destination you want WORKHUB to use when paying your approved earnings.</p></div><span class="wh-payout-status">M-Pesa active</span></div><div class="wh-payout-list" id="whPayoutMethodList" aria-live="polite"></div><div class="wh-payout-editor"><h4 id="whPayoutEditorTitle">Add a payment method</h4><div class="wh-payout-fields"><label>PAYMENT METHOD <select id="whPayoutType" required><option value="">Choose payment method</option><option value="mpesa">M-Pesa</option><option value="bank">Bank account</option><option value="paypal">PayPal</option><option value="crypto">Crypto wallet</option></select></label><label>LABEL <input id="whPayoutLabel" required minlength="2" maxlength="60" placeholder="e.g. My personal M-Pesa"></label><label id="whPayoutDetailLabel">DESTINATION <input id="whPayoutDetail" required autocomplete="off" placeholder="Enter payout destination"></label><label id="whPayoutNetworkLabel" hidden>CRYPTO NETWORK <input id="whPayoutNetwork" autocomplete="off" placeholder="e.g. USDT · TRC20"></label></div><div class="wh-row" style="margin-top:12px"><button type="button" id="whPayoutSave">Save payment method</button><button type="button" class="wh-secondary" id="whPayoutCancel">Cancel</button></div><p class="wh-payout-help" id="whPayoutStatus" role="status" aria-live="polite">You must register a payment method and select it when requesting a withdrawal. Only M-Pesa withdrawals are active at this time.</p></div>';
  const form=host.querySelector("#withdrawForm");
+ if(form&&!form.querySelector(".wh-withdraw-summary")){
+  const summary=document.createElement("section");
+  summary.className="wh-withdraw-summary";
+  summary.innerHTML='<div><span class="wh-withdraw-balance-label">Available balance</span><strong class="wh-withdraw-balance" id="whWithdrawAvailable">KSh 0.00</strong></div><div class="wh-withdraw-limits"><span class="wh-withdraw-limit">Minimum balance <strong>KSh 800</strong></span><span class="wh-withdraw-limit">Maximum per request <strong>KSh 100,000</strong></span></div>';
+  form.insertBefore(summary,form.firstChild);
+  const amount=form.querySelector('input[name="amount"]');
+  if(amount){amount.min="1";amount.max="100000";}
+ }
+
  const mount=host.querySelector("#whWalletMount");
  const anchor=mount&&mount.parentElement===host?mount:null;
  const actions=document.createElement("div");
