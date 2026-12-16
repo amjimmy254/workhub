@@ -27,6 +27,7 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("CREATE TABLE IF NOT EXISTS announcements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),title text NOT NULL,body text NOT NULL,audience text NOT NULL DEFAULT 'all' CHECK(audience IN ('all','members','admins')),published boolean NOT NULL DEFAULT true,created_by uuid REFERENCES members(id) ON DELETE SET NULL,created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_announcements_published ON announcements(published,created_at DESC)");
   // Task participation is free. Preserve historical participation and wallet ledger entries.
+  await pool.query("ALTER TABLE task_templates ADD COLUMN IF NOT EXISTS auto_publish boolean NOT NULL DEFAULT false");
   await pool.query("ALTER TABLE task_templates DROP CONSTRAINT IF EXISTS task_templates_check");
   await pool.query("ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_participation_fee_check");
   await pool.query("ALTER TABLE task_participations DROP CONSTRAINT IF EXISTS task_participations_participation_fee_check");
