@@ -479,7 +479,7 @@ window.addEventListener("workhub:workspace-ready",()=>{
   mount();
   show("overview");
   loadUpdates();
-  api("/api/me").then(d=>{const g=$("#whGreeting");if(g)g.textContent="Welcome, "+(d.user?.name||"member");}).catch(()=>{});
+  loadHeaderAccount();
  }
 });
 if(token&&typeof window.loadWorkspace==="function"){
