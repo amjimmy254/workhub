@@ -1,5 +1,30 @@
 "use strict";
 
+const crypto = require("crypto");
+const multer = require("multer");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+
+const socialUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype))
+});
+const parseSocialUpload = (req, res, next) => socialUpload.single("screenshot")(req, res, err => {
+  if (err) return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Screenshot must be 8 MB or smaller." : "Choose one JPG, PNG or WEBP screenshot." });
+  next();
+});
+function r2Client() {
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME } = process.env;
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) throw Error("Private screenshot storage is not configured yet. Please try again later.");
+  return { client: new S3Client({ region: "auto", endpoint: "https://" + R2_ACCOUNT_ID + ".r2.cloudflarestorage.com", credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } }), bucket: R2_BUCKET_NAME };
+}
+function imageType(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
+  if (buffer.length >= 8 && buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return "image/png";
+  if (buffer.length >= 12 && buffer.toString("ascii",0,4) === "RIFF" && buffer.toString("ascii",8,12) === "WEBP") return "image/webp";
+  return null;
+}
+
 async function ensureSocialSchema(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS social_campaigns (
@@ -23,6 +48,18 @@ async function ensureSocialSchema(pool) {
     )
   `);
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS social_evidence_uploads (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      campaign_id uuid NOT NULL REFERENCES social_campaigns(id) ON DELETE RESTRICT,
+      member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
+      object_key text NOT NULL UNIQUE,
+      content_type text NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp')),
+      file_size integer NOT NULL CHECK(file_size > 0 AND file_size <= 8388608),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      consumed_at timestamptz
+    )
+  `);
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS social_submissions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       campaign_id uuid NOT NULL REFERENCES social_campaigns(id) ON DELETE RESTRICT,
@@ -39,6 +76,7 @@ async function ensureSocialSchema(pool) {
       UNIQUE(campaign_id,member_id)
     )
   `);
+  await pool.query("ALTER TABLE social_submissions ADD COLUMN IF NOT EXISTS screenshot_upload_id uuid REFERENCES social_evidence_uploads(id) ON DELETE RESTRICT");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_social_campaign_status ON social_campaigns(status,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_social_submission_status ON social_submissions(status,submitted_at)");
 }
@@ -50,22 +88,46 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
   app.get('/api/my/social-campaigns',auth,async(req,res)=>{
     const [c,s]=await Promise.all([
       pool.query("SELECT c.id,c.title,c.platform,c.image_url,c.instructions,c.required_views,c.reward_kes,c.capacity,c.claimed_count,c.created_at FROM social_campaigns c WHERE c.status='published' AND c.claimed_count<c.capacity AND NOT EXISTS(SELECT 1 FROM social_submissions x WHERE x.campaign_id=c.id AND x.member_id=$1) ORDER BY c.created_at DESC",[req.user.id]),
-      pool.query("SELECT s.id,s.status,s.reported_views,s.review_note,s.reward_paid,s.submitted_at,c.title,c.platform FROM social_submissions s JOIN social_campaigns c ON c.id=s.campaign_id WHERE s.member_id=$1 ORDER BY s.submitted_at DESC LIMIT 100",[req.user.id])
+      pool.query("SELECT s.id,s.status,s.reported_views,s.review_note,s.reward_paid,s.submitted_at,s.screenshot_upload_id,c.title,c.platform FROM social_submissions s JOIN social_campaigns c ON c.id=s.campaign_id WHERE s.member_id=$1 ORDER BY s.submitted_at DESC LIMIT 100",[req.user.id])
     ]);
     const stats=await pool.query("SELECT COALESCE(SUM(reward_paid),0) AS earned,COUNT(*)::int AS submissions FROM social_submissions WHERE member_id=$1 AND status='approved'",[req.user.id]);
     return json(res,{campaigns:c.rows,submissions:s.rows,stats:stats.rows[0]});
   });
 
+  app.post('/api/my/social-campaigns/:id/evidence',auth,parseSocialUpload,async(req,res)=>{
+    let client, objectKey;
+    try {
+      if (!req.file) throw Error("Choose a JPG, PNG or WEBP screenshot from your phone.");
+      const detected=imageType(req.file.buffer);
+      if (!detected || detected!==req.file.mimetype) throw Error("The selected file is not a supported image.");
+      const campaign=await pool.query("SELECT id FROM social_campaigns WHERE id=$1 AND status='published' AND claimed_count<capacity",[req.params.id]);
+      if(!campaign.rowCount)throw Error("This campaign is no longer available.");
+      const storage=r2Client();client=storage.client;
+      const ext=detected==="image/jpeg"?"jpg":detected==="image/png"?"png":"webp";
+      objectKey="social-evidence/"+req.user.id+"/"+crypto.randomUUID()+"."+ext;
+      await client.send(new PutObjectCommand({Bucket:storage.bucket,Key:objectKey,Body:req.file.buffer,ContentType:detected,CacheControl:"private, no-store",Metadata:{member: String(req.user.id),campaign: String(req.params.id)}}));
+      const saved=await pool.query("INSERT INTO social_evidence_uploads(campaign_id,member_id,object_key,content_type,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id",[req.params.id,req.user.id,objectKey,detected,req.file.size]);
+      return json(res,{uploadId:saved.rows[0].id,message:"Screenshot uploaded securely."},201);
+    } catch(e) {
+      if(client&&objectKey){try{const storage=r2Client();await client.send(new DeleteObjectCommand({Bucket:storage.bucket,Key:objectKey}));}catch{}}
+      return json(res,{error:e.message||"Screenshot upload failed."},400);
+    }
+  });
+
   app.post('/api/my/social-campaigns/:id/submit',auth,async(req,res)=>{
     try{
-      const postUrl=secureUrl(req.body.postUrl),screenshotUrl=secureUrl(req.body.screenshotUrl);
+      const postUrl=secureUrl(req.body.postUrl),uploadId=String(req.body.screenshotUploadId||"");
+      if(!/^[0-9a-f-]{36}$/i.test(uploadId))throw Error("Upload your screenshot before submitting.");
       const views=Number(req.body.reportedViews);
       if(!Number.isSafeInteger(views)||views<0||views>1000000000)throw Error('Enter the view count shown on your post.');
       const row=await tx(async db=>{
         const c=(await db.query("SELECT * FROM social_campaigns WHERE id=$1 AND status='published' FOR UPDATE",[req.params.id])).rows[0];
         if(!c||Number(c.claimed_count)>=Number(c.capacity))throw Error('This campaign is no longer available.');
         if(views<Number(c.required_views))throw Error('Your post has not reached the campaign view target yet.');
-        const x=await db.query("INSERT INTO social_submissions(campaign_id,member_id,post_url,screenshot_url,reported_views) VALUES($1,$2,$3,$4,$5) RETURNING id,submitted_at",[c.id,req.user.id,postUrl,screenshotUrl,views]);
+        const evidence=(await db.query("SELECT id FROM social_evidence_uploads WHERE id=$1 AND campaign_id=$2 AND member_id=$3 AND consumed_at IS NULL FOR UPDATE",[uploadId,c.id,req.user.id])).rows[0];
+        if(!evidence)throw Error("Screenshot upload was not found or has already been used. Please upload it again.");
+        const x=await db.query("INSERT INTO social_submissions(campaign_id,member_id,post_url,screenshot_url,screenshot_upload_id,reported_views) VALUES($1,$2,$3,'',$4,$5) RETURNING id,submitted_at",[c.id,req.user.id,postUrl,uploadId,views]);
+        await db.query("UPDATE social_evidence_uploads SET consumed_at=now() WHERE id=$1",[uploadId]);
         await db.query("UPDATE social_campaigns SET claimed_count=claimed_count+1,updated_at=now(),status=CASE WHEN claimed_count+1>=capacity THEN 'completed' ELSE status END WHERE id=$1",[c.id]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'social_submission_received','social_submission',$2,$3::jsonb)",[req.user.id,x.rows[0].id,JSON.stringify({campaignId:c.id,platform:c.platform,reportedViews:views})]);
         return x.rows[0];
@@ -111,6 +173,22 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       return json(res,{message:'Campaign published. Its full reward budget is reserved.'});
     }catch(e){return json(res,{error:e.message},400);}
   });
+
+  async function sendSocialEvidence(req,res,adminOnly) {
+    try {
+      const where=adminOnly?"s.id=$1":"s.id=$1 AND s.member_id=$2";
+      const args=adminOnly?[req.params.id]:[req.params.id,req.user.id];
+      const row=(await pool.query("SELECT s.screenshot_url,s.screenshot_upload_id,e.object_key,e.content_type FROM social_submissions s LEFT JOIN social_evidence_uploads e ON e.id=s.screenshot_upload_id WHERE "+where,args)).rows[0];
+      if(!row)return json(res,{error:"Evidence not found."},404);
+      if(!row.screenshot_upload_id){if(row.screenshot_url)return res.redirect(302,row.screenshot_url);return json(res,{error:"Evidence not found."},404);}
+      const storage=r2Client(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.object_key}));
+      const bytes=await obj.Body.transformToByteArray();
+      res.set("Content-Type",row.content_type).set("Content-Length",String(bytes.length)).set("Content-Disposition",'inline; filename="workhub-social-evidence"').set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff");
+      return res.status(200).end(Buffer.from(bytes));
+    } catch(e) { return json(res,{error:"Could not retrieve private screenshot evidence."},503); }
+  }
+  app.get('/api/admin/social-submissions/:id/evidence',auth,admin,(req,res)=>sendSocialEvidence(req,res,true));
+  app.get('/api/my/social-submissions/:id/evidence',auth,(req,res)=>sendSocialEvidence(req,res,false));
 
   app.post('/api/admin/social-submissions/:id/review',auth,admin,async(req,res)=>{
     try{
