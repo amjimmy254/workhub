@@ -198,6 +198,57 @@ body.wh-authenticated main.wrap>#memberArea>#whShell #wh-profile>.wh-card:first-
  grid-row:auto!important;
 }
 
+
+/* Keep the account header as the permanent shell header on every member page. */
+body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+ display:grid!important;
+ grid-template-columns:minmax(190px,220px) minmax(0,1fr)!important;
+ grid-template-rows:64px minmax(0,1fr)!important;
+ grid-template-areas:"head head" "nav content"!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+ grid-area:head!important;
+ display:flex!important;
+ position:sticky!important;
+ top:0!important;
+ min-height:64px!important;
+ height:auto!important;
+ padding:8px 16px!important;
+ margin:0!important;
+ overflow:visible!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head .wh-brand-block{
+ display:flex!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+ grid-area:content!important;
+ min-height:0!important;
+ overflow-y:auto!important;
+ padding-top:16px!important;
+}
+@media(max-width:760px){
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:60px minmax(0,1fr)!important;
+  grid-template-areas:"head" "content"!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+  display:flex!important;
+  min-height:60px!important;
+  height:auto!important;
+  padding:7px 10px!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head .wh-brand-block{
+  display:flex!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+  grid-area:content!important;
+  padding:11px 10px max(16px,env(safe-area-inset-bottom))!important;
+ }
+}
+
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
