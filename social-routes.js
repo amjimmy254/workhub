@@ -134,6 +134,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
           await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Social promotion approved',$2,'social_promotion')",[s.member_id,'Your WORKHUB social promotion was approved and KSh '+Number(s.reward_kes).toLocaleString('en-KE')+' has been added to your earnings balance.']);
         }else{
           await db.query("UPDATE social_submissions SET status='rejected',review_note=$1,reviewed_by=$2,reviewed_at=now() WHERE id=$3",[note,req.user.id,s.id]);
+          await db.query("UPDATE social_campaigns SET claimed_count=GREATEST(claimed_count-1,0),status=CASE WHEN status='completed' THEN 'published' ELSE status END,updated_at=now() WHERE id=$1",[s.campaign_id]);
           await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Social promotion needs attention',$2,'social_promotion')",[s.member_id,'Your WORKHUB social promotion was not approved: '+note]);
         }
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,$2,'social_submission',$3,$4::jsonb)",[req.user.id,'social_submission_'+decision,s.id,JSON.stringify({memberId:s.member_id,campaignId:s.campaign_id,rewardKes:decision==='approved'?Number(s.reward_kes):0,note})]);
