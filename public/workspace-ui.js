@@ -258,6 +258,10 @@ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content
 .wh-wallet-page-tag:before{content:"";width:7px;height:7px;border-radius:50%;background:#168a69}
 .wh-wallet-guide{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .wh-wallet-panel{display:grid!important;gap:14px!important;padding:0!important;background:transparent!important}
+.wh-wallet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.wh-wallet-actions button{min-height:48px;border-radius:12px;font-weight:900}
+.wh-wallet-actions button[aria-expanded=true]{outline:2px solid #2457a6;outline-offset:2px}
+@media(max-width:520px){.wh-wallet-actions{grid-template-columns:minmax(0,1fr)}}
 .wh-wallet-panel .wallet-balance-grid{grid-template-columns:minmax(0,1fr)!important;margin:0!important}
 .wh-wallet-panel .wallet-balance-grid>.stat:first-child{display:none!important}
 .wh-wallet-panel .wallet-balance-grid>.stat:last-child{min-height:112px!important;padding:18px!important;background:linear-gradient(125deg,#173d70,#2457a6)!important;border:0!important;border-radius:17px!important;box-shadow:0 12px 25px rgba(36,87,166,.15)!important}
@@ -707,7 +711,19 @@ function mountPayoutMethods(walletPane){
  const form=host.querySelector("#withdrawForm");
  const mount=host.querySelector("#whWalletMount");
  const anchor=mount&&mount.parentElement===host?mount:null;
+ const actions=document.createElement("div");
+ actions.className="wh-wallet-actions";
+ actions.innerHTML='<button type="button" class="wh-action" id="whOpenWithdraw">Withdraw</button><button type="button" class="wh-action wh-secondary" id="whOpenPayoutMethods">Add payment method</button>';
+ if(anchor)host.insertBefore(actions,anchor);else host.prepend(actions);
+ if(form)form.style.setProperty("display","none","important");
+ card.style.setProperty("display","none","important");
  if(anchor)host.insertBefore(card,anchor);else host.prepend(card);
+ const withdrawButton=actions.querySelector("#whOpenWithdraw"),methodsButton=actions.querySelector("#whOpenPayoutMethods");
+ const closeSections=()=>{if(form)form.style.setProperty("display","none","important");card.style.setProperty("display","none","important");withdrawButton.setAttribute("aria-expanded","false");methodsButton.setAttribute("aria-expanded","false");};
+ withdrawButton.setAttribute("aria-expanded","false");methodsButton.setAttribute("aria-expanded","false");
+ withdrawButton.addEventListener("click",()=>{const opening=form?.style.display==="none";closeSections();if(opening&&form){form.style.removeProperty("display");form.style.setProperty("display","grid","important");withdrawButton.setAttribute("aria-expanded","true");}});
+ methodsButton.addEventListener("click",()=>{const opening=card.style.display==="none";closeSections();if(opening){card.style.removeProperty("display");card.style.setProperty("display","block","important");methodsButton.setAttribute("aria-expanded","true");}});
+
  const type=card.querySelector("#whPayoutType"),detail=card.querySelector("#whPayoutDetail"),detailLabel=card.querySelector("#whPayoutDetailLabel"),label=card.querySelector("#whPayoutLabel"),network=card.querySelector("#whPayoutNetwork"),networkLabel=card.querySelector("#whPayoutNetworkLabel"),list=card.querySelector("#whPayoutMethodList"),save=card.querySelector("#whPayoutSave"),status=card.querySelector("#whPayoutStatus");
  const names={mpesa:"M-Pesa",bank:"Bank account",paypal:"PayPal",crypto:"Crypto wallet"},icons={mpesa:"M",bank:"▤",paypal:"P",crypto:"◇"};
  let methods=[],editingId=null;
@@ -750,7 +766,7 @@ function mountPayoutMethods(walletPane){
  card.querySelector("#whPayoutCancel").addEventListener("click",reset);
  list.addEventListener("click",async e=>{
   const edit=e.target.closest("[data-payout-edit]"),del=e.target.closest("[data-payout-delete]");
-  if(edit){const m=methods.find(x=>x.id===edit.dataset.payoutEdit);if(!m)return;editingId=m.id;type.value=m.type;detail.value=m.destination||"";label.value=m.label||"";network.value=m.network||"";card.querySelector("#whPayoutEditorTitle").textContent="Edit "+(names[m.type]||"payment method");save.textContent="Update payment method";update();detail.focus();}
+  if(edit){const m=methods.find(x=>x.id===edit.dataset.payoutEdit);if(!m)return;card.style.removeProperty("display");card.style.setProperty("display","block","important");methodsButton.setAttribute("aria-expanded","true");if(form)form.style.setProperty("display","none","important");withdrawButton.setAttribute("aria-expanded","false");editingId=m.id;type.value=m.type;detail.value=m.destination||"";label.value=m.label||"";network.value=m.network||"";card.querySelector("#whPayoutEditorTitle").textContent="Edit "+(names[m.type]||"payment method");save.textContent="Update payment method";update();detail.focus();}
   if(del){if(!confirm("Remove this registered payment method?"))return;try{await api("/api/my/payout-methods/"+encodeURIComponent(del.dataset.payoutDelete),{method:"DELETE"});if(editingId===del.dataset.payoutDelete)reset();await load();status.textContent="Payment method removed from your account.";}catch(err){status.textContent=err.message;}}
  });
  if(form&&!form.dataset.payoutMethodBound){
