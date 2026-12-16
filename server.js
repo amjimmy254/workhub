@@ -5,7 +5,8 @@ const path=require("path"),crypto=require("crypto");
 const app=express();
 const {ensureWorkspaceSchema,registerWorkspace}=require("./workspace-routes");
 const {ensureFinanceSchema,registerFinance}=require("./finance-routes");
-const {ensureProviderSchema,registerProviders}=require("./provider-routes");app.set("trust proxy",1);app.disable("x-powered-by");
+const {ensureProviderSchema,registerProviders}=require("./provider-routes");
+const {ensureSocialSchema,registerSocial}=require("./social-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false}));
 app.use(express.static(path.join(__dirname,"public")));
@@ -59,6 +60,7 @@ app.get("/api/admin/queue",auth,admin,async(req,res)=>{const [d,s,f]=await Promi
 registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
+registerSocial(app,{pool,auth,admin,tx,json,ledger});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
-(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await seedAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
+(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await seedAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
