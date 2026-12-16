@@ -302,6 +302,14 @@ function mount(){
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head .wh-menu-toggle{flex:0 0 40px!important;width:40px!important;height:40px!important;}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open .wh-page-context{position:static!important;top:auto!important;}
+ /* Section view: remove the empty global header row completely so page content starts at the top. */
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{grid-template-rows:minmax(0,1fr)!important;grid-template-areas:"nav content"!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{display:none!important;min-height:0!important;height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{padding-top:0!important;margin-top:0!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open .wh-page-context{margin-top:0!important;padding-top:0!important;}
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;grid-template-areas:"nav" "content"!important;}
+ }
  `;
  document.head.appendChild(st);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
