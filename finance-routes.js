@@ -35,9 +35,80 @@ async function ensureFinanceSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_settlements_status_received ON provider_settlements(status, received_at DESC)");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS member_payout_methods (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      method_type text NOT NULL CHECK(method_type IN ('mpesa','bank','paypal','crypto')),
+      label text NOT NULL CHECK(length(label) BETWEEN 2 AND 60),
+      destination text NOT NULL CHECK(length(destination) BETWEEN 3 AND 500),
+      network text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE(member_id,id)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS idx_member_payout_methods_member ON member_payout_methods(member_id,created_at DESC)");
+
 }
 
 function registerFinance(app, {pool, auth, admin, tx, json}) {
+
+  app.get("/api/my/payout-methods", auth, async (req,res) => {
+    const r = await pool.query(
+      "SELECT id,method_type AS type,label,destination,network,created_at FROM member_payout_methods WHERE member_id=$1 ORDER BY created_at DESC",
+      [req.user.id]
+    );
+    return json(res,{methods:r.rows.map(m=>({...m,available:m.type==="mpesa"}))});
+  });
+
+  app.post("/api/my/payout-methods", auth, async (req,res) => {
+    try {
+      const type=String(req.body.type||"").trim().toLowerCase();
+      const label=String(req.body.label||"").trim();
+      const destination=String(req.body.destination||"").trim();
+      const network=String(req.body.network||"").trim();
+      if(!["mpesa","bank","paypal","crypto"].includes(type)) throw Error("Choose M-Pesa, Bank, PayPal or Crypto.");
+      if(label.length<2||label.length>60) throw Error("Enter a label between 2 and 60 characters.");
+      if(destination.length<3||destination.length>500) throw Error("Enter a valid payout destination.");
+      if(type==="mpesa"&&!/^(?:\\+?254|0)7\\d{8}$/.test(destination.replace(/[\\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
+      if(type==="paypal"&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
+      if(type==="crypto"&&(!network||network.length>80)) throw Error("Enter the crypto network.");
+      const r=await pool.query(
+        "INSERT INTO member_payout_methods(member_id,method_type,label,destination,network) VALUES($1,$2,$3,$4,$5) RETURNING id,method_type AS type,label,destination,network,created_at",
+        [req.user.id,type,label,destination,network||null]
+      );
+      return json(res,{message:"Payout method saved.",method:{...r.rows[0],available:type==="mpesa"}},201);
+    } catch(e) { return json(res,{error:e.message},400); }
+  });
+
+  app.put("/api/my/payout-methods/:id", auth, async (req,res) => {
+    try {
+      const type=String(req.body.type||"").trim().toLowerCase();
+      const label=String(req.body.label||"").trim();
+      const destination=String(req.body.destination||"").trim();
+      const network=String(req.body.network||"").trim();
+      if(!["mpesa","bank","paypal","crypto"].includes(type)) throw Error("Choose a valid payout method.");
+      if(label.length<2||label.length>60||destination.length<3||destination.length>500) throw Error("A valid label and destination are required.");
+      if(type==="mpesa"&&!/^(?:\\+?254|0)7\\d{8}$/.test(destination.replace(/[\\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
+      if(type==="paypal"&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
+      if(type==="crypto"&&(!network||network.length>80)) throw Error("Enter the crypto network.");
+      const r=await pool.query(
+        "UPDATE member_payout_methods SET method_type=$1,label=$2,destination=$3,network=$4,updated_at=now() WHERE id=$5 AND member_id=$6 RETURNING id,method_type AS type,label,destination,network,created_at",
+        [type,label,destination,network||null,req.params.id,req.user.id]
+      );
+      if(!r.rowCount) throw Error("Payout method not found.");
+      return json(res,{message:"Payout method updated.",method:{...r.rows[0],available:type==="mpesa"}});
+    } catch(e) { return json(res,{error:e.message},400); }
+  });
+
+  app.delete("/api/my/payout-methods/:id", auth, async (req,res) => {
+    const r=await pool.query("DELETE FROM member_payout_methods WHERE id=$1 AND member_id=$2",[req.params.id,req.user.id]);
+    if(!r.rowCount) return json(res,{error:"Payout method not found."},404);
+    return json(res,{message:"Payout method removed."});
+  });
+
   app.get("/api/my/withdrawal-eligibility", auth, async (req, res) => {
     const r = await pool.query("SELECT minimum_withdrawal_balance FROM workhub_finance_settings WHERE singleton=true");
     const threshold = r.rows[0]?.minimum_withdrawal_balance;
