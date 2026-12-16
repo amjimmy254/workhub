@@ -223,7 +223,8 @@ function mount(){
  }
  /* One consistent hamburger navigation on desktop and mobile. */
  body.wh-authenticated main.wrap>#memberArea>#whShell{position:relative!important;isolation:isolate!important}
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{position:relative!important;z-index:42!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{position:relative!important;z-index:2006!important;pointer-events:auto!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell .wh-menu-toggle{position:relative!important;z-index:2007!important;pointer-events:auto!important;touch-action:manipulation!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell .wh-menu-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;padding:0!important;border:1px solid #3a5068!important;border-radius:11px!important;background:#142338!important;color:#f5f7fb!important;font-size:22px!important;cursor:pointer!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{display:flex!important;position:fixed!important;top:calc(env(safe-area-inset-top) + 60px)!important;left:0!important;bottom:env(safe-area-inset-bottom)!important;z-index:1005!important;width:min(300px,86vw)!important;height:auto!important;max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;min-height:0!important;box-sizing:border-box!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;padding:14px 12px 18px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;background:#0d1a2a!important;border:1px solid #2b4058!important;border-left:0!important;border-radius:0 16px 16px 0!important;box-shadow:16px 0 40px rgba(0,0,0,.38)!important;transform:translateX(-110%)!important;visibility:hidden!important;pointer-events:none!important;transition:transform .22s ease,visibility .22s ease!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}
@@ -258,6 +259,15 @@ function mount(){
  <section class="wh-page" id="wh-support"><div class="wh-card"><h3>Contact support</h3><form id="whTicket" class="wh-form"><label>Subject<input name="subject" minlength="5" maxlength="120" required></label><label>Category<select name="category"><option value="account">Account</option><option value="tasks">Tasks and submissions</option><option value="wallet">Wallet and payments</option><option value="technical">Technical issue</option><option value="general">General</option></select></label><label>Describe the issue<textarea name="message" minlength="15" maxlength="4000" required></textarea></label><button>Create support ticket</button><p id="whTicketMsg" class="wh-muted"></p></form></div><div class="wh-card"><h3>Your support tickets</h3><div id="whTickets"></div></div></section>
  </div>`;
  area.appendChild(shell);
+ // Bind navigation immediately after the shell is mounted. This must happen
+ // before wallet/profile setup so a later widget error cannot leave a dead menu.
+ const menu=$("#whMenuToggle");
+ const closeMenu=()=>{shell.classList.remove("wh-menu-open");menu?.setAttribute("aria-expanded","false");if(menu){menu.textContent="☰";menu.setAttribute("aria-label","Open navigation");}};
+ shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);closeMenu();}));
+ menu?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
+ document.addEventListener("click",e=>{if(shell.classList.contains("wh-menu-open")&&!e.target.closest("#whNavigation")&&!e.target.closest("#whMenuToggle"))closeMenu();});
+
  const legacy=area.querySelector(".panel");
  if(legacy){
   legacy.querySelector(".tabs")?.remove();
@@ -271,7 +281,8 @@ function mount(){
   legacy.remove();
   const oldStats=area.querySelector(":scope > .grid");if(oldStats)oldStats.style.display="none";
  }
- shell.querySelectorAll("[data-wh]").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.wh);shell.classList.remove("wh-menu-open");$("#whMenuToggle").setAttribute("aria-expanded","false");$("#whMenuToggle").textContent="☰";$("#whMenuToggle").setAttribute("aria-label","Open navigation");}));const menu=$("#whMenuToggle");menu?.addEventListener("click",()=>{const open=shell.classList.toggle("wh-menu-open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation":"Open navigation");menu.textContent=open?"×":"☰";});const logout=$("#logout");if(logout&&!shell.querySelector("#logout")){logout.textContent="Logout";logout.classList.add("wh-nav-signout");logout.setAttribute("aria-label","Sign out of WORKHUB");shell.querySelector("#whNavigation").appendChild(logout);}document.addEventListener("keydown",e=>{if(e.key==="Escape"){shell.classList.remove("wh-menu-open");menu?.setAttribute("aria-expanded","false");if(menu){menu.textContent="☰";menu.setAttribute("aria-label","Open navigation");}}});document.addEventListener("click",e=>{if(shell.classList.contains("wh-menu-open")&&!e.target.closest("#whNavigation")&&!e.target.closest("#whMenuToggle")){shell.classList.remove("wh-menu-open");menu?.setAttribute("aria-expanded","false");if(menu){menu.textContent="☰";menu.setAttribute("aria-label","Open navigation");}}});
+
+ const logout=$("#logout");if(logout&&!shell.querySelector("#logout")){logout.textContent="Logout";logout.classList.add("wh-nav-signout");logout.setAttribute("aria-label","Sign out of WORKHUB");shell.querySelector("#whNavigation").appendChild(logout);}
 
  $("#whStatement").addEventListener("click",downloadStatement);
  $("#whPassword").addEventListener("submit",changePassword);$("#logout")?.addEventListener("click",()=>document.body.classList.remove("wh-authenticated"));
