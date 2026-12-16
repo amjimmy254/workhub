@@ -72,8 +72,8 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       if(!["mpesa","bank","paypal","crypto"].includes(type)) throw Error("Choose M-Pesa, Bank, PayPal or Crypto.");
       if(label.length<2||label.length>60) throw Error("Enter a label between 2 and 60 characters.");
       if(destination.length<3||destination.length>500) throw Error("Enter a valid payout destination.");
-      if(type==="mpesa"&&!/^(?:\\+?254|0)7\\d{8}$/.test(destination.replace(/[\\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
-      if(type==="paypal"&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
+      if(type==="mpesa"&&!/^(?:\+?254|0)7\d{8}$/.test(destination.replace(/[\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
+      if(type==="paypal"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
       if(type==="crypto"&&(!network||network.length>80)) throw Error("Enter the crypto network.");
       const r=await pool.query(
         "INSERT INTO member_payout_methods(member_id,method_type,label,destination,network) VALUES($1,$2,$3,$4,$5) RETURNING id,method_type AS type,label,destination,network,created_at",
@@ -91,8 +91,8 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       const network=String(req.body.network||"").trim();
       if(!["mpesa","bank","paypal","crypto"].includes(type)) throw Error("Choose a valid payout method.");
       if(label.length<2||label.length>60||destination.length<3||destination.length>500) throw Error("A valid label and destination are required.");
-      if(type==="mpesa"&&!/^(?:\\+?254|0)7\\d{8}$/.test(destination.replace(/[\\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
-      if(type==="paypal"&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
+      if(type==="mpesa"&&!/^(?:\+?254|0)7\d{8}$/.test(destination.replace(/[\s-]/g,""))) throw Error("Enter a valid Kenyan M-Pesa number.");
+      if(type==="paypal"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destination)) throw Error("Enter a valid PayPal email address.");
       if(type==="crypto"&&(!network||network.length>80)) throw Error("Enter the crypto network.");
       const r=await pool.query(
         "UPDATE member_payout_methods SET method_type=$1,label=$2,destination=$3,network=$4,updated_at=now() WHERE id=$5 AND member_id=$6 RETURNING id,method_type AS type,label,destination,network,created_at",
