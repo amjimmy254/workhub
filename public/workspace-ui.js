@@ -4,6 +4,10 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const cash=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
 let current="tasks";
 const css=`
+/* Keep the member workspace fixed to the device width: vertical scrolling only, no pinch zoom or sideways page drift. */
+html,body{width:100%;max-width:100%;overflow-x:hidden!important;overscroll-behavior-x:none!important;touch-action:pan-y!important}
+body.wh-authenticated,body.wh-authenticated #memberArea,body.wh-authenticated #whShell{max-width:100vw!important;overflow-x:hidden!important;}
+body.wh-authenticated #whShell{box-sizing:border-box!important;}
 /* Organized member menu with icon tiles and section labels. */
 /* Force every member-navigation section and item into one vertical column. */
 body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized{
