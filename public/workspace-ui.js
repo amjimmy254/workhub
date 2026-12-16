@@ -643,6 +643,50 @@ body.wh-authenticated #whShell .wh-wallet-page-tag{background:#e7f7f4!important;
 @media(max-width:760px){body.wh-authenticated #whShell>.wh-head{background:linear-gradient(110deg,#fff,#f1f6ff)!important}body.wh-authenticated #whShell .wh-nav{background:#fff!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 50px rgba(35,69,118,.12)!important}body.wh-authenticated #whShell:after{background:rgba(26,48,82,.28)!important}body.wh-authenticated #whShell .wh-nav button.active{box-shadow:inset 3px 0 #2864d8!important}body.wh-authenticated #whShell .wh-grid{gap:10px!important}}
 
 
+/* WORKHUB COMPLETE MEMBER WORKSPACE BRAND OVERRIDES */
+:root{color-scheme:light;--wh-ink:#172b45;--wh-muted:#5b6f86;--wh-line:#dce6f2;--wh-canvas:#f3f7fd;--wh-blue:#2864d8;--wh-teal:#0d9c91;--wh-violet:#7557d5}
+body.wh-authenticated,body.wh-authenticated #whShell,body.wh-authenticated #whShell .wh-content{background:#f3f7fd!important;color:#172b45!important;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif!important}
+body.wh-authenticated #whShell>.wh-head{background:linear-gradient(110deg,#fff,#f2f7ff 60%,#effaf8)!important;border-bottom:1px solid #dce6f2!important;color:#172b45!important;box-shadow:0 5px 20px rgba(35,69,118,.06)!important}
+body.wh-authenticated #whShell>.wh-head *{color:#172b45!important}
+body.wh-authenticated #whShell .wh-nav{background:#fff!important;border-color:#dce6f2!important}
+body.wh-authenticated #whShell .wh-nav button{background:transparent!important;color:#526981!important;border:1px solid transparent!important;border-radius:11px!important;font-weight:700!important}
+body.wh-authenticated #whShell .wh-nav button:hover{background:#f0f5ff!important;color:#2856a4!important}
+body.wh-authenticated #whShell .wh-nav button.active{background:linear-gradient(100deg,#eaf1ff,#eaf8f6)!important;color:#2457a6!important;border-color:#d6e4f7!important;box-shadow:inset 3px 0 #2864d8!important}
+body.wh-authenticated #whShell .wh-nav-icon{background:#edf3ff!important;color:#2864d8!important}
+body.wh-authenticated #whShell .wh-page,body.wh-authenticated #whShell .wh-page *{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+body.wh-authenticated #whShell .wh-page{color:#172b45!important}
+body.wh-authenticated #whShell .wh-page h1,body.wh-authenticated #whShell .wh-page h2,body.wh-authenticated #whShell .wh-page h3,body.wh-authenticated #whShell .wh-page h4{color:#172b45!important;letter-spacing:-.03em!important}
+body.wh-authenticated #whShell .wh-card,body.wh-authenticated #whShell .wh-stat,body.wh-authenticated #whShell .wh-dashboard-panel,body.wh-authenticated #whShell .wh-rule-tier,body.wh-authenticated #whShell .wh-opportunity,body.wh-authenticated #whShell .wh-chart,body.wh-authenticated #whShell .wh-wallet-panel,body.wh-authenticated #whShell .wh-wallet-history-card,body.wh-authenticated #whShell .wh-payout-methods,body.wh-authenticated #whShell .wh-wallet-page-intro,body.wh-authenticated #whShell .wh-wallet-guide article,body.wh-authenticated #whShell .wh-profile-card,body.wh-authenticated #whShell .wh-settings-card,body.wh-authenticated #whShell .wh-task-card{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important;border-radius:17px!important;box-shadow:0 9px 26px rgba(35,69,118,.055)!important}
+body.wh-authenticated #whShell .wh-card p,body.wh-authenticated #whShell .wh-muted,body.wh-authenticated #whShell .wh-stat small,body.wh-authenticated #whShell .wh-dashboard-panel p,body.wh-authenticated #whShell .wh-rule-tier small,body.wh-authenticated #whShell .wh-opportunity-copy small{color:#5b6f86!important}
+body.wh-authenticated #whShell .wh-stat strong,body.wh-authenticated #whShell .wh-dashboard-panel strong{color:#2457a6!important;font-weight:850!important}
+body.wh-authenticated #whShell .wh-kicker,body.wh-authenticated #whShell .wh-wallet-guide-icon{color:#0d9188!important}
+body.wh-authenticated #whShell .wh-pill,body.wh-authenticated #whShell .wh-opportunity-status{background:#edf3ff!important;border:1px solid #d7e4fa!important;color:#315b9e!important}
+body.wh-authenticated #whShell .wh-opportunity-status.live{background:#e6f8f3!important;border-color:#c4eadf!important;color:#08785f!important}
+body.wh-authenticated #whShell .wh-opportunity-icon{background:linear-gradient(145deg,#eaf1ff,#e7f8f5)!important;border-color:#d4e5f2!important;color:#2864d8!important}
+body.wh-authenticated #whShell .wh-header-membership{background:linear-gradient(110deg,#edf3ff,#effaf8)!important;border-color:#d7e5f3!important}
+body.wh-authenticated #whShell .wh-header-membership-meta{color:#5b6f86!important}
+body.wh-authenticated #whShell .wh-header-membership strong{color:#2457a6!important}
+body.wh-authenticated #whShell .wh-header-progress,body.wh-authenticated #whShell .wh-progress-track{background:#e4ebf5!important}
+body.wh-authenticated #whShell .wh-header-progress span,body.wh-authenticated #whShell .wh-progress-track span{background:linear-gradient(90deg,#2864d8,#0d9c91)!important}
+body.wh-authenticated #whShell .wh-rule-tier.current{border-color:#6e91e8!important;box-shadow:inset 0 0 0 1px #6e91e8,0 8px 20px rgba(40,100,216,.08)!important}
+body.wh-authenticated #whShell label{color:#354e6b!important;font-weight:750!important}
+body.wh-authenticated #whShell input,body.wh-authenticated #whShell textarea,body.wh-authenticated #whShell select{background:#fff!important;color:#172b45!important;border:1px solid #cbd9eb!important;border-radius:11px!important;box-shadow:none!important}
+body.wh-authenticated #whShell input:focus,body.wh-authenticated #whShell textarea:focus,body.wh-authenticated #whShell select:focus{outline:3px solid rgba(40,100,216,.13)!important;border-color:#6291e8!important}
+body.wh-authenticated #whShell .wh-form button,body.wh-authenticated #whShell .wh-action,body.wh-authenticated #whShell .wh-dashboard-actions button:not(.wh-secondary),body.wh-authenticated #whShell button[data-primary]{background:linear-gradient(110deg,#2864d8,#397fe8)!important;color:#fff!important;border:1px solid #2864d8!important;border-radius:11px!important;box-shadow:0 6px 16px rgba(40,100,216,.16)!important;font-weight:800!important}
+body.wh-authenticated #whShell .wh-secondary{background:#eef4ff!important;color:#2856a4!important;border:1px solid #d5e3fb!important;box-shadow:none!important}
+body.wh-authenticated #whShell .wh-table th{background:#edf3ff!important;color:#315078!important}
+body.wh-authenticated #whShell .wh-table td{background:#fff!important;color:#40566f!important;border-color:#e2eaf4!important}
+body.wh-authenticated #whShell .wh-empty{background:#f8faff!important;border:1px dashed #cbd9eb!important;color:#5b6f86!important}
+body.wh-authenticated #whShell .wh-chart svg text{fill:#5b6f86!important}
+body.wh-authenticated #whShell .wh-chart svg line{stroke:#dce6f2!important}
+body.wh-authenticated #whShell #logout{background:#fff1f3!important;color:#a43d50!important;border:1px solid #f1d0d7!important}
+body.wh-authenticated #whShell .wh-wallet-panel .notice{background:#eaf8f6!important;color:#176b69!important;border-color:#bfe8df!important}
+body.wh-authenticated #whShell .wh-wallet-page-intro{background:linear-gradient(120deg,#edf4ff,#f2f0ff 55%,#eaf9f5)!important}
+body.wh-authenticated #whShell .wh-wallet-guide article{background:linear-gradient(135deg,#fff,#f7faff)!important}
+body.wh-authenticated #whShell .wh-wallet-page-tag{background:#e7f7f4!important;color:#087c70!important;border-color:#c6e9e1!important}
+@media(max-width:760px){body.wh-authenticated #whShell>.wh-head{background:linear-gradient(110deg,#fff,#f1f6ff)!important}body.wh-authenticated #whShell .wh-nav{background:#fff!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 50px rgba(35,69,118,.12)!important}body.wh-authenticated #whShell:after{background:rgba(26,48,82,.28)!important}body.wh-authenticated #whShell .wh-grid{gap:10px!important}}
+
+
  `;
  document.head.appendChild(st);
  // Compact member navigation: show the main destinations together on mobile
