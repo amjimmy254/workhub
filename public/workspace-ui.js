@@ -565,6 +565,28 @@ function mount(){
   }
  }
 
+ /* Withdrawal view: override legacy dark wallet/dashboard surfaces as well as the form itself. */
+ body.wh-authenticated #wh-wallet:has(#withdrawForm),
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount,
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount .wh-wallet-panel{
+  background:linear-gradient(135deg,#eaf4ff 0%,#fff0f6 34%,#eafaf3 68%,#fff7e6 100%)!important;
+  color:#20364d!important;border-color:#d6e5f5!important;
+ }
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount .wh-wallet-panel{
+  padding:16px!important;border-radius:20px!important;box-shadow:0 10px 28px rgba(63,99,155,.10)!important;
+ }
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount .wh-wallet-panel *,
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount #withdrawForm *{
+  color:#344b65;
+ }
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount #withdrawForm{
+  background:linear-gradient(135deg,#ffffff 0%,#f2f7ff 42%,#fff5fa 72%,#f0fbf6 100%)!important;
+  border:1px solid #d7e5f4!important;color:#20364d!important;
+ }
+ body.wh-authenticated #wh-wallet:has(#withdrawForm) #whWalletMount #withdrawForm button[type=submit]{
+  background:linear-gradient(100deg,#3678d8 0%,#7959d6 52%,#159b83 100%)!important;color:#fff!important;
+ }
+
  `;
  document.head.appendChild(st);
  // Compact member navigation: show the main destinations together on mobile
