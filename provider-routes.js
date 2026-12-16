@@ -44,6 +44,10 @@ async function ensureProviderSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_status_created ON provider_leads(status,created_at DESC)");
+  await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS provider_kes_per_usd numeric(12,4)");
+  await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS member_share_percent numeric(5,2)");
+  await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS owner_share_percent numeric(5,2)");
+  await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS owner_share_kes bigint");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_member_created ON provider_leads(member_id,created_at DESC)");
 }
 
@@ -246,34 +250,56 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/providers/monlix/postback",monlixPostback);
 
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
-    const r=await pool.query(
-      "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
-    );
+    const [r,settings]=await Promise.all([
+      pool.query(
+        "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.provider_kes_per_usd,l.member_share_percent,l.owner_share_percent,l.owner_share_kes,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
+      ),
+      pool.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true")
+    ]);
+    const rate=Number(settings.rows[0]?.provider_kes_per_usd??130);
+    const memberShare=Number(settings.rows[0]?.provider_member_share_percent??43);
+    const ownerShare=Number(settings.rows[0]?.provider_owner_share_percent??57);
+    const leads=r.rows.map(l=>{
+      const grossKes=Math.round(Number(l.provider_payout_usd||0)*rate);
+      const calculatedRewardKes=Math.round(grossKes*memberShare/100);
+      return {...l,calculatedGrossKes:grossKes,calculatedRewardKes,calculationRate:rate,calculationMemberSharePercent:memberShare,calculationOwnerSharePercent:ownerShare};
+    });
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
-    return json(res,{leads:r.rows,funds:funds.rows,connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
+    return json(res,{leads,funds:funds.rows,rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
   });
 
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
     try {
-      const reward=Number(req.body.rewardKes);
       const fundingId=String(req.body.fundingId||"");
-      if(!Number.isSafeInteger(reward)||reward<1||reward>1000000)throw Error("Enter the approved worker reward in whole KSh.");
+      let paidSummary;
       await tx(async db=>{
         const lead=(await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
         if(!lead||lead.status!=="provider_confirmed")throw Error("Only a provider-confirmed lead can be approved and paid.");
+        const settings=(await db.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true FOR SHARE")).rows[0];
+        const rate=Number(settings?.provider_kes_per_usd??130);
+        const memberShare=Number(settings?.provider_member_share_percent??43);
+        const ownerShare=Number(settings?.provider_owner_share_percent??57);
+        const payoutUsd=Number(lead.provider_payout_usd);
+        if(!Number.isFinite(payoutUsd)||payoutUsd<=0)throw Error("This provider did not report a valid USD payout. No reward can be calculated.");
+        if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(memberShare)||!Number.isFinite(ownerShare)||Math.abs(memberShare+ownerShare-100)>0.0001)throw Error("Provider reward settings are invalid. Check the admin payout settings.");
+        const grossKes=Math.round(payoutUsd*rate);
+        const reward=Math.round(grossKes*memberShare/100);
+        const ownerShareKes=grossKes-reward;
+        if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
         const fund=(await db.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[fundingId])).rows[0];
-        if(!fund||Number(fund.available_amount)<reward)throw Error("Your selected owner KES fund does not have enough available money.");
+        if(!fund||Number(fund.available_amount)<reward)throw Error("The selected verified KES fund does not have enough available money to pay the calculated member share.");
         const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[lead.member_id])).rows[0];
         if(!wallet)throw Error("Member wallet not found.");
         const next=Number(wallet.earnings_balance)+reward;
         await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[reward,fund.id]);
         await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
         await ledger(db,{memberId:lead.member_id,walletId:wallet.id,bucket:"earnings",type:"provider_task_reward",amount:reward,balance:next,reference:"provider-reward:"+lead.id,description:"Approved partner task: "+lead.task_name});
-        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,paid_by=$3,paid_at=now(),updated_at=now() WHERE id=$4",[reward,fund.id,req.user.id,lead.id]);
+        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,paid_by=$3,paid_at=now(),provider_kes_per_usd=$4,member_share_percent=$5,owner_share_percent=$6,owner_share_kes=$7,updated_at=now() WHERE id=$8",[reward,fund.id,req.user.id,rate,memberShare,ownerShare,ownerShareKes,lead.id]);
         await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Partner work approved',$2,'task_review')",[lead.member_id,"Your completed partner assignment was verified and KSh "+reward.toLocaleString("en-KE")+" has been added to your WORKHUB earnings balance."]);
-        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,rewardKes:reward,fundingId:fund.id,providerPayoutUsd:lead.provider_payout_usd})]);
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,providerPayoutUsd:payoutUsd,grossKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare,rewardKes:reward,ownerShareKes,fundingId:fund.id})]);
+        paidSummary={rewardKes:reward,grossKes,ownerShareKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare};
       });
-      return json(res,{message:"Provider-confirmed work approved. The member's WORKHUB earnings have been credited from your owner-funded KES balance."});
+      return json(res,{message:"Provider-confirmed work approved and the automatically calculated member share has been credited from verified KES funds.",...paidSummary});
     } catch(e) { return json(res,{error:e.message},400); }
   });
 
