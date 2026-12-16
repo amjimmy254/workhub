@@ -5,6 +5,45 @@ const cash=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
 let current="tasks";
 const css=`
 /* Organized member menu with icon tiles and section labels. */
+/* Force every member-navigation section and item into one vertical column. */
+body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized{
+ display:flex!important;
+ flex-direction:column!important;
+ flex-wrap:nowrap!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ width:100%!important;
+ max-width:100%!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ white-space:normal!important;
+}
+body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized>.wh-nav-group{
+ display:flex!important;
+ flex:0 0 auto!important;
+ flex-direction:column!important;
+ flex-wrap:nowrap!important;
+ align-items:stretch!important;
+ width:100%!important;
+ min-width:0!important;
+}
+body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized>.wh-nav-group>.wh-nav-heading{
+ display:block!important;
+ width:100%!important;
+}
+body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized>.wh-nav-group>button,
+body.wh-authenticated #whShell nav#whNavigation.wh-nav-organized>button{
+ display:flex!important;
+ flex:0 0 auto!important;
+ flex-direction:row!important;
+ flex-wrap:nowrap!important;
+ justify-content:flex-start!important;
+ width:100%!important;
+ max-width:100%!important;
+ box-sizing:border-box!important;
+ white-space:normal!important;
+}
+
 body.wh-authenticated #whShell .wh-nav-organized{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
 body.wh-authenticated #whShell .wh-nav-group{display:grid!important;gap:5px!important;padding:0 0 10px!important;border-bottom:1px solid #263b52!important}
 body.wh-authenticated #whShell .wh-nav-group:last-of-type{border-bottom:0!important}
