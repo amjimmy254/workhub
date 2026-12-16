@@ -80,6 +80,29 @@ label{color:#52685b!important}
 .trust-intro{padding:8px 0 4px}.trust-intro h2,.before-register h2{color:#183b2d}.trust-intro-copy,.before-register p{max-width:720px;color:#718378}.trust-badge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.trust-badge{display:flex;gap:13px;align-items:flex-start;padding:17px;border:1px solid #e1eae4;border-radius:15px;background:rgba(255,255,255,.94);box-shadow:0 7px 24px rgba(31,68,47,.045)}.trust-badge-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:#eaf5ee;color:#18764f;font-weight:900;font-size:17px}.trust-badge b{display:block;color:#203d2e;font-size:15px}.trust-badge small{display:block;margin-top:4px;color:#718378;font-size:12px;line-height:1.5}.trust-stamps{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}.trust-stamps span{padding:7px 11px;border:1px solid #dce9e0;border-radius:999px;background:#f4faf6;color:#367454;font-size:10px;font-weight:850;letter-spacing:.06em}.before-register{text-align:center;padding:25px 20px;border:1px solid #e1eae4;border-radius:20px;background:linear-gradient(135deg,#fff,#f3f9f5)}.before-register p{margin:0 auto 16px}
 @media(max-width:760px){.earth-hero{min-height:0;padding:42px 20px 26px;border-radius:19px;margin-top:14px;background-position:58% center}.earth-hero .hero-card{margin-top:10px}.earth-copy h1{font-size:clamp(35px,10vw,50px)}.earth-trust-line{gap:9px 14px}.trust-badge-grid{grid-template-columns:1fr}.trust-intro{margin:36px 0}.before-register{padding:22px 14px}}
 @media(prefers-reduced-motion:no-preference){.earth-hero{background-position:50% 42%;animation:earthDrift 36s ease-in-out infinite alternate}@keyframes earthDrift{from{background-position:48% 42%}to{background-position:54% 48%}}}
+
+/* WORKHUB public landing page — final bright palette, no gold */
+:root{color-scheme:light;--bg:#f3f7fd;--panel:#fff;--line:#dce6f2;--muted:#5b6f86;--text:#172b45;--gold:#2864d8;--green:#0d9c91;--blue:#7557d5}
+html,body{background:linear-gradient(180deg,#f9fbff,#f0f5fc)!important;color:#172b45!important;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif!important}
+header{background:rgba(255,255,255,.96)!important;border-color:#dce6f2!important;box-shadow:0 5px 22px rgba(34,67,115,.07)!important}
+.brand{color:#172b45!important}.brand span{color:#2864d8!important}
+button,.btn{background:linear-gradient(110deg,#2864d8,#397fe8)!important;color:#fff!important;border:1px solid #2864d8!important;box-shadow:0 7px 18px rgba(40,100,216,.18)!important}
+button.secondary,.btn.secondary{background:#eef4ff!important;color:#2856a4!important;border:1px solid #d5e3fb!important;box-shadow:none!important}
+.hero h1,.section h2,h2,h3{color:#172b45!important}
+.hero p,.muted,.market-card p,.task p,.stat small{color:#5b6f86!important}
+.eyebrow{color:#0d9c91!important}
+.hero-card,.panel,.task,.stat,.market-card,.trust-item,.faq{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important;box-shadow:0 10px 28px rgba(35,69,118,.065)!important;border-radius:18px!important}
+.hero-card strong,.stat b,.tier b,.price{color:#2864d8!important}
+input,textarea,select{background:#fff!important;color:#172b45!important;border:1px solid #cbd9eb!important;border-radius:11px!important}
+label{color:#354e6b!important}
+.notice{background:#eaf8f6!important;color:#176b69!important;border-left-color:#0d9c91!important}
+.tag{background:#edf3ff!important;border-color:#d7e4fa!important;color:#315b9e!important}
+.tier{background:#fff!important;border-color:#dce6f2!important}
+.footer{border-color:#dce6f2!important;color:#5b6f86!important}
+.nav-links a{color:#405b7d!important}.nav-links a:hover{color:#2864d8!important}
+#authPanel{background:#fff!important;color:#172b45!important;border:1px solid #dce6f2!important}
+#authPanel h2{color:#172b45!important}
+@media(max-width:760px){.nav-links{background:#fff!important;border-color:#dce6f2!important}.menu-toggle{background:#edf3ff!important;color:#2864d8!important;border-color:#d5e3fb!important}}
 </style></head>
 <body>
 <header><nav><div class="brand">WORK<span>HUB</span> </div><div class="nav-links" id="primaryNav"><a href="#departments">Task areas</a><a href="#free-to-work">Free to work</a><a href="#how">How it works</a><a href="#faq">FAQs</a><a href="#" id="mobileLogin">Sign in</a><a href="#" id="mobileRegister">Create free account</a></div><div class="nav-actions"><button class="secondary" id="loginOpen">Sign in</button><button id="registerOpen">Join free</button><button class="secondary menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-controls="primaryNav" aria-expanded="false">☰</button></div></nav></header>
