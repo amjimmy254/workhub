@@ -23,6 +23,10 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS username text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS country text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS gender text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS city text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS skills text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS about text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS photo_url text");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS members_username_lower_key ON members(lower(username)) WHERE username IS NOT NULL");
   await pool.query("CREATE TABLE IF NOT EXISTS member_memberships(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,plan_code text NOT NULL CHECK(plan_code IN ('basic','standard','premium')),amount numeric(12,2) NOT NULL CHECK(amount>0),starts_at timestamptz NOT NULL,expires_at timestamptz NOT NULL,status text NOT NULL DEFAULT 'active' CHECK(status IN ('pending','active','expired','failed','cancelled')),payment_reference text UNIQUE,payment_transaction_id uuid,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_member_memberships_member_expiry ON member_memberships(member_id,expires_at DESC)");
@@ -93,8 +97,18 @@ function registerWorkspace(app, deps) {
     ]);
     return json(res,{stats:a.rows[0],activity:b.rows,membership:req.user.membership,referralCode:c.rows[0]?.referral_code||null});
   });
-  app.get("/api/my/profile",auth,async(req,res)=>{const r=await pool.query("SELECT full_name,email,phone,phone_country_code,date_of_birth,referral_code,created_at,email_verified_at,phone_verified_at FROM members WHERE id=$1",[req.user.id]);return json(res,{profile:r.rows[0]});});
-  app.patch("/api/my/profile",auth,async(req,res)=>{try{const n=String(req.body.name||"").trim();if(n.length<2||n.length>80)throw Error("Name must be between 2 and 80 characters.");await pool.query("UPDATE members SET full_name=$1,updated_at=now() WHERE id=$2",[n,req.user.id]);return json(res,{message:"Profile updated."});}catch(e){return json(res,{error:e.message},400);}});
+  app.get("/api/my/profile",auth,async(req,res)=>{const r=await pool.query("SELECT full_name,email,phone,phone_country_code,date_of_birth,referral_code,username,country,city,gender,skills,about,photo_url,created_at,email_verified_at,phone_verified_at FROM members WHERE id=$1",[req.user.id]);return json(res,{profile:r.rows[0]});});
+  app.patch("/api/my/profile",auth,async(req,res)=>{try{
+    const b=req.body||{},name=String(b.fullName??b.name??"").trim(),username=String(b.username||"").trim().toLowerCase(),country=String(b.country||"").trim(),city=String(b.city||"").trim(),dob=String(b.dateOfBirth||"").trim(),gender=String(b.gender||"").trim(),skills=String(b.skills||"").trim(),about=String(b.about||"").trim(),photo=String(b.photoUrl||"").trim();
+    if(name.length<2||name.length>120)throw Error("Full name must be between 2 and 120 characters.");
+    if(username&&!/^[a-z0-9_]{3,30}$/.test(username))throw Error("Username must be 3–30 letters, numbers or underscores.");
+    if(country.length>80||city.length>100||skills.length>1000||about.length>2000)throw Error("Check the country, city, skills and about fields.");
+    if(dob){const d=new Date(dob+"T00:00:00Z");if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dob)||Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==dob||d>new Date(new Date().toISOString().slice(0,10)+"T00:00:00Z"))throw Error("Enter a valid date of birth.");}
+    if(gender&&!["female","male","other","prefer_not_to_say"].includes(gender))throw Error("Select a valid gender option.");
+    if(photo){let u;try{u=new URL(photo);}catch{throw Error("Photo URL must be a valid HTTPS image address.");}if(u.protocol!=="https:"||u.username||u.password)throw Error("Photo URL must use HTTPS.");}
+    await pool.query("UPDATE members SET full_name=$1,username=COALESCE(NULLIF($2,''),username),country=NULLIF($3,''),city=NULLIF($4,''),date_of_birth=$5,gender=NULLIF($6,''),skills=NULLIF($7,''),about=NULLIF($8,''),photo_url=NULLIF($9,''),updated_at=now() WHERE id=$10",[name,username,country,city,dob||null,gender,skills,about,photo,req.user.id]);
+    return json(res,{message:"Profile updated."});
+  }catch(e){return json(res,{error:e.code==="23505"?"That username is already in use. Choose another one.":e.message},400);}});
   app.post("/api/my/password",auth,async(req,res)=>{try{const cur=String(req.body.currentPassword||""),next=String(req.body.newPassword||"");const r=await pool.query("SELECT password_hash FROM members WHERE id=$1",[req.user.id]);if(!await bcrypt.compare(cur,r.rows[0].password_hash))return json(res,{error:"Current password is incorrect."},400);if(next.length<10||next.length>100)return json(res,{error:"New password must be at least 10 characters."},400);await pool.query("UPDATE members SET password_hash=$1,updated_at=now() WHERE id=$2",[await bcrypt.hash(next,12),req.user.id]);return json(res,{message:"Password changed."});}catch(e){return json(res,{error:e.message},400);}});
   app.get("/api/my/notifications",auth,async(req,res)=>{const r=await pool.query("SELECT id,title,body,category,read_at,created_at FROM user_notifications WHERE recipient_member_id=$1 ORDER BY created_at DESC LIMIT 100",[req.user.id]);return json(res,{notifications:r.rows});});
   app.post("/api/my/notifications/:id/read",auth,async(req,res)=>{await pool.query("UPDATE user_notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND recipient_member_id=$2",[req.params.id,req.user.id]);return json(res,{message:"Marked read."});});
