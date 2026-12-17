@@ -43,6 +43,8 @@ async function ensureProviderSchema(pool) {
       UNIQUE(provider,provider_transaction_id)
     )
   `);
+  await pool.query("ALTER TABLE provider_leads DROP CONSTRAINT IF EXISTS provider_leads_status_check");
+  await pool.query("ALTER TABLE provider_leads ADD CONSTRAINT provider_leads_status_check CHECK(status IN ('provider_confirmed','provider_hold','provider_hold_cancelled','provider_reversed','paid','reversal_after_payment','rejected'))");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_status_created ON provider_leads(status,created_at DESC)");
   await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS provider_kes_per_usd numeric(12,4)");
   await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS member_share_percent numeric(5,2)");
@@ -249,6 +251,96 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.get("/api/providers/monlix/postback",monlixPostback);
   app.post("/api/providers/monlix/postback",monlixPostback);
 
+  // TimeWall publisher postback. The callback is recorded for owner review;
+  // it never credits member earnings directly.
+  const timewallAllowedIps = new Set(["18.156.132.55","51.81.120.73","142.111.248.18"]);
+  const timewallBaseUrl = "https://workhub-0bbx.onrender.com/api/postbacks/timewall/";
+  const timewallSignatureValid = (req, secret) => {
+    const q = req.query || {};
+    const supplied = String(q.signature || "");
+    if (!/^[a-f0-9]{64}$/i.test(supplied)) return false;
+    const keys = Object.keys(q).filter(k => k !== "signature").sort((a,b) => Buffer.compare(Buffer.from(a,"utf8"),Buffer.from(b,"utf8")));
+    if (keys.some(k => !/^[A-Za-z][A-Za-z0-9_]*$/.test(k) || (typeof q[k] !== "string" && typeof q[k] !== "number"))) return false;
+    const canonical = keys.map(k => k + String(q[k])).join("");
+    const expected = crypto.createHmac("sha256",secret).update(timewallBaseUrl + canonical,"utf8").digest("hex");
+    return secureEqual(expected.toLowerCase(),supplied.toLowerCase());
+  };
+  const timewallPostback = async (req,res) => {
+    try {
+      const secret = String(process.env.TIMEWALL_SECRET_KEY || "").trim();
+      if (!secret) return res.status(503).type("text").send("provider not configured");
+      const remoteIp = String(req.ip || "").replace(/^::ffff:/,"");
+      if (!timewallAllowedIps.has(remoteIp)) return res.status(403).type("text").send("IP not allowed");
+      if (!timewallSignatureValid(req,secret)) return res.status(403).type("text").send("invalid signature");
+
+      const q = req.query || {};
+      const memberId = String(q.userID || "").trim();
+      const transactionId = String(q.transactionID || "").trim();
+      const revenueRaw = String(q.revenue ?? "");
+      const revenue = Number(revenueRaw);
+      const currencyAmountRaw = q.currencyAmount == null ? "" : String(q.currencyAmount);
+      const currencyAmount = currencyAmountRaw === "" ? null : Number(currencyAmountRaw);
+      const eventType = String(q.type || "").trim().toLowerCase().replace(/-/g,"_");
+      const offerName = String(q.offername || "TimeWall assignment").trim().slice(0,180);
+      const offerDetail = String(q.offerdetail || "").trim().slice(0,1000);
+      const reason = String(q.reason || "").trim().slice(0,500);
+      const currency = String(q.currency || "").trim().slice(0,40);
+      const withdrawalId = String(q.withdrawid || "").trim().slice(0,200);
+      const providerIp = String(q.ip || "").trim().slice(0,64);
+
+      if (!UUID_RE.test(memberId) || transactionId.length < 1 || transactionId.length > 200 ||
+          !revenueRaw || !Number.isFinite(revenue) || revenue < 0 ||
+          (currencyAmountRaw !== "" && (!Number.isFinite(currencyAmount) || currencyAmount < 0)) ||
+          !eventType) return res.status(400).type("text").send("invalid callback");
+
+      const event = {eventType,memberId,transactionId,revenue:revenueRaw,currencyAmount:currencyAmountRaw || null,currency,offerName,offerDetail,reason,withdrawalId,providerIp};
+      let nextStatus = null;
+      if (["conversion","completed","complete","credit","success","1"].includes(eventType)) {
+        if (revenue <= 0) return res.status(400).type("text").send("invalid revenue");
+        nextStatus = "provider_confirmed";
+      } else if (["hold","pending"].includes(eventType)) {
+        nextStatus = "provider_hold";
+      } else if (["hold_cancelled","hold_canceled"].includes(eventType)) {
+        nextStatus = "provider_hold_cancelled";
+      } else if (["chargeback","reversal","reversed","debit","2"].includes(eventType)) {
+        nextStatus = "provider_reversed";
+      } else {
+        // Non-conversion notifications (for example payout/withdrawal notices)
+        // are acknowledged but never treated as member earnings.
+        return res.status(200).type("text").send("ignored");
+      }
+
+      await tx(async db => {
+        await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",["timewall:" + transactionId]);
+        const member = (await db.query("SELECT id FROM members WHERE id=$1 AND account_status='active'",[memberId])).rows[0];
+        if (!member) throw Error("TimeWall member ID is not an active WORKHUB account.");
+        const prior = (await db.query("SELECT * FROM provider_leads WHERE provider='timewall' AND provider_transaction_id=$1 FOR UPDATE",[transactionId])).rows[0];
+        if (prior && prior.member_id !== memberId) throw Error("TimeWall transaction member mismatch.");
+
+        if (prior) {
+          let status = nextStatus;
+          if (nextStatus === "provider_reversed" && prior.status === "paid") status = "reversal_after_payment";
+          if (prior.status === "paid" && nextStatus !== "provider_reversed") status = "paid";
+          await db.query(
+            "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency=$3,task_name=$4,status=$5,raw_event=$6::jsonb,updated_at=now() WHERE id=$7",
+            [revenue,currencyAmount,currency || null,offerName + (offerDetail ? " — " + offerDetail : ""),status,JSON.stringify(event),prior.id]
+          );
+        } else {
+          await db.query(
+            "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('timewall',$1,$2,'timewall',$3,$4,$5,$6,$7,$8::jsonb)",
+            [transactionId,memberId,offerName + (offerDetail ? " — " + offerDetail : ""),revenue,currencyAmount,currency || null,nextStatus,JSON.stringify(event)]
+          );
+        }
+      });
+      return res.status(200).type("text").send("ok");
+    } catch(e) {
+      console.error("WORKHUB_TIMEWALL_POSTBACK_ERROR",e);
+      return res.status(500).type("text").send("retry");
+    }
+  };
+  app.get("/api/postbacks/timewall",timewallPostback);
+  app.get("/api/postbacks/timewall/",timewallPostback);
+
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
     const [r,settings]=await Promise.all([
       pool.query(
@@ -265,7 +357,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       return {...l,calculatedGrossKes:grossKes,calculatedRewardKes,calculationRate:rate,calculationMemberSharePercent:memberShare,calculationOwnerSharePercent:ownerShare};
     });
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
-    return json(res,{leads,funds:funds.rows,rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret)}});
+    return json(res,{leads,funds:funds.rows,rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret),timewallConfigured:Boolean(process.env.TIMEWALL_SECRET_KEY)}});
   });
 
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
