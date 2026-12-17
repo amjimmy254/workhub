@@ -1099,13 +1099,3 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
 `;
  document.head.appendChild(avatarStyle);
 })();
-
-body.wh-authenticated #whShell .wh-avatar-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0 0 18px}
-body.wh-authenticated #whShell .wh-avatar-option{display:grid;justify-items:center;gap:5px;min-width:0;padding:10px 5px;border:1px solid #dce5ef;border-radius:13px;background:#fff;color:#314a67;box-shadow:none;cursor:pointer}
-body.wh-authenticated #whShell .wh-avatar-option>span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--avatar-bg);color:var(--avatar-color);font-size:25px}
-body.wh-authenticated #whShell .wh-avatar-option small{font-size:10px;font-weight:750;color:#53677f}
-body.wh-authenticated #whShell .wh-avatar-option[aria-pressed="true"]{border:2px solid #2457a6;background:#f0f5ff;box-shadow:0 0 0 2px rgba(36,87,166,.08)}
-body.wh-authenticated #whShell .wh-profile-photo-frame span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:36px}
-body.wh-authenticated #whShell .wh-header-avatar{overflow:hidden}
-body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:17px}
-@media(max-width:600px){body.wh-authenticated #whShell .wh-avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}body.wh-authenticated #whShell .wh-avatar-option{padding:8px 3px}body.wh-authenticated #whShell .wh-avatar-option>span{width:40px;height:40px;font-size:22px}}
