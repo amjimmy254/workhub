@@ -290,3 +290,6 @@ body.wh-authenticated #memberArea{margin-top:22px}
 .wh-opportunity-status.live{background:#eaf0f5!important;color:#365b7c!important;border-color:#d6e1ea!important}
 .wh-nav button.active .wh-nav-count{background:#365b7c;color:#fff}
 @media(max-width:760px){.wh-nav-count{position:absolute;top:3px;right:7px;min-width:16px;height:16px;font-size:9px}.wh-nav button[data-wh="updates"]{position:relative}}
+
+/* Let the signed-in workspace header scroll naturally with the page. */
+.wh-head{position:static!important;top:auto!important}
