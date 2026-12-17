@@ -63,7 +63,7 @@ async function settleHubstarReferrals(db,ledger){
   const row=(await db.query("SELECT balance_kes FROM hubstar_pool WHERE singleton=true FOR UPDATE")).rows[0];
   let balance=Number(row?.balance_kes||0),paid=0;
   if(balance<20)return 0;
-  const referrals=(await db.query("SELECT id,referrer_member_id,referred_member_id FROM referrals WHERE status='qualified' AND reward_amount=20 ORDER BY created_at FOR UPDATE")).rows;
+  const referrals=(await db.query("SELECT r.id,r.referrer_member_id,r.referred_member_id FROM referrals r JOIN provider_leads l ON l.id=r.qualifying_provider_lead_id WHERE r.status='qualified' AND r.reward_amount=20 AND l.status='paid' AND l.paid_at<=now()-interval '30 days' ORDER BY r.created_at FOR UPDATE OF r")).rows;
   for(const ref of referrals){
     if(balance<20)break;
     const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[ref.referrer_member_id])).rows[0];
@@ -562,6 +562,15 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   };
   app.get("/api/postbacks/timewall",timewallPostback);
   app.get("/api/postbacks/timewall/",timewallPostback);
+
+  app.post("/api/internal/hubstar/release",async(req,res)=>{
+    const got=String(req.get("x-workhub-cron-secret")||""),expected=String(process.env.WORKHUB_CRON_SECRET||"");
+    if(!expected||got.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(got),Buffer.from(expected)))return json(res,{error:"Unauthorized scheduler request."},401);
+    try{
+      const paid=await tx(async db=>settleHubstarReferrals(db,ledger));
+      return json(res,{message:"Mature HUBSTAR rewards processed.",paid});
+    }catch(e){console.error("WORKHUB_HUBSTAR_RELEASE_ERROR",e);return json(res,{error:"HUBSTAR reward release failed."},500);}
+  });
 
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
     const [r,settings,settlements,poolState]=await Promise.all([
