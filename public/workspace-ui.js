@@ -885,7 +885,7 @@ document.head.appendChild(visualStyle);
   <div class="wh-nav-group"><div class="wh-nav-heading">EARNING ACTIVITIES</div><button data-wh="providers"><span class="wh-nav-icon">◈</span><span>Earning Activities</span></button><button data-wh="watch"><span class="wh-nav-icon">▶</span><span>Watch and Earn</span></button><button data-wh="social"><span class="wh-nav-icon">📣</span><span>Social Promotion</span></button></div>
   <div class="wh-nav-group"><div class="wh-nav-heading">EARNINGS</div><button data-wh="wallet"><span class="wh-nav-icon">💰</span><span>My Earnings</span></button><button data-wh="wallet"><span class="wh-nav-icon">↗</span><span>Withdrawals</span></button></div>
   <div class="wh-nav-group"><div class="wh-nav-heading">JOBS &amp; TASKS</div><button data-wh="tasks"><span class="wh-nav-icon">🔎</span><span>Find Jobs</span></button><button data-wh="work"><span class="wh-nav-icon">🗂</span><span>My Applications</span></button><button data-wh="work"><span class="wh-nav-icon">✓</span><span>My Tasks</span></button><button data-wh="work"><span class="wh-nav-icon">📤</span><span>Submit Work</span></button><button data-wh="work"><span class="wh-nav-icon">◷</span><span>Submission History</span></button></div>
-  <div class="wh-nav-group"><div class="wh-nav-heading">ACCOUNT</div><button data-wh="membership"><span class="wh-nav-icon">✦</span><span>Membership</span></button><button data-wh="academy"><span class="wh-nav-icon">🎓</span><span>WORKHUB Academy</span></button><button data-wh="updates"><span class="wh-nav-icon">🔔</span><span>Notifications</span><span class="wh-nav-count" id="whUnreadCount" aria-label="unread notifications"></span></button><button data-wh="profile"><span class="wh-nav-icon">👤</span><span>My Profile</span></button><button data-wh="settings"><span class="wh-nav-icon">⚙</span><span>Account Settings</span></button><button data-wh="support"><span class="wh-nav-icon">💬</span><span>Help and Support</span></button></div>
+  <div class="wh-nav-group"><div class="wh-nav-heading">ACCOUNT</div><button data-wh="membership"><span class="wh-nav-icon">✦</span><span>Membership</span></button><button data-wh="academy"><span class="wh-nav-icon">🎓</span><span>WORKHUB Academy</span></button><button data-wh="updates"><span class="wh-nav-icon">🔔</span><span>Notifications</span><span class="wh-nav-count" id="whUnreadCount" aria-label="unread notifications"></span></button><button data-wh="settings"><span class="wh-nav-icon">⚙</span><span>Account Settings</span></button><button data-wh="support"><span class="wh-nav-icon">💬</span><span>Help and Support</span></button><button data-wh="profile"><span class="wh-nav-icon">👤</span><span>My Profile</span></button></div>
   </nav><div class="wh-content"><header class="wh-page-context" aria-live="polite"><div class="wh-page-context-crumb">WORKHUB <span>/</span> <span id="whPageCrumb">OVERVIEW</span></div><h1 id="whPageTitle">Overview</h1><p id="whPageDescription">Your work, earnings and account activity at a glance.</p></header>
  <section class="wh-page active" id="wh-overview"><section class="wh-member-earth" aria-label="WORKHUB member promise"><div class="wh-member-earth-copy"><span class="wh-member-earth-kicker">WORKHUB MEMBER PROMISE</span><h2 id="whHomeTitle">Welcome to your WORKHUB</h2><p>Work with purpose. Complete genuine assignments. Track every approved reward with clear reviews and a transparent earnings record.</p><div class="wh-member-earth-pills"><span>✓ Free to participate</span><span>✓ Reviewed submissions</span><span>✓ Clear earnings records</span></div></div><aside class="wh-member-earth-promise"><b>Work. Complete. Earn.</b><span>Clear assignments, transparent reviews and an earnings record you can follow.</span></aside></section><div class="wh-home-balances"><article class="wh-home-balance available"><span>Available earnings</span><strong id="whHomeAvailable">KSh 0</strong><small>Approved and available to withdraw</small></article><article class="wh-home-balance pending"><span>Pending earnings</span><strong id="whHomePending">KSh 0</strong><small>Awaiting review or confirmation</small></article></div><div class="wh-home-section-head"><div><span class="wh-kicker">YOUR WORK</span><h3>Work overview</h3></div><button type="button" class="wh-home-link" data-wh="work">View my work →</button></div><div class="wh-grid wh-home-stats" id="whStats"></div><div class="wh-home-opportunity"><div class="wh-home-opportunity-copy"><span class="wh-kicker">FIND YOUR NEXT TASK</span><h3>Ready for your next opportunity?</h3><p>Explore available assignments and choose work that suits you. Tasks appear when providers have genuine inventory available.</p><div class="wh-dashboard-actions"><button type="button" data-wh="tasks">Browse available tasks</button><button type="button" class="wh-secondary" data-wh="work">Track my submissions</button></div></div><div class="wh-home-opportunity-mark" aria-hidden="true">↗</div></div><div class="wh-home-lower"><article class="wh-card wh-home-quick"><span class="wh-kicker">QUICK ACCESS</span><h3>Manage your account</h3><button type="button" data-wh="wallet"><span>Wallet & withdrawals</span><b>→</b></button><button type="button" data-wh="updates"><span>Notifications & updates</span><b>→</b></button><button type="button" data-wh="profile"><span>Account profile</span><b>→</b></button><button type="button" data-wh="support"><span>Help & support</span><b>→</b></button></article></div><div class="wh-card"><div class="wh-row"><div><span class="wh-kicker">LATEST UPDATES</span><h3>Recent account activity</h3></div><button type="button" class="wh-home-link" data-wh="wallet">Open wallet</button></div><div id="whTrend" class="wh-chart"></div><div id="whActivity"></div></div></section>
  <section class="wh-page" id="wh-tasks"><div class="wh-task-market"><div class="wh-task-market-hero"><div><span class="wh-kicker">WORKHUB-MANAGED ASSIGNMENTS</span><h2>Find your next task</h2><p>Browse independently sourced WORKHUB assignments. These are separate from TimeWall surveys, games and partner offers. Every published assignment shows its reward, requirements and available places before you join.</p></div><div class="wh-task-market-trust"><b>Free to join</b><span>No access fees or deposits</span></div></div><div class="wh-task-controls"><label class="wh-task-search-label" for="whTaskSearch">Search assignments</label><input id="whTaskSearch" type="search" placeholder="Search by task title, description or category…"><div class="wh-task-control-row"><span class="wh-task-filter-label">Browse by category</span><select id="whTaskSort" aria-label="Sort assignments"><option value="recommended">Recommended</option><option value="reward">Highest reward</option><option value="closing">Closing soon</option></select></div><div id="whTaskCategories" class="wh-task-categories" aria-label="Task categories"></div><p id="whTaskCount" class="wh-task-count" aria-live="polite"></p></div><div id="whTaskList"><div class="wh-empty">Loading available assignments…</div></div><p id="whTaskMsg" class="wh-muted" role="status"></p></div></section>
@@ -1639,4 +1639,40 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  }
  `;
  document.head.appendChild(s);
+})();
+
+/* Compact, polished header notification control and final-position profile link. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications{
+  flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+  height:36px!important;min-height:36px!important;padding:0!important;
+  gap:0!important;border:1px solid #d8e4f1!important;border-radius:11px!important;
+  background:#f3f7fc!important;color:#2457a6!important;
+  box-shadow:0 1px 2px rgba(25,55,90,.05)!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications>span:first-child{
+  font-size:16px!important;line-height:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications>span:nth-child(2){
+  display:none!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications:hover{
+  background:#eaf2fc!important;border-color:#c7d9ed!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications:active{
+  transform:translateY(1px)!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav .wh-nav-group:last-child>button[data-wh="profile"]{
+  margin-top:5px!important;border-top:1px solid #e4edf6!important;
+  padding-top:12px!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications{
+   width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;flex-basis:34px!important;
+  }
+ }
+ `;
+ document.head.appendChild(style);
 })();
