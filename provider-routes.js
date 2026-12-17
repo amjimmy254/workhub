@@ -631,8 +631,8 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
           }
         }
         await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Partner work approved',$2,'task_review')",[lead.member_id,"Your completed partner assignment was verified and KSh "+reward.toLocaleString("en-KE")+" has been added to your WORKHUB earnings balance."]);
-        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,providerPayoutUsd:payoutUsd,grossKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare,rewardKes:reward,ownerShareKes,fundingId:fund.id})]);
-        paidSummary={rewardKes:reward,grossKes,ownerShareKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare};
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,providerPayoutUsd:payoutUsd,grossKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare,rewardKes:reward,ownerShareKes,hubstarContributionKes:hubstarContribution,settlementId:settlement.id,fundingId:fund.id})]);
+        paidSummary={rewardKes:reward,grossKes,ownerShareKes,hubstarContributionKes:hubstarContribution,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare};
       });
       return json(res,{message:"Work approved against the matching converted provider settlement. Member reward and HUBSTAR contribution funded.",...paidSummary});
     } catch(e) { return json(res,{error:e.message},400); }
