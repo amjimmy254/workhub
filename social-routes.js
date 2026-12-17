@@ -205,7 +205,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
           const w=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[s.member_id])).rows[0];
           if(!w)throw Error('Member wallet not found.');
           const next=Number(w.earnings_balance)+Number(s.reward_kes);
-          await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(w.service_balance)+next,w.id]);
+          await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,w.id]);
           await db.query("UPDATE business_funds SET reserved_amount=reserved_amount-$1 WHERE id=$2",[s.reward_kes,f.id]);
           await ledger(db,{memberId:s.member_id,walletId:w.id,bucket:'earnings',type:'social_promotion_reward',amount:s.reward_kes,balance:next,reference:'social-promotion:'+s.id,description:'Approved WORKHUB social promotion: '+s.title});
           await db.query("UPDATE social_submissions SET status='approved',review_note=$1,reward_paid=$2,reviewed_by=$3,reviewed_at=now() WHERE id=$4",[note||null,s.reward_kes,req.user.id,s.id]);
