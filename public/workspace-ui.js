@@ -1676,3 +1676,35 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Keep notification and profile controls pinned to the far-right edge of the header. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+  position:relative!important;justify-content:flex-start!important;
+  padding-right:12px!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-actions{
+  position:absolute!important;right:12px!important;top:50%!important;
+  transform:translateY(-50%)!important;margin:0!important;
+  margin-left:0!important;flex:0 0 auto!important;
+  width:auto!important;justify-content:flex-end!important;
+  z-index:3!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-account-identity{
+  min-width:0!important;max-width:calc(100% - 100px)!important;
+  margin-right:0!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-actions{
+   right:10px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-account-identity{
+   max-width:calc(100% - 88px)!important;
+  }
+ }
+ `;
+ document.head.appendChild(style);
+})();
