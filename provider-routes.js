@@ -116,7 +116,59 @@ function bitlabsWallUrl(req) {
   url.searchParams.set("sdk","TAB");
   return url.toString();
 }
+function pubscaleConfig() {
+  return {
+    secret: String(process.env.PUBSCALE_SECRET_KEY || "").trim(),
+    enabled: process.env.WORKHUB_PUBSCALE_ENABLED === "true"
+  };
+}
+function verifyPubscaleSignature(secret, userId, value, token, signature) {
+  if (!secret || !/^[a-f0-9]{32}$/i.test(String(signature || ""))) return false;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) return false;
+  const canonical = secret + "." + userId + "." + Math.trunc(amount) + "." + token;
+  const expected = crypto.createHash("md5").update(canonical, "utf8").digest("hex");
+  return secureEqual(expected.toLowerCase(), String(signature).toLowerCase());
+}
+
 function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
+  app.get("/api/postbacks/pubscale", async (req,res) => {
+    try {
+      const c = pubscaleConfig();
+      if (!c.enabled || !c.secret) return res.status(503).type("text").send("provider not configured");
+      const q = req.query || {};
+      const memberId = String(q.user_id || "").trim();
+      const token = String(q.token || "").trim();
+      const valueText = String(q.value ?? "").trim();
+      const signature = String(q.signature || "").trim();
+      const rewardValue = Number(valueText);
+      if (!UUID_RE.test(memberId) || token.length < 1 || token.length > 200 ||
+          !/^(?:\d+)(?:\.\d+)?$/.test(valueText) ||
+          !Number.isFinite(rewardValue) || rewardValue <= 0 || rewardValue > 1000000000 ||
+          !verifyPubscaleSignature(c.secret,memberId,valueText,token,signature)) {
+        return res.status(403).type("text").send("invalid callback");
+      }
+      await tx(async db => {
+        const member = await db.query("SELECT id FROM members WHERE id=$1 AND account_status='active' FOR SHARE",[memberId]);
+        if (!member.rowCount) throw Error("PubScale callback member does not exist or is inactive.");
+        const prior = await db.query("SELECT member_id FROM provider_leads WHERE provider='pubscale' AND provider_transaction_id=$1 FOR UPDATE",[token]);
+        if (prior.rowCount) {
+          if (prior.rows[0].member_id !== memberId) throw Error("PubScale transaction member mismatch.");
+          return;
+        }
+        await db.query(
+          "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('pubscale',$1,$2,'pubscale-offer','PubScale offer completion',0,$3,'PubScale app currency','provider_confirmed',$4::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+          [token,memberId,rewardValue,JSON.stringify({user_id:memberId,value:valueText,token,signature_verified:true})]
+        );
+      });
+      return res.status(200).type("text").send("ok");
+    } catch(e) {
+      console.error("WORKHUB_PUBSCALE_CALLBACK_ERROR",e);
+      return res.status(500).type("text").send("retry");
+    }
+  });
+
+
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
     catch(e){return json(res,{error:e.message},e.status||503);}
