@@ -1,5 +1,24 @@
 const crypto = require("crypto");
 
+function isWithdrawalConfigurationReady(env = process.env) {
+  if (env.WORKHUB_WITHDRAWALS_ENABLED !== "true" ||
+      env.PALPLUSS_B2C_FEES_CONFIRMED !== "true" ||
+      env.WORKHUB_PALPLUSS_PAYOUTS_AUTHORIZED !== "true" ||
+      !String(env.PALPLUSS_API_KEY || "").trim()) return false;
+  const secret = String(env.PALPLUSS_WEBHOOK_SECRET || "").trim();
+  if (!secret.startsWith("whsec_")) return false;
+  const secretBytes = Buffer.from(secret.slice(6), "base64");
+  if (secretBytes.length < 24 || secretBytes.length > 64) return false;
+  try {
+    const publicUrl = new URL(String(env.WORKHUB_PUBLIC_URL || ""));
+    const apiUrl = new URL(String(env.PALPLUSS_API_BASE_URL || "https://api.palpluss.com/v1"));
+    if (publicUrl.protocol !== "https:" || !publicUrl.hostname || apiUrl.protocol !== "https:" || !apiUrl.hostname) return false;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 async function ensureFinanceSchema(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS workhub_finance_settings (
@@ -61,7 +80,8 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       "SELECT id,method_type AS type,label,destination,network,created_at FROM member_payout_methods WHERE member_id=$1 ORDER BY created_at DESC",
       [req.user.id]
     );
-    return json(res,{methods:r.rows.map(m=>({...m,available:m.type==="mpesa"}))});
+    const withdrawalsEnabled=isWithdrawalConfigurationReady(process.env);
+    return json(res,{withdrawalsEnabled,methods:r.rows.map(m=>({...m,available:m.type==="mpesa"&&withdrawalsEnabled}))});
   });
 
   app.post("/api/my/payout-methods", auth, async (req,res) => {
@@ -240,4 +260,4 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
   });
 }
 
-module.exports = {ensureFinanceSchema, registerFinance};
+module.exports = {ensureFinanceSchema, registerFinance, isWithdrawalConfigurationReady};
