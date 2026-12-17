@@ -153,7 +153,7 @@ function verifyBitlabsCallback(req,secret) {
 }
 function bitlabsWallUrl(req) {
   const c=bitlabsConfig();
-  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is not connected yet. Publisher approval and WORKHUB-specific credentials are required.");e.status=503;throw e;}
+  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is unavailable until publisher approval, WORKHUB credentials, and confirmation that paid-entry/deposit offers are disabled in the provider dashboard.");e.status=503;throw e;}
   const url=new URL("https://web.bitlabs.ai/");
   url.searchParams.set("uid",String(req.user.id));
   url.searchParams.set("token",c.appToken);
