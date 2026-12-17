@@ -1036,7 +1036,7 @@ function mountPayoutMethods(walletPane){
    const button=form.querySelector('button[type="submit"]');if(button){button.textContent=withdrawalsEnabled?"Request withdrawal":"Withdrawals not enabled yet";button.disabled=!withdrawalsEnabled;}
   }
  };
- const load=async()=>{try{const d=await api("/api/my/payout-methods");methods=Array.isArray(d.methods)?d.methods:[];withdrawalsEnabled=d.withdrawalsEnabled===true;render();}catch(e){status.textContent="Could not load your registered payout methods: "+e.message;}};
+ const load=async()=>{try{const d=await api("/api/my/payout-methods");methods=Array.isArray(d.methods)?d.methods:[];withdrawalsEnabled=d.withdrawalsEnabled===true;render();update();}catch(e){status.textContent="Could not load your registered payout methods: "+e.message;}};
  const update=()=>{
   const t=type.value,copy={mpesa:["M-PESA PHONE NUMBER","0712345678 or +254712345678"],bank:["BANK ACCOUNT DETAILS","Bank name, account name and account number"],paypal:["PAYPAL EMAIL ADDRESS","name@example.com"],crypto:["CRYPTO WALLET ADDRESS","Paste wallet address"]}[t]||["DESTINATION","Enter payout destination"];
   detailLabel.firstChild.textContent=copy[0];detail.placeholder=copy[1];detail.inputMode=t==="mpesa"?"tel":"text";networkLabel.hidden=t!=="crypto";status.textContent=t==="mpesa"?(withdrawalsEnabled?"M-Pesa withdrawals are configured and available.":"You can save this M-Pesa number now, but WORKHUB withdrawals are not enabled yet."):"";
