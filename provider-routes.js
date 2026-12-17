@@ -56,14 +56,45 @@ async function ensureProviderSchema(pool) {
   await pool.query("INSERT INTO hubstar_pool(singleton,balance_kes) VALUES(true,0) ON CONFLICT(singleton) DO NOTHING");
   await pool.query("CREATE TABLE IF NOT EXISTS hubstar_pool_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),entry_type text NOT NULL CHECK(entry_type IN ('commission_contribution','referral_reward')),amount_kes bigint NOT NULL CHECK(amount_kes>0),provider_lead_id uuid REFERENCES provider_leads(id) ON DELETE RESTRICT,referral_id uuid REFERENCES referrals(id) ON DELETE RESTRICT,reference text NOT NULL UNIQUE,details jsonb NOT NULL DEFAULT '{}'::jsonb,created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("ALTER TABLE hubstar_pool_ledger ADD COLUMN IF NOT EXISTS released_at timestamptz");
+  await pool.query("ALTER TABLE hubstar_pool_ledger ADD COLUMN IF NOT EXISTS reversed_at timestamptz");
+  await pool.query("ALTER TABLE hubstar_pool_ledger ADD COLUMN IF NOT EXISTS business_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE hubstar_pool_ledger ADD COLUMN IF NOT EXISTS reversal_of_id uuid REFERENCES hubstar_pool_ledger(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE hubstar_pool_ledger DROP CONSTRAINT IF EXISTS hubstar_pool_ledger_entry_type_check");
+  await pool.query("ALTER TABLE hubstar_pool_ledger ADD CONSTRAINT hubstar_pool_ledger_entry_type_check CHECK(entry_type IN ('commission_contribution','commission_contribution_reversal','referral_reward'))");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS hubstar_pool_ledger_reversal_once_idx ON hubstar_pool_ledger(reversal_of_id) WHERE reversal_of_id IS NOT NULL");
   await pool.query("CREATE INDEX IF NOT EXISTS hubstar_pool_ledger_created_idx ON hubstar_pool_ledger(created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_member_created ON provider_leads(member_id,created_at DESC)");
+}
+
+async function refundPreMaturityHubstarContribution(db,lead,providerEvent){
+  if(!lead?.id)return {refunded:false,reason:"missing_lead"};
+  const contribution=(await db.query(
+    "SELECT id,amount_kes,business_fund_id,released_at,reversed_at FROM hubstar_pool_ledger WHERE entry_type='commission_contribution' AND provider_lead_id=$1 FOR UPDATE",
+    [lead.id]
+  )).rows[0];
+  if(!contribution)return {refunded:false,reason:"no_contribution"};
+  if(contribution.reversed_at)return {refunded:false,reason:"already_reversed"};
+  if(contribution.released_at)return {refunded:false,reason:"already_matured"};
+  const amount=Number(contribution.amount_kes||0);
+  const fundId=contribution.business_fund_id||lead.funding_id;
+  if(!Number.isSafeInteger(amount)||amount<=0||!fundId)throw Error("HUBSTAR contribution reversal cannot be reconciled: original amount or funding source is missing.");
+  const fund=(await db.query(
+    "UPDATE business_funds SET available_amount=available_amount+$1 WHERE id=$2 RETURNING id",
+    [amount,fundId]
+  )).rows[0];
+  if(!fund)throw Error("HUBSTAR contribution reversal cannot find its original business fund.");
+  await db.query(
+    "INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reversal_of_id,reference,details) VALUES('commission_contribution_reversal',$1,$2,$3,$4,$5,$6::jsonb)",
+    [amount,lead.id,fundId,contribution.id,"hubstar-contribution-reversal:"+lead.id,JSON.stringify({originalContributionId:contribution.id,providerEvent:providerEvent||{},reconciledToBusinessFund:true})]
+  );
+  await db.query("UPDATE hubstar_pool_ledger SET reversed_at=now() WHERE id=$1 AND reversed_at IS NULL",[contribution.id]);
+  return {refunded:true,amountKes:amount,businessFundId:fundId,contributionId:contribution.id};
 }
 
 async function releaseMatureHubstarContributions(db){
   const poolRow=(await db.query("SELECT balance_kes FROM hubstar_pool WHERE singleton=true FOR UPDATE")).rows[0];
   let balance=Number(poolRow?.balance_kes||0),released=0,amount=0;
-  const rows=(await db.query("SELECT h.id,h.amount_kes FROM hubstar_pool_ledger h JOIN provider_leads l ON l.id=h.provider_lead_id WHERE h.entry_type='commission_contribution' AND h.released_at IS NULL AND l.status='paid' AND l.paid_at<=now()-interval '30 days' ORDER BY h.created_at FOR UPDATE OF h")).rows;
+  const rows=(await db.query("SELECT h.id,h.amount_kes FROM hubstar_pool_ledger h JOIN provider_leads l ON l.id=h.provider_lead_id WHERE h.entry_type='commission_contribution' AND h.released_at IS NULL AND h.reversed_at IS NULL AND l.status='paid' AND l.paid_at<=now()-interval '30 days' ORDER BY h.created_at FOR UPDATE OF h")).rows;
   for(const item of rows){
     const value=Number(item.amount_kes||0);
     if(value<=0)continue;
@@ -240,7 +271,11 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         if (!Number.isFinite(originalValue) || Math.trunc(Math.abs(reversalValue)) !== Math.trunc(originalValue)) {
           throw Error("PubScale chargeback amount does not match the original reward.");
         }
-        if (prior.status === "provider_reversed" || prior.status === "reversal_after_payment") return;
+        if (prior.status === "provider_reversed" || prior.status === "reversal_after_payment") {
+          await refundPreMaturityHubstarContribution(db,prior,{provider:"pubscale",chargeback:true,token,value:valueText});
+          return;
+        }
+        await refundPreMaturityHubstarContribution(db,prior,{provider:"pubscale",chargeback:true,token,value:valueText});
         const nextStatus = prior.status === "paid" ? "reversal_after_payment" : "provider_reversed";
         await db.query(
           "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
@@ -385,6 +420,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         } else if(state==="RECONCILED") {
           if(prior) {
             if(prior.member_id!==memberId)throw Error("BitLabs reconciliation member mismatch");
+            await refundPreMaturityHubstarContribution(db,prior,{provider:"bitlabs",state,txId,ref,reward,usd});
             await db.query("UPDATE provider_leads SET status=CASE WHEN status='paid' THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",[JSON.stringify({state,txId,ref,reward,usd,offerId}),prior.id]);
           } else {
             await db.query("INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('bitlabs',$1,$2,$3,$4,$5,$6,'BitLabs app currency','provider_reversed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",[txId,memberId,offerId,taskName,usd,reward,JSON.stringify({state,txId,ref,reward,usd,offerId})]);
@@ -468,6 +504,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
             [transactionId,click.member_id,click.offer_id,taskName,payout,Number.isFinite(rewardValue)?rewardValue:null,String(p.rewardCurrency||"").slice(0,40)||null,JSON.stringify({status,userId:providerUserId,subId:clickToken,transactionId,payout,rewardValue:p.rewardValue||null})]
           );
         } else if(prior) {
+          await refundPreMaturityHubstarContribution(db,prior,{provider:"monlix",status,transactionId,payout});
           await db.query(
             "UPDATE provider_leads SET status=CASE WHEN status='paid' THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",
             [JSON.stringify({status,transactionId,chargeback:true}),prior.id]
@@ -555,6 +592,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         if (prior && prior.member_id !== memberId) throw Error("TimeWall transaction member mismatch.");
 
         if (prior) {
+          if(nextStatus==="provider_reversed")await refundPreMaturityHubstarContribution(db,prior,{provider:"timewall",event});
           let status = nextStatus;
           if (nextStatus === "provider_reversed" && prior.status === "paid") status = "reversal_after_payment";
           if (prior.status === "paid" && nextStatus !== "provider_reversed") status = "paid";
@@ -646,7 +684,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const next=Number(wallet.earnings_balance)+reward;
         await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[totalFundDebit,fund.id]);
         await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2",[grossKes,settlement.id]);
-        if(hubstarContribution>0)await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4::jsonb)",[hubstarContribution,lead.id,"hubstar-contribution:"+lead.id,JSON.stringify({settlementId:settlement.id,ownerShareKes,allocationPercent:10})]);
+        if(hubstarContribution>0)await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4,$5::jsonb)",[hubstarContribution,lead.id,fund.id,"hubstar-contribution:"+lead.id,JSON.stringify({settlementId:settlement.id,ownerShareKes,allocationPercent:10})]);
         await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
         await ledger(db,{memberId:lead.member_id,walletId:wallet.id,bucket:"earnings",type:"provider_task_reward",amount:reward,balance:next,reference:"provider-reward:"+lead.id,description:"Approved partner task: "+lead.task_name});
         await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),provider_kes_per_usd=$5,member_share_percent=$6,owner_share_percent=$7,owner_share_kes=$8,updated_at=now() WHERE id=$9",[reward,fund.id,settlement.id,req.user.id,rate,memberShare,ownerShare,ownerShareKes,lead.id]);
