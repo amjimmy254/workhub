@@ -15,7 +15,7 @@ async function ensureGrowthSchema(pool){
  await pool.query("CREATE TABLE IF NOT EXISTS workhub_engagement_point_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,event_key text NOT NULL UNIQUE,source text NOT NULL,points integer NOT NULL CHECK(points>0),created_at timestamptz NOT NULL DEFAULT now())");
  await pool.query("CREATE INDEX IF NOT EXISTS workhub_engagement_points_member_idx ON workhub_engagement_point_events(member_id,created_at DESC)");
 }
-function registerGrowth(app,{pool,auth,json,tx}){
+function registerGrowth(app,{pool,auth,admin,json,tx}){
  app.post('/api/my/engagement/check-in',auth,async(req,res)=>{
   try{
    const today=nairobiDate(),yesterday=previousDate(today);
@@ -80,7 +80,7 @@ function registerGrowth(app,{pool,auth,json,tx}){
    ],challenges,leaderboard,engagement:{streak:currentStreak,longestStreak:Number(last?.streak_count||0),points:Number(points.rows[0]?.total||0),checkinToday:!!last&&String(last.local_date).slice(0,10)===todayDate,pointLeaders:pointLeaders.rows.map((x,i)=>({rank:i+1,displayName:x.display_name,points:Number(x.points)}))},disclaimer:'Achievement points and streaks are recognition features only. They are not cash, cannot be withdrawn or transferred, and do not change approved task earnings. Sponsored rewards, if introduced, will be separately funded and announced.'});
   }catch(e){console.error('WORKHUB_GROWTH_READ_FAILED',{code:e?.code||'UNKNOWN'});return json(res,{error:'Progress data is temporarily unavailable.'},503);}
  });
- app.get('/api/admin/engagement',auth,async(req,res)=>{
+ app.get('/api/admin/engagement',auth,admin,async(req,res)=>{
   try{const [daily,totals,leaders]=await Promise.all([
    pool.query("SELECT COUNT(DISTINCT member_id)::int AS active_today FROM workhub_engagement_checkins WHERE local_date=$1",[nairobiDate()]),
    pool.query("SELECT COUNT(*)::int AS checkins,COALESCE(SUM(points),0)::int AS points_awarded,COUNT(DISTINCT member_id)::int AS members FROM workhub_engagement_point_events"),
