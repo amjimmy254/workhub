@@ -1186,11 +1186,13 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
     margin:0!important;align-self:start!important;
    }
    body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
-    grid-area:content!important;margin:0!important;
-    padding:4px 12px max(16px,env(safe-area-inset-bottom))!important;
-    min-height:0!important;align-self:start!important;
+    grid-area:content!important;position:relative!important;inset:auto!important;
+    height:auto!important;max-height:none!important;min-height:0!important;
+    margin:0!important;padding:0 12px max(16px,env(safe-area-inset-bottom))!important;
+    align-self:stretch!important;transform:none!important;
    }
    body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content>.wh-page-context{
+    display:block!important;position:relative!important;top:0!important;
     margin:0 0 14px!important;padding:0 2px 11px!important;
    }
   }`;
