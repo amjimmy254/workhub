@@ -1169,5 +1169,32 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
   }
  }
  `;
+
+ /* Mobile section spacing: align page content immediately under the shared header. */
+ (()=>{
+  const sectionSpacing=document.createElement("style");
+  sectionSpacing.textContent=`
+  @media(max-width:760px){
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto minmax(0,1fr)!important;
+    grid-template-areas:"head" "content"!important;
+    row-gap:0!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+    grid-area:head!important;min-height:56px!important;height:auto!important;
+    margin:0!important;align-self:start!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+    grid-area:content!important;margin:0!important;
+    padding:4px 12px max(16px,env(safe-area-inset-bottom))!important;
+    min-height:0!important;align-self:start!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content>.wh-page-context{
+    margin:0 0 14px!important;padding:0 2px 11px!important;
+   }
+  }`;
+  document.head.appendChild(sectionSpacing);
+ })();
  document.head.appendChild(drawerStyle);
 })();
