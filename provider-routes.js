@@ -212,6 +212,89 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     }
   });
 
+
+  // PubScale native Offers API. This remains feature-gated until PubScale approves
+  // WORKHUB and supplies the dedicated App ID and Offerwall Publisher Key.
+  let pubscaleOfferCache = { expiresAt: 0, offers: [] };
+  async function fetchPubscaleOfferInventory() {
+    const enabled = process.env.WORKHUB_PUBSCALE_OFFERS_ENABLED === "true";
+    const appId = String(process.env.PUBSCALE_OFFERWALL_APP_ID || "").trim();
+    const pubKey = String(process.env.PUBSCALE_OFFERWALL_PUB_KEY || "").trim();
+    if (!enabled) return { status: "pending_approval", message: "PubScale offerwall is awaiting approval. Offers will appear here once approval and credentials are ready.", offers: [] };
+    if (!/^\\d{8}$/.test(appId) || !pubKey) return { status: "credentials_required", message: "PubScale approval is enabled, but the App ID and Offerwall Publisher Key still need to be configured securely.", offers: [] };
+    if (pubscaleOfferCache.expiresAt > Date.now() && pubscaleOfferCache.offers.length) return { status: "ready", offers: pubscaleOfferCache.offers };
+    const response = await fetch("https://api-ow.pubscale.com/v1/offer/api", {
+      method: "POST",
+      headers: { "App-Id": appId, "Pub-Key": pubKey, "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        page: 1,
+        size: 1000,
+        filt: [
+          { dim: "platform", match: { type: "any", value: ["web"] } },
+          { dim: "country", match: { type: "any", value: ["KE"] } }
+        ]
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error("PubScale Offers API returned HTTP " + response.status + ".");
+    const payload = await response.json();
+    if (!Array.isArray(payload.offers)) throw new Error("PubScale returned an unexpected offers response.");
+    const offers = payload.offers.map(o => ({
+      id: String(o.id || ""),
+      name: String(o.name || "Partner offer").slice(0, 180),
+      description: String(o.desc?.raw || "").slice(0, 1400),
+      type: String(o.off_type || "Offer").slice(0, 40),
+      payoutAmount: Number(o.pyt?.amt || 0),
+      payoutCurrency: String(o.pyt?.cur || "provider currency").slice(0, 24),
+      appPayoutAmount: Number(o.inapp_pyt?.amt || 0),
+      appPayoutCurrency: String(o.inapp_pyt?.cur || "").slice(0, 24),
+      image: typeof o.crtvs?.ic_url === "string" && /^https:\\/\\//i.test(o.crtvs.ic_url) ? o.crtvs.ic_url : null,
+      goals: Array.isArray(o.gls) ? o.gls.slice(0, 20).map(g => ({
+        id: String(g.id || ""),
+        title: String(g.ttl || "Complete offer step").slice(0, 180),
+        instructions: String(g.instr || "").slice(0, 1200),
+        payoutAmount: Number(g.pyt?.amt || 0),
+        payoutCurrency: String(g.pyt?.cur || o.pyt?.cur || "").slice(0, 24)
+      })) : [],
+      trackingUrl: String(o.trk_url || "")
+    })).filter(o => o.id && o.trackingUrl);
+    pubscaleOfferCache = { expiresAt: Date.now() + 5 * 60 * 1000, offers };
+    return { status: "ready", offers };
+  }
+
+  app.get("/api/my/pubscale-offers", auth, async (req,res) => {
+    try {
+      const result = await fetchPubscaleOfferInventory();
+      return json(res, { provider: "PubScale", ...result });
+    } catch(e) {
+      console.error("WORKHUB_PUBSCALE_OFFERS_FETCH_FAILED", { message: e.message });
+      return json(res, { provider: "PubScale", status: "temporarily_unavailable", message: "PubScale offers could not be loaded right now. Please try again later.", offers: [] }, 502);
+    }
+  });
+
+  app.post("/api/my/pubscale-offers/:offerId/launch", auth, async (req,res) => {
+    try {
+      const result = await fetchPubscaleOfferInventory();
+      if (result.status !== "ready") return json(res, { error: result.message }, 503);
+      const offer = result.offers.find(o => o.id === String(req.params.offerId));
+      if (!offer) return json(res, { error: "This PubScale offer is no longer available for Kenya." }, 404);
+      const target = new URL(offer.trackingUrl);
+      if (target.protocol !== "https:" || target.hostname !== "api-ow.pubscale.com" || !target.pathname.startsWith("/v2/tracking/click")) {
+        return json(res, { error: "PubScale supplied an invalid tracking link." }, 502);
+      }
+      target.searchParams.set("user_id", String(req.user.id));
+      target.searchParams.set("sub_source", "workhub");
+      for (const key of ["gaid", "idfa"]) {
+        const value = target.searchParams.get(key);
+        if (value && value.includes("{")) target.searchParams.delete(key);
+      }
+      return json(res, { url: target.toString() });
+    } catch(e) {
+      return json(res, { error: e.message || "Could not launch this PubScale offer." }, 400);
+    }
+  });
+
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
     catch(e){return json(res,{error:e.message},e.status||503);}
