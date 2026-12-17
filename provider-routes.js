@@ -78,7 +78,7 @@ async function settleHubstarReferrals(db,ledger){
     const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[ref.referrer_member_id])).rows[0];
     if(!wallet)continue;
     const next=Number(wallet.earnings_balance)+20;
-    await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
+    await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);
     await ledger(db,{memberId:ref.referrer_member_id,walletId:wallet.id,bucket:"earnings",type:"referral_reward",amount:20,balance:next,reference:"hubstar-referral:"+ref.id,description:"HUBSTAR referral reward"});
     await db.query("UPDATE referrals SET status='rewarded',rewarded_at=now(),reward_amount=20 WHERE id=$1",[ref.id]);
     await db.query("UPDATE hubstar_pool SET balance_kes=balance_kes-20,updated_at=now() WHERE singleton=true");
@@ -648,7 +648,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[totalFundDebit,fund.id]);
         await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2",[grossKes,settlement.id]);
         if(hubstarContribution>0)await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4,$5::jsonb)",[hubstarContribution,lead.id,fund.id,"hubstar-contribution:"+lead.id,JSON.stringify({settlementId:settlement.id,ownerShareKes,allocationPercent:10})]);
-        await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
+        await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);
         await ledger(db,{memberId:lead.member_id,walletId:wallet.id,bucket:"earnings",type:"provider_task_reward",amount:reward,balance:next,reference:"provider-reward:"+lead.id,description:"Approved partner task: "+lead.task_name});
         await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),provider_kes_per_usd=$5,member_share_percent=$6,owner_share_percent=$7,owner_share_kes=$8,updated_at=now() WHERE id=$9",[reward,fund.id,settlement.id,req.user.id,rate,memberShare,ownerShare,ownerShareKes,lead.id]);
         const referral=(await db.query("SELECT * FROM referrals WHERE referred_member_id=$1 AND status IN ('pending','qualified') FOR UPDATE",[lead.member_id])).rows[0];

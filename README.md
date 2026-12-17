@@ -1,14 +1,13 @@
 # WORKHUB Kenya
 
-WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review, a ten-task daily participation limit, and separate service-credit and approved-earnings ledgers.
+WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review and approved task earnings.
 
 ## Important financial separation
 
 - Registration and task participation are free. Members must never be charged to unlock, join or complete an assignment.
-- Legacy service-credit balances remain separate from approved task earnings and are not used to finance worker rewards.
 - Worker rewards must be backed by documented, collected external business revenue. Admins record that revenue in the business-funds ledger and reserve the full task reward budget before publishing a task.
 - Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
-- Withdrawals are only from approved earnings, never from service-credit deposits.
+- Withdrawals are only from approved task earnings.
 - The platform must not advertise guaranteed earnings or make recruitment a condition of payment.
 
 ## Local setup
@@ -28,7 +27,7 @@ Configure these server-side environment variables only:
 - `PALPLUSS_API_BASE_URL` (defaults to `https://api.palpluss.com/v1`)
 - `WORKHUB_PUBLIC_URL` (public HTTPS origin; webhook path is `/api/palpluss/webhook`)
 
-Deposit and payout switches default to disabled. Before enabling real money, obtain WORKHUB-specific merchant credentials / authorization and confirm the B2C tariff and permitted use with PalPluss. Do not reuse VaultBreak secrets or route VaultBreak transactions into WORKHUB. The implementation follows the VaultBreak STK / B2C / signed-webhook / provider-transaction-verification pattern, but WORKHUB has its own references, database tables and balances.
+Member deposits and top-ups are not part of WORKHUB; no deposit flow is available. M-Pesa withdrawals remain disabled until WORKHUB-specific payout credentials, authorization, B2C fees and callback verification have been confirmed. Do not reuse VaultBreak secrets or route VaultBreak transactions into WORKHUB.
 
 ## Hourly task generation
 
@@ -49,13 +48,13 @@ The Worker calls the internal generation endpoint once per hour. The generator c
 
 ## Current implementation boundaries
 
-This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable M-Pesa withdrawals until provider approval, credentials, callback verification and operational tests are complete.
 
 ## Owner-funded rewards and provider settlement flow
 
 - WORKHUB credits a member's internal approved-earnings balance as soon as an admin approves valid work. The member's balance accumulates inside WORKHUB.
 - The withdrawal control is gated by a configurable minimum total approved-earnings balance. The threshold is intentionally unset until the owner configures it after the payment setup is connected. This is an account-balance threshold, not a minimum amount per individual withdrawal.
-- The owner records actual prefunded KES in Admin > Owner payout funding. WORKHUB reserves the full reward budget before publishing each task. Member service-credit deposits are never used for worker rewards.
+- The owner records actual prefunded KES in Admin > Owner payout funding. WORKHUB reserves the full reward budget before publishing each task. Member balances are never used to finance worker rewards.
 - Provider payouts received later in crypto are recorded in Admin > Withdrawal threshold & provider settlements. After the crypto is converted and KES is actually received, the conversion is recorded and the resulting KES is added to the owner payout fund.
 - Provider settlement recording and crypto conversion are currently manual reconciliation steps. Automated provider task feeds, provider-side verification, wallet monitoring and exchange integrations must be connected and tested before describing this flow as fully automated.
 - M-Pesa withdrawals remain disabled until WORKHUB-specific provider authorization, confirmed fees, credentials and callback verification are in place.
@@ -87,7 +86,7 @@ This is a first integration, not a claim that a Monlix account is already connec
 
 ## Current implementation boundaries
 
-This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable M-Pesa withdrawals until provider approval, credentials, callback verification and operational tests are complete.
 
 ## BitLabs offerwall integration
 
