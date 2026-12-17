@@ -1479,3 +1479,38 @@ body.wh-authenticated #whShell .wh-task-empty b{color:#1e3857;font-size:15px}
 body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 14px;color:#687c92;font-size:12px;line-height:1.55}
 @media(max-width:760px){body.wh-authenticated #whShell .wh-task-market-hero{align-items:flex-start;flex-direction:column;padding:17px}body.wh-authenticated #whShell .wh-task-market-trust{width:100%;box-sizing:border-box}body.wh-authenticated #whShell .wh-task-categories{grid-template-columns:repeat(2,minmax(0,1fr))}body.wh-authenticated #whShell .wh-task-card-grid{grid-template-columns:1fr}body.wh-authenticated #whShell .wh-task-control-row{align-items:flex-start;flex-direction:column}body.wh-authenticated #whShell .wh-task-control-row select{width:100%}}
 `;document.head.appendChild(s);})();
+
+
+/* WORKHUB targeted fix: eliminate the gap between the page title and its content. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{
+  padding-top:0!important;
+  row-gap:0!important;
+  gap:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context{
+  margin-bottom:0!important;
+  padding-bottom:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active{
+  margin-top:0!important;
+  padding-top:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context+.wh-page.active{
+  margin-top:0!important;
+  padding-top:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active>:first-child{
+  margin-top:0!important;
+  padding-top:0!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+   padding-top:0!important;
+  }
+ }
+ `;
+ document.head.appendChild(s);
+})();
