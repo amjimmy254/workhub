@@ -35,6 +35,7 @@ async function ensureFinanceSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_settlements_status_received ON provider_settlements(status, received_at DESC)");
+  await pool.query("ALTER TABLE provider_settlements ADD COLUMN IF NOT EXISTS allocated_kes bigint NOT NULL DEFAULT 0 CHECK(allocated_kes>=0)");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS member_payout_methods (
@@ -125,7 +126,7 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
     const [s, f, p] = await Promise.all([
       pool.query("SELECT minimum_withdrawal_balance,provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent,updated_at FROM workhub_finance_settings WHERE singleton=true"),
       pool.query("SELECT id,source_name,external_reference,gross_amount,available_amount,reserved_amount,created_at FROM business_funds ORDER BY created_at DESC LIMIT 100"),
-      pool.query("SELECT id,provider_name,provider_reference,crypto_amount,currency,status,kes_amount,kes_per_crypto_unit,conversion_reference,received_at,converted_at,evidence_note FROM provider_settlements ORDER BY received_at DESC LIMIT 100")
+      pool.query("SELECT id,provider_name,provider_reference,crypto_amount,currency,status,kes_amount,kes_per_crypto_unit,conversion_reference,received_at,converted_at,evidence_note,allocated_kes,business_fund_id FROM provider_settlements ORDER BY received_at DESC LIMIT 100")
     ]);
     return json(res, {
       minimumWithdrawalBalance: s.rows[0]?.minimum_withdrawal_balance == null ? null : Number(s.rows[0].minimum_withdrawal_balance),
@@ -133,7 +134,7 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       providerMemberSharePercent: Number(s.rows[0]?.provider_member_share_percent ?? 43),
       providerOwnerSharePercent: Number(s.rows[0]?.provider_owner_share_percent ?? 57),
       ownerPayoutFunds: f.rows,
-      providerSettlements: p.rows,
+      providerSettlements: p.rows.map(x=>({...x,unallocatedKes:Math.max(0,Number(x.kes_amount||0)-Number(x.allocated_kes||0))})),
       totals: {
         availableKes: f.rows.reduce((n, x) => n + Number(x.available_amount || 0), 0),
         reservedKes: f.rows.reduce((n, x) => n + Number(x.reserved_amount || 0), 0),
