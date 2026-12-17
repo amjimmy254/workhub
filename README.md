@@ -8,7 +8,7 @@ WORKHUB is a Kenya-only digital task marketplace with free registration and free
 - Legacy service-credit balances remain separate from approved task earnings and are not used to finance worker rewards.
 - Worker rewards must be backed by documented, collected external business revenue. Admins record that revenue in the business-funds ledger and reserve the full task reward budget before publishing a task.
 - Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
-- Withdrawals are only from approved earnings, never from service-credit deposits.
+- Withdrawals are only from approved task earnings.
 - The platform must not advertise guaranteed earnings or make recruitment a condition of payment.
 
 ## Local setup
