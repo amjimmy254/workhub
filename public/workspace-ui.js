@@ -355,6 +355,19 @@ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content
   }
  }
 
+/* Remove vertical gaps between each navigation page heading and its content. */
+body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{padding-top:0!important;}
+body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page{margin:0!important;padding-top:0!important;}
+body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context{
+ margin:0!important;padding:0!important;border:0!important;
+}
+body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context+*{margin-top:0!important;}
+@media(max-width:760px){
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{padding-top:0!important;}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{padding-top:0!important;}
+}
+
+
 
 `;
 function mount(){
