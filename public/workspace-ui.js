@@ -1280,3 +1280,39 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
  `;
  document.head.appendChild(menuViewStyle);
 })();
+
+
+/* WORKHUB: remove the header bar entirely while navigation is open. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head{
+  display:block!important;position:static!important;
+  width:0!important;height:0!important;min-height:0!important;max-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head .wh-brand-block,
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head .wh-header-actions{
+  display:none!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head .wh-menu-toggle{
+  display:inline-flex!important;position:fixed!important;
+  top:calc(env(safe-area-inset-top) + 10px)!important;left:12px!important;
+  width:40px!important;height:40px!important;min-width:40px!important;
+  margin:0!important;z-index:3040!important;
+  align-items:center!important;justify-content:center!important;
+  background:#e8f1fb!important;color:#17477e!important;
+  border:1px solid #b8cee8!important;border-radius:11px!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.2)!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav{
+  top:env(safe-area-inset-top)!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open:after{
+  inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+ }
+ `;
+ document.head.appendChild(style);
+})();
