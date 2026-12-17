@@ -564,11 +564,13 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.get("/api/postbacks/timewall/",timewallPostback);
 
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
-    const [r,settings]=await Promise.all([
+    const [r,settings,settlements,poolState]=await Promise.all([
       pool.query(
-        "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.provider_kes_per_usd,l.member_share_percent,l.owner_share_percent,l.owner_share_kes,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
+        "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.provider_kes_per_usd,l.member_share_percent,l.owner_share_percent,l.owner_share_kes,l.settlement_id,l.created_at,m.full_name AS member_name,m.email FROM provider_leads l JOIN members m ON m.id=l.member_id ORDER BY l.created_at DESC LIMIT 200"
       ),
-      pool.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true")
+      pool.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true"),
+      pool.query("SELECT id,provider_name,provider_reference,kes_amount,allocated_kes,business_fund_id FROM provider_settlements WHERE status='converted' AND kes_amount>0 ORDER BY converted_at DESC LIMIT 100"),
+      pool.query("SELECT balance_kes FROM hubstar_pool WHERE singleton=true")
     ]);
     const rate=Number(settings.rows[0]?.provider_kes_per_usd??130);
     const memberShare=Number(settings.rows[0]?.provider_member_share_percent??43);
@@ -579,7 +581,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       return {...l,calculatedGrossKes:grossKes,calculatedRewardKes,calculationRate:rate,calculationMemberSharePercent:memberShare,calculationOwnerSharePercent:ownerShare};
     });
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
-    return json(res,{leads,funds:funds.rows,rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret),timewallConfigured:Boolean(process.env.TIMEWALL_SECRET_KEY)}});
+    return json(res,{leads,funds:funds.rows,settlements:settlements.rows.map(x=>({...x,unallocatedKes:Math.max(0,Number(x.kes_amount||0)-Number(x.allocated_kes||0))})).filter(x=>Number(x.unallocatedKes)>0),hubstar:{balanceKes:Number(poolState.rows[0]?.balance_kes||0),contributionPercent:10,rewardKes:20},rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret),timewallConfigured:Boolean(process.env.TIMEWALL_SECRET_KEY)}});
   });
 
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
