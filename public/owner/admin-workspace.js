@@ -97,7 +97,7 @@ async function loadProviderLeads(){
    const eligibleSettlements=settlements.filter(x=>Number(x.unallocatedKes)>=Number(l.calculatedGrossKes||0));
    let controls="";
    if(pending){
-    controls='<label>Verified KES fund</label><select id="awProviderFund-'+esc(l.id)+'">'+eligible.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · available '+kes(f.available_amount)+'</option>').join("")+'</select>';
+    controls='<label>Converted provider settlement</label><select id="awProviderSettlement-'+esc(l.id)+'"><option value="">Select settlement</option>'+eligibleSettlements.map(x=>'<option value="'+esc(x.id)+'" data-fund="'+esc(x.business_fund_id)+'">'+esc(x.provider_name)+' · '+esc(x.provider_reference)+' · unallocated '+kes(x.unallocatedKes)+'</option>').join("")+'</select><label>Verified KES fund (must match settlement)</label><select id="awProviderFund-'+esc(l.id)+'">'+eligible.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · available '+kes(f.available_amount)+'</option>').join("")+'</select>';
     controls+=eligible.length?'<button type="button" data-approve-provider="'+esc(l.id)+'">Approve & credit calculated reward</button>':'<p class="muted">No verified KES fund has enough available money for this reward.</p>';
     controls+=' <button type="button" data-reject-provider="'+esc(l.id)+'">Reject lead</button>';
    }else{
