@@ -72,14 +72,14 @@ Configure these server-side variables only:
 Set the Monlix postback URL to:
 `https://YOUR_WORKHUB_DOMAIN/api/providers/monlix/postback?userId={{userId}}&subId={{subId}}&transactionId={{transactionId}}&taskName={{taskName}}&payout={{payout}}&rewardCurrency={{rewardCurrency}}&rewardValue={{rewardValue}}&status={{status}}&secretKey={{secretKey}}`
 
-The adapter displays only offers whose country list includes Kenya (KE) or ALL and filters obvious gambling, wagering, deposit, purchase, paid-subscription and investment offers. A member launch uses their authenticated WORKHUB account ID plus a one-time click reference. Provider callbacks are deduplicated by provider transaction ID. Valid provider callbacks enter Admin > External provider approvals; they do not automatically credit a member. Admin selects an actual owner-funded KES balance and sets the worker reward. Approval debits that owner fund and credits the member's WORKHUB earnings immediately. Provider settlement is reconciled later.
+The adapter displays only offers whose country list includes Kenya (KE) or ALL and filters gambling, wagering, deposit, purchase, fee, pay-to-join, paid-subscription and investment language. PubScale offers are screened across titles, descriptions, categories and goal instructions; Finance/Deposit categories are excluded conservatively. BitLabs is unavailable unless the owner explicitly confirms that its provider-side placement excludes all paid-entry and deposit offers. A member launch uses their authenticated WORKHUB account ID plus a one-time click reference. Provider callbacks are deduplicated by provider transaction ID. Valid provider callbacks enter Admin > External provider approvals; they do not automatically credit a member. Admin selects an actual owner-funded KES balance and sets the worker reward. Approval debits that owner fund and credits the member's WORKHUB earnings immediately. Provider settlement is reconciled later.
 
 This is a first integration, not a claim that a Monlix account is already connected. No provider credentials are stored in GitHub. The offer feed and postback remain unavailable until the provider has approved the WORKHUB placement and the environment variables are configured. Confirm the exact postback macros and sub-ID passthrough with Monlix during setup before switching it on.
 
 ## Initial admin workflow
 
 1. Record actual collected business revenue in Admin > Business revenue funding, with a unique external reference and evidence note.
-2. Create task templates with a clear business purpose, deliverable and exact resource/service provided for the participation fee.
+2. Create task templates with a clear business purpose, deliverable, instructions and measurable acceptance criteria. Participation is always free.
 3. The hourly scheduler creates draft tasks from active templates.
 4. Select an external revenue fund and approve a draft. The full reward budget is reserved before the task is visible to members.
 5. Review submissions. Approving a valid submission credits its reward from the reserved external revenue.
@@ -96,6 +96,7 @@ Server-side environment variables:
 - `BITLABS_APP_TOKEN`
 - `BITLABS_APP_SECRET`
 - `WORKHUB_BITLABS_ENABLED=true` only after BitLabs approves the WORKHUB placement and both WORKHUB-specific credentials are configured.
+- `WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED=true` only after the BitLabs dashboard has been configured to exclude every offer requiring a deposit, purchase, fee or payment. The BitLabs wall is blocked unless this explicit confirmation is present.
 - `WORKHUB_PUBLIC_URL` must be the exact public HTTPS origin used to reconstruct the callback URL for signature verification.
 
 Configure a BitLabs advanced Offer Callback to:

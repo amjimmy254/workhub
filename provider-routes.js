@@ -1,7 +1,16 @@
 const crypto = require("crypto");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const BLOCKED = /casino|gambl|betting|sportsbook|wager|lottery|poker|deposit|make a purchase|purchase required|paid trial|subscription|credit card|crypto|bitcoin|forex|binary option|investment|loan application/i;
+const BLOCKED = /casino|gambl|betting|sportsbook|wager|lottery|poker|deposit|make a purchase|purchase required|purchase to|paid trial|subscription|credit card|crypto|bitcoin|forex|binary option|investment|loan application|pay to (?:join|start|unlock|participate)|payment required|entry fee|activation fee|joining fee|registration fee|processing fee|buy now|in[- ]app purchase|paid membership|premium purchase/i;
+
+function isSafeProviderOffer(parts) {
+  const values = Array.isArray(parts) ? parts : [parts];
+  const text = values.flatMap(value => Array.isArray(value) ? value : [value])
+    .filter(value => value !== null && value !== undefined)
+    .map(value => typeof value === "object" ? JSON.stringify(value) : String(value))
+    .join(" ");
+  return !BLOCKED.test(text);
+}
 
 function secureEqual(a, b) {
   const x = Buffer.from(String(a || ""));
@@ -120,14 +129,14 @@ async function fetchMonlixOffers() {
     const name = String(o.name || "");
     const text = [name,description,category].join(" ");
     return countries.some(x => x === "KE" || x === "ALL") &&
-      !BLOCKED.test(text) &&
+      isSafeProviderOffer([name,description,category]) &&
       typeof o.url === "string" && o.url.startsWith("https://api.monlix.com/") &&
       Number.isFinite(Number(o.payout)) && Number(o.payout) > 0;
   }).slice(0,150);
 }
 
 function bitlabsConfig() {
-  return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"};
+  return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"&&process.env.WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED==="true"};
 }
 function verifyBitlabsCallback(req,secret) {
   const publicUrl=String(process.env.WORKHUB_PUBLIC_URL||"").trim();
@@ -144,7 +153,7 @@ function verifyBitlabsCallback(req,secret) {
 }
 function bitlabsWallUrl(req) {
   const c=bitlabsConfig();
-  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is not connected yet. Publisher approval and WORKHUB-specific credentials are required.");e.status=503;throw e;}
+  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is unavailable until publisher approval, WORKHUB credentials, and confirmation that paid-entry/deposit offers are disabled in the provider dashboard.");e.status=503;throw e;}
   const url=new URL("https://web.bitlabs.ai/");
   url.searchParams.set("uid",String(req.user.id));
   url.searchParams.set("token",c.appToken);
@@ -295,7 +304,14 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       if (t === "CPA") categories.push("Actions");
       return [...new Set(categories.length ? categories : ["Other"])];
     };
-    const offers = payload.offers.map(o => ({
+    const offers = payload.offers.filter(o => {
+      const categories = Array.isArray(o.ctg) ? o.ctg.map(x => String(x).toUpperCase()) : [];
+      const goals = Array.isArray(o.gls) ? o.gls.flatMap(g => [g.ttl,g.instr]) : [];
+      // Finance/deposit categories are excluded conservatively; PubScale's offer API
+      // does not provide a reliable universal price/fee flag for every campaign.
+      if (categories.some(x => x === "FINANCE" || x === "DEPOSIT")) return false;
+      return isSafeProviderOffer([o.name,o.desc?.raw,o.desc?.short,o.off_type,categories,goals]);
+    }).map(o => ({
       id: String(o.id || ""),
       name: String(o.name || "Partner offer").slice(0, 180),
       description: String(o.desc?.raw || "").slice(0, 1400),
@@ -681,4 +697,4 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   });
 }
 
-module.exports = {ensureProviderSchema,registerProviders};
+module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer};
