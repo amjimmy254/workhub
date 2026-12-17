@@ -625,11 +625,9 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const referral=(await db.query("SELECT * FROM referrals WHERE referred_member_id=$1 AND status IN ('pending','qualified') FOR UPDATE",[lead.member_id])).rows[0];
         if(referral){
           const prior=(await db.query("SELECT count(*)::int AS n FROM provider_leads WHERE member_id=$1 AND status='paid' AND id<>$2",[lead.member_id,lead.id])).rows[0];
-          if(Number(prior.n)===0){
-            await db.query("UPDATE referrals SET status='qualified',reward_amount=20,qualifying_provider_lead_id=$1 WHERE id=$2",[lead.id,referral.id]);
-            await settleHubstarReferrals(db,ledger);
-          }
+          if(Number(prior.n)===0)await db.query("UPDATE referrals SET status='qualified',reward_amount=20,qualifying_provider_lead_id=$1 WHERE id=$2",[lead.id,referral.id]);
         }
+        await settleHubstarReferrals(db,ledger);
         await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Partner work approved',$2,'task_review')",[lead.member_id,"Your completed partner assignment was verified and KSh "+reward.toLocaleString("en-KE")+" has been added to your WORKHUB earnings balance."]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,providerPayoutUsd:payoutUsd,grossKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare,rewardKes:reward,ownerShareKes,hubstarContributionKes:hubstarContribution,settlementId:settlement.id,fundingId:fund.id})]);
         paidSummary={rewardKes:reward,grossKes,ownerShareKes,hubstarContributionKes:hubstarContribution,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare};
