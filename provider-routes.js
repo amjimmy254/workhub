@@ -240,11 +240,28 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     if (!response.ok) throw new Error("PubScale Offers API returned HTTP " + response.status + ".");
     const payload = await response.json();
     if (!Array.isArray(payload.offers)) throw new Error("PubScale returned an unexpected offers response.");
+    const categoryFor = (type, rawCategories) => {
+      const tags = Array.isArray(rawCategories) ? rawCategories.map(x => String(x).toUpperCase()) : [];
+      const t = String(type || "").toUpperCase();
+      const categories = [];
+      if (tags.includes("SURVEY")) categories.push("Surveys");
+      if (tags.includes("GAMING")) categories.push("Games");
+      if (tags.includes("FINANCE") || tags.includes("DEPOSIT")) categories.push("Finance");
+      if (t === "CPI" || t === "APK_INSTALL") categories.push("App installs");
+      if (t === "CPR" || t === "APK_REGISTER") categories.push("Sign-ups");
+      if (t === "CPL") categories.push("Leads");
+      if (t === "CPE") categories.push("Engagement");
+      if (t === "CPC") categories.push("Clicks");
+      if (t === "CPA") categories.push("Actions");
+      return [...new Set(categories.length ? categories : ["Other"])];
+    };
     const offers = payload.offers.map(o => ({
       id: String(o.id || ""),
       name: String(o.name || "Partner offer").slice(0, 180),
       description: String(o.desc?.raw || "").slice(0, 1400),
       type: String(o.off_type || "Offer").slice(0, 40),
+      categories: categoryFor(o.off_type, o.ctg),
+      platform: String(o.os || "web").slice(0, 24),
       payoutAmount: Number(o.pyt?.amt || 0),
       payoutCurrency: String(o.pyt?.cur || "provider currency").slice(0, 24),
       appPayoutAmount: Number(o.inapp_pyt?.amt || 0),
