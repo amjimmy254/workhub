@@ -737,6 +737,33 @@ body.wh-authenticated #whShell .wh-wallet-page-tag{background:#e7f7f4!important;
 @media(max-width:760px){body.wh-authenticated #whShell>.wh-head{background:linear-gradient(110deg,#fff,#f1f6ff)!important}body.wh-authenticated #whShell .wh-nav{background:#fff!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 50px rgba(35,69,118,.12)!important}body.wh-authenticated #whShell:after{background:rgba(26,48,82,.28)!important}body.wh-authenticated #whShell .wh-grid{gap:10px!important}}
 
 
+ /* Final, authoritative spacing fix: keep the page heading directly against its content. */
+ body.wh-authenticated #memberArea #whShell>.wh-content{
+  padding-top:0!important;
+  row-gap:0!important;
+  gap:0!important;
+ }
+ body.wh-authenticated #memberArea #whShell>.wh-content>.wh-page-context{
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+ }
+ body.wh-authenticated #memberArea #whShell>.wh-content>.wh-page{
+  margin:0!important;
+  padding-top:0!important;
+ }
+ body.wh-authenticated #memberArea #whShell>.wh-content>.wh-page-context+.wh-page{
+  margin-top:0!important;
+ }
+ body.wh-authenticated #memberArea #whShell>.wh-content>.wh-page>:first-child{
+  margin-top:0!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated #memberArea #whShell.wh-section-open>.wh-content{
+   padding-top:0!important;
+  }
+ }
+
  `;
  document.head.appendChild(st);
  // Compact member navigation: show the main destinations together on mobile
@@ -1479,38 +1506,3 @@ body.wh-authenticated #whShell .wh-task-empty b{color:#1e3857;font-size:15px}
 body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 14px;color:#687c92;font-size:12px;line-height:1.55}
 @media(max-width:760px){body.wh-authenticated #whShell .wh-task-market-hero{align-items:flex-start;flex-direction:column;padding:17px}body.wh-authenticated #whShell .wh-task-market-trust{width:100%;box-sizing:border-box}body.wh-authenticated #whShell .wh-task-categories{grid-template-columns:repeat(2,minmax(0,1fr))}body.wh-authenticated #whShell .wh-task-card-grid{grid-template-columns:1fr}body.wh-authenticated #whShell .wh-task-control-row{align-items:flex-start;flex-direction:column}body.wh-authenticated #whShell .wh-task-control-row select{width:100%}}
 `;document.head.appendChild(s);})();
-
-
-/* WORKHUB targeted fix: eliminate the gap between the page title and its content. */
-(()=>{
- const s=document.createElement("style");
- s.textContent=`
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{
-  padding-top:0!important;
-  row-gap:0!important;
-  gap:0!important;
- }
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context{
-  margin-bottom:0!important;
-  padding-bottom:0!important;
- }
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active{
-  margin-top:0!important;
-  padding-top:0!important;
- }
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context+.wh-page.active{
-  margin-top:0!important;
-  padding-top:0!important;
- }
- body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active>:first-child{
-  margin-top:0!important;
-  padding-top:0!important;
- }
- @media(max-width:760px){
-  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
-   padding-top:0!important;
-  }
- }
- `;
- document.head.appendChild(s);
-})();
