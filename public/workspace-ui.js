@@ -970,23 +970,33 @@ function mountPayoutMethods(walletPane){
  update();load();
 }
 function show(name){current=name;const pageName=name==="watch"?"providers":name;const shell=$("#whShell");if(!shell)return;shell.classList.toggle("wh-section-open",name!=="overview");const content=shell.querySelector(".wh-content");if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}const pageMeta={overview:["Overview","Your work, earnings and account activity at a glance."],providers:["Earning Activities","Explore available partner surveys and offers."],watch:["Watch and Earn","Discover available video-based earning activities."],social:["Social Promotion","Browse approved campaigns and track your promotion submissions."],wallet:["My Earnings & Withdrawals","Review your approved balance, pending rewards and payout activity."],tasks:["Find Jobs","Explore available assignments and choose work that suits you."],work:["My Work","Track applications, active tasks and submitted work."],membership:["Membership","View your WORKHUB membership information."],academy:["WORKHUB Academy","Build skills and learn how WORKHUB assignments work."],updates:["Notifications","Stay informed about account activity and announcements."],profile:["My Profile","Manage your personal details and referral information."],settings:["Account Settings","Manage your account details and sign-in security."],support:["Help & Support","Get assistance and follow your support requests."]};const meta=pageMeta[name]||pageMeta[pageName]||pageMeta.overview;const title=shell.querySelector("#whPageTitle"),crumb=shell.querySelector("#whPageCrumb"),description=shell.querySelector("#whPageDescription");if(title)title.textContent=meta[0];if(crumb)crumb.textContent=meta[0].toUpperCase();if(description)description.textContent=meta[1];const activeNav=shell.querySelector(`#whNavigation [data-wh="${name}"]`);shell.querySelectorAll("#whNavigation [data-wh]").forEach(b=>{const active=b===activeNav;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});shell.querySelectorAll(".wh-page").forEach(p=>{const active=p.id==="wh-"+pageName;p.classList.toggle("active",active);p.hidden=!active;p.style.display=active?"block":"none";p.style.visibility=active?"visible":"hidden";});if(name==="overview")loadOverview();if(name==="membership")loadMembership();if(name==="academy")loadAcademy();if(name==="updates")loadUpdates();if(name==="profile")loadProfile();if(name==="settings")loadSettings();if(name==="providers"||name==="watch")loadProviders();if(name==="social")loadSocial();if(name==="support")loadTickets();if(name==="tasks")loadTasks();if(name==="wallet")window.loadWallet?.();if(name==="work")loadWork();}
-async function applyMemberPhoto(photoUrl,img,fallback){
- if(!img||!fallback)return;
- img.hidden=true;fallback.hidden=false;
- if(!photoUrl)return;
- try{
-  let src=photoUrl;
-  if(String(photoUrl).startsWith("r2:")){
-   const response=await fetch("/api/my/profile/photo",{headers:{Authorization:"Bearer "+token}});
-   if(!response.ok)throw Error("Photo unavailable");
-   src=URL.createObjectURL(await response.blob());
-  }
-  img.onload=()=>{img.hidden=false;fallback.hidden=true;};
-  img.onerror=()=>{img.hidden=true;fallback.hidden=false;};
-  img.src=src;
- }catch{img.hidden=true;fallback.hidden=false;}
+const memberAvatars=[
+ {id:"leaf",emoji:"🌿",label:"Fresh",bg:"#e3f5ec",color:"#16734b"},
+ {id:"rocket",emoji:"🚀",label:"Ambition",bg:"#e8efff",color:"#3157a8"},
+ {id:"light",emoji:"💡",label:"Ideas",bg:"#fff4d9",color:"#91630b"},
+ {id:"target",emoji:"🎯",label:"Focus",bg:"#ffe9e8",color:"#b23e43"},
+ {id:"wave",emoji:"🌊",label:"Calm",bg:"#def4f7",color:"#087b91"},
+ {id:"butterfly",emoji:"🦋",label:"Creative",bg:"#f1e9ff",color:"#7044a6"},
+ {id:"panda",emoji:"🐼",label:"Friendly",bg:"#edf1f5",color:"#34465b"},
+ {id:"fox",emoji:"🦊",label:"Clever",bg:"#ffeadc",color:"#a64e22"},
+ {id:"koala",emoji:"🐨",label:"Kind",bg:"#e9edf0",color:"#526575"},
+ {id:"tiger",emoji:"🐯",label:"Bold",bg:"#fff0df",color:"#a85b18"},
+ {id:"star",emoji:"⭐",label:"Bright",bg:"#fff5d9",color:"#9a7100"},
+ {id:"art",emoji:"🎨",label:"Original",bg:"#fce8f1",color:"#a83e70"}
+];
+function memberAvatar(value,seed="member"){
+ const key=String(value||"").startsWith("avatar:")?String(value).slice(7):"";
+ const saved=memberAvatars.find(a=>a.id===key);if(saved)return saved;
+ let hash=0;for(const ch of String(seed||"member"))hash=(hash*31+ch.charCodeAt(0))>>>0;
+ return memberAvatars[hash%memberAvatars.length];
 }
-async function loadHeaderAccount(){try{const d=await api("/api/my/profile");const p=d.profile||{};const name=p.username||p.full_name||"Member";const greeting=$("#whGreeting");if(greeting)greeting.textContent=name;const fallback=$("#whHeaderAvatarFallback");if(fallback)fallback.textContent=String(p.full_name||p.username||"M").trim().slice(0,1).toUpperCase();await applyMemberPhoto(p.photo_url,$("#whHeaderAvatarImage"),fallback);}catch(e){const greeting=$("#whGreeting");if(greeting)greeting.textContent="Member";}}
+function applyMemberPhoto(photoUrl,img,fallback,seed="member"){
+ if(img)img.hidden=true;
+ if(!fallback)return;
+ const avatar=memberAvatar(photoUrl,seed);
+ fallback.textContent=avatar.emoji;fallback.style.background=avatar.bg;fallback.style.color=avatar.color;fallback.hidden=false;
+}
+async function loadHeaderAccount(){try{const d=await api("/api/my/profile");const p=d.profile||{};const name=p.username||p.full_name||"Member";const greeting=$("#whGreeting");if(greeting)greeting.textContent=name;const fallback=$("#whHeaderAvatarFallback");applyMemberPhoto(p.photo_url,$("#whHeaderAvatarImage"),fallback,p.username||p.full_name||"member");}catch(e){const greeting=$("#whGreeting");if(greeting)greeting.textContent="Member";}}
 async function loadOverview(){if(!token)return;try{const [d,m]=await Promise.all([api("/api/my/overview"),api("/api/me")]);document.body.classList.add("wh-authenticated");const x=d.stats||{},user=m.user||{},activity=Array.isArray(d.activity)?d.activity:[];const greeting=$("#whGreeting");if(greeting)greeting.textContent="WH +254💫💫 Jimmy";const homeTitle=$("#whHomeTitle");if(homeTitle)homeTitle.textContent="Welcome back, "+(user.name||"member");$("#whHomeAvailable").textContent=cash(user.earnings_balance);$("#whHomePending").textContent=cash(user.pending_earnings);$("#whStats").innerHTML=[["Tasks joined",x.joined||0],["Approved submissions",x.approved||0],["Lifetime approved rewards",cash(x.lifetime_earned)]].map(([a,b])=>'<div class="wh-stat"><small>'+a+'</small><strong>'+b+'</strong></div>').join("");renderMemberChart(activity);$("#whActivity").innerHTML=activity.length?activity.slice(0,5).map(a=>'<p>'+esc(a.created_at)+' · '+esc(a.description||a.transaction_type)+' · '+cash((a.direction==="debit"?-1:1)*Number(a.amount))+' · '+esc(a.status)+'</p>').join(""):'<div class="wh-empty">Your approved rewards and wallet activity will appear here.</div>';}catch(e){const host=$("#whStats");if(host)host.innerHTML='<div class="wh-empty">Your dashboard could not load. Please refresh and try again.</div>';}}
 function renderMemberChart(rows){const el=$("#whTrend");if(!el)return;const items=rows.slice(0,6).reverse();if(!items.length){el.innerHTML="<div class=wh-empty>No recent transactions to chart.</div>";return;}const vals=items.map(x=>Number(x.amount||0)*(x.direction==="debit"?-1:1));const max=Math.max(1,...vals.map(Math.abs));const w=640,h=150,base=72,gap=18,bw=Math.min(54,(w-40)/items.length-gap);let x=28;const bars=items.map((it,i)=>{const v=vals[i],height=Math.max(3,Math.abs(v)/max*54),y=v>=0?base-height:base;const rect="<rect x=\""+x+"\" y=\""+y+"\" width=\""+bw+"\" height=\""+height+"\" rx=\"5\" fill=\""+(v>=0?"#d7ad68":"#6f91b8")+"\"/>";const label="<text x=\""+(x+bw/2)+"\" y=\"139\" text-anchor=\"middle\" fill=\"#91a6bd\" font-size=\"10\">"+esc(new Date(it.created_at).toLocaleDateString("en-KE",{day:"2-digit",month:"short"}))+"</text>";x+=bw+gap;return rect+label;}).join("");el.innerHTML="<div class=wh-chart-head><span>Credits and debits</span><span>Last "+items.length+" transactions</span></div><svg viewBox=\"0 0 "+w+" "+h+"\" role=\"img\" aria-label=\"Recent wallet transactions chart\"><line x1=\"12\" y1=\""+base+"\" x2=\""+(w-12)+"\" y2=\""+base+"\" stroke=\"#344a63\"/>"+bars+"</svg><div class=wh-chart-legend><span><i class=credit></i>Credit</span><span><i class=debit></i>Debit</span></div>";}
 let updatesRefreshBusy=false;
@@ -1022,37 +1032,23 @@ async function loadProfile(){
   const [p,r]=await Promise.all([api("/api/my/profile"),api("/api/my/referrals")]);
   const x=p.profile||{},v=s=>esc(s??"");
   const initial=String(x.full_name||x.username||"M").trim().slice(0,1).toUpperCase();
-  $("#whProfile").innerHTML='<div class="wh-profile-hero"><div class="wh-profile-photo-frame"><img id="whProfilePhotoPreview" alt="Profile photo" hidden><span id="whProfilePhotoFallback">'+v(initial)+'</span></div><div class="wh-profile-hero-copy"><strong>Profile photo</strong><small>Use a clear, professional photo. JPG, PNG or WEBP · Maximum 5 MB.</small><div class="wh-profile-photo-controls"><label class="wh-profile-file-label" for="whProfilePhotoFile">Choose photo</label><input id="whProfilePhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" id="whUploadProfilePhoto" class="wh-action" disabled>Upload photo</button></div><p id="whProfilePhotoMsg" class="wh-muted" role="status"></p></div></div><form id="whProfileForm" class="wh-form"><label>Full legal name<input name="fullName" value="'+v(x.full_name)+'" required minlength="2" maxlength="120"></label><label>Username<input name="username" value="'+v(x.username)+'" pattern="[a-z0-9_]{3,30}" minlength="3" maxlength="30" required></label><label>Email (read-only)<input value="'+v(x.email)+'" disabled></label><label>Phone number<input value="'+v(x.phone)+'" disabled></label><label>Referral code<input value="'+v(x.referral_code)+'" disabled></label><label>Country<input name="country" value="'+v(x.country||"Kenya")+'" maxlength="80" required></label><label>City<input name="city" value="'+v(x.city)+'" maxlength="100"></label><label>Date of birth<input name="dateOfBirth" type="date" value="'+v(x.date_of_birth?String(x.date_of_birth).slice(0,10):"")+'"></label><label>Gender<select name="gender"><option value="">Prefer not to say</option><option value="female" '+(x.gender==="female"?"selected":"")+'>Female</option><option value="male" '+(x.gender==="male"?"selected":"")+'>Male</option><option value="other" '+(x.gender==="other"?"selected":"")+'>Other</option><option value="prefer_not_to_say" '+(x.gender==="prefer_not_to_say"?"selected":"")+'>Prefer not to say</option></select></label><label>Skills<textarea name="skills" maxlength="1000">'+v(x.skills)+'</textarea></label><label>About you<textarea name="about" maxlength="2000">'+v(x.about)+'</textarea></label><p class="wh-muted">Member since '+v(x.created_at?new Date(x.created_at).toLocaleDateString("en-KE"):"Not available")+' · '+(x.email_verified_at?"Email verified":"Email not verified")+'</p><button>Save profile</button><p id="whProfileMsg" class="wh-muted" role="status"></p></form>';
+  const selected=memberAvatar(x.photo_url,x.username||x.full_name||"member").id;
+  $("#whProfile").innerHTML='<div class="wh-profile-hero"><div class="wh-profile-photo-frame"><img id="whProfilePhotoPreview" alt="" hidden><span id="whProfilePhotoFallback">'+v(initial)+'</span></div><div class="wh-profile-hero-copy"><strong>Choose your avatar</strong><small>Pick a profile character. Your choice appears in the header and across your WORKHUB account.</small><p id="whProfilePhotoMsg" class="wh-muted" role="status">Your avatar is saved when you save your profile.</p></div></div><div class="wh-avatar-picker" id="whAvatarPicker" role="group" aria-label="Choose your avatar">'+memberAvatars.map(a=>'<button type="button" class="wh-avatar-option" data-avatar="'+a.id+'" aria-label="'+a.label+'" aria-pressed="'+(a.id===selected?'true':'false')+'" title="'+a.label+'" style="--avatar-bg:'+a.bg+';--avatar-color:'+a.color+'"><span>'+a.emoji+'</span><small>'+a.label+'</small></button>').join("")+'</div><form id="whProfileForm" class="wh-form"><label>Full legal name<input name="fullName" value="'+v(x.full_name)+'" required minlength="2" maxlength="120"></label><label>Username<input name="username" value="'+v(x.username)+'" pattern="[a-z0-9_]{3,30}" minlength="3" maxlength="30" required></label><label>Email (read-only)<input value="'+v(x.email)+'" disabled></label><label>Phone number<input value="'+v(x.phone)+'" disabled></label><label>Referral code<input value="'+v(x.referral_code)+'" disabled></label><label>Country<input name="country" value="'+v(x.country||"Kenya")+'" maxlength="80" required></label><label>City<input name="city" value="'+v(x.city)+'" maxlength="100"></label><label>Date of birth<input name="dateOfBirth" type="date" value="'+v(x.date_of_birth?String(x.date_of_birth).slice(0,10):"")+'"></label><label>Gender<select name="gender"><option value="">Prefer not to say</option><option value="female" '+(x.gender==="female"?"selected":"")+'>Female</option><option value="male" '+(x.gender==="male"?"selected":"")+'>Male</option><option value="other" '+(x.gender==="other"?"selected":"")+'>Other</option><option value="prefer_not_to_say" '+(x.gender==="prefer_not_to_say"?"selected":"")+'>Prefer not to say</option></select></label><label>Skills<textarea name="skills" maxlength="1000">'+v(x.skills)+'</textarea></label><label>About you<textarea name="about" maxlength="2000">'+v(x.about)+'</textarea></label><p class="wh-muted">Member since '+v(x.created_at?new Date(x.created_at).toLocaleDateString("en-KE"):"Not available")+' · '+(x.email_verified_at?"Email verified":"Email not verified")+'</p><button type="submit">Save profile and avatar</button><p id="whProfileMsg" class="wh-muted" role="status"></p></form>';
+  let selectedAvatar=selected;
   const photoImg=$("#whProfilePhotoPreview"),photoFallback=$("#whProfilePhotoFallback");
-  photoFallback.textContent=initial;
-  await applyMemberPhoto(x.photo_url,photoImg,photoFallback);
-  const fileInput=$("#whProfilePhotoFile"),uploadButton=$("#whUploadProfilePhoto"),photoMsg=$("#whProfilePhotoMsg");
-  fileInput.onchange=()=>{
-   const file=fileInput.files?.[0];
-   uploadButton.disabled=!file;
-   if(!file)return;
-   if(file.size>5*1024*1024){photoMsg.textContent="Choose an image smaller than 5 MB.";uploadButton.disabled=true;fileInput.value="";return;}
-   if(!["image/jpeg","image/png","image/webp"].includes(file.type)){photoMsg.textContent="Choose a JPG, PNG or WEBP image.";uploadButton.disabled=true;fileInput.value="";return;}
-   photoImg.src=URL.createObjectURL(file);photoImg.hidden=false;photoFallback.hidden=true;photoMsg.textContent="Preview ready. Upload to save this photo.";
-  };
-  uploadButton.onclick=async()=>{
-   const file=fileInput.files?.[0];if(!file)return;
-   uploadButton.disabled=true;uploadButton.textContent="Uploading…";photoMsg.textContent="Uploading your photo securely…";
-   try{
-    const data=new FormData();data.append("photo",file);
-    const response=await fetch("/api/my/profile/photo",{method:"POST",headers:{Authorization:"Bearer "+token},body:data});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(result.error||"Photo upload failed.");
-    photoMsg.textContent=result.message||"Profile photo updated.";
-    await Promise.all([loadHeaderAccount(),applyMemberPhoto(result.photoUrl,photoImg,photoFallback)]);
-    fileInput.value="";
-   }catch(err){photoMsg.textContent=err.message;uploadButton.disabled=false;}
-   finally{uploadButton.textContent="Upload photo";}
-  };
+  applyMemberPhoto(x.photo_url,photoImg,photoFallback,x.username||x.full_name||"member");
+  $("#whAvatarPicker").querySelectorAll("[data-avatar]").forEach(button=>button.onclick=()=>{
+   selectedAvatar=button.dataset.avatar;
+   $("#whAvatarPicker").querySelectorAll("[data-avatar]").forEach(option=>option.setAttribute("aria-pressed",option===button?"true":"false"));
+   applyMemberPhoto("avatar:"+selectedAvatar,photoImg,photoFallback,x.username||x.full_name||"member");
+   $("#whProfilePhotoMsg").textContent="Selected "+(memberAvatars.find(a=>a.id===selectedAvatar)?.label||"avatar")+". Save your profile to keep this choice.";
+  });
   $("#whProfileForm").onsubmit=async e=>{
-   e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));
-   try{const d=await api("/api/my/profile",{method:"PATCH",body:JSON.stringify(f)});$("#whProfileMsg").textContent=d.message;await loadHeaderAccount();}
+   e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));f.photoUrl="avatar:"+selectedAvatar;
+   const save=e.currentTarget.querySelector('button[type="submit"]');save.disabled=true;save.textContent="Saving…";
+   try{const d=await api("/api/my/profile",{method:"PATCH",body:JSON.stringify(f)});$("#whProfileMsg").textContent=d.message||"Profile and avatar saved.";await loadHeaderAccount();}
    catch(err){$("#whProfileMsg").textContent=err.message;}
+   finally{save.disabled=false;save.textContent="Save profile and avatar";}
   };
   $("#whReferral").innerHTML='<p>Your referral code</p><strong style="font-size:22px">'+v(r.code||x.referral_code||"Not available")+'</strong><p class="wh-muted">'+v(r.notice)+'</p><button class="wh-action wh-secondary" id="whCopyRef">Copy referral code</button><div id="whRefList"></div>';
   $("#whCopyRef").onclick=()=>navigator.clipboard?.writeText(r.code||x.referral_code||"");
@@ -1085,3 +1081,13 @@ if(token&&typeof window.loadWorkspace==="function"){
  }).catch(()=>{});
 }
 })();
+/* Avatar picker: lightweight, accessible and independent of image storage. */
+body.wh-authenticated #whShell .wh-avatar-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:0 0 18px}
+body.wh-authenticated #whShell .wh-avatar-option{display:grid;justify-items:center;gap:5px;min-width:0;padding:10px 5px;border:1px solid #dce5ef;border-radius:13px;background:#fff;color:#314a67;box-shadow:none;cursor:pointer}
+body.wh-authenticated #whShell .wh-avatar-option>span{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--avatar-bg);color:var(--avatar-color);font-size:25px}
+body.wh-authenticated #whShell .wh-avatar-option small{font-size:10px;font-weight:750;color:#53677f}
+body.wh-authenticated #whShell .wh-avatar-option[aria-pressed="true"]{border:2px solid #2457a6;background:#f0f5ff;box-shadow:0 0 0 2px rgba(36,87,166,.08)}
+body.wh-authenticated #whShell .wh-profile-photo-frame span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:36px}
+body.wh-authenticated #whShell .wh-header-avatar{overflow:hidden}
+body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:17px}
+@media(max-width:600px){body.wh-authenticated #whShell .wh-avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}body.wh-authenticated #whShell .wh-avatar-option{padding:8px 3px}body.wh-authenticated #whShell .wh-avatar-option>span{width:40px;height:40px;font-size:22px}}
