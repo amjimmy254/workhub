@@ -122,3 +122,16 @@ Do not put these credentials in source control or browser code. The application 
 ## Social promotion launch state
 
 The member Social Promotion page remains visible while there are no campaigns and displays: “No campaigns yet — WORKHUB is preparing approved product photos. Check back soon.” Do not publish a campaign until its product image is approved and the full reward budget is reserved from verified business revenue.
+
+
+## TimeWall postback integration
+
+WORKHUB accepts TimeWall signed GET postbacks at:
+`https://workhub-0bbx.onrender.com/api/postbacks/timewall/`
+
+Set the TimeWall placement URL with plain query parameter names and the required macros:
+`https://workhub-0bbx.onrender.com/api/postbacks/timewall/?signature={signature}&userID={userID}&transactionID={transactionID}&revenue={revenue}&currencyAmount={currencyAmount}&currency={currency}&type={type}&withdrawid={withdrawid}&reason={reason}&offername={offername}&offerdetail={offerdetail}&ip={ip}`
+
+Set the server-side Render environment variable `TIMEWALL_SECRET_KEY` to the placement Secret Key. Never put this key in browser code or GitHub. The callback validates TimeWall's HMAC-SHA256 signature using the endpoint URL plus all decoded query parameters except `signature`, sorted by parameter name, and uses a constant-time comparison. Requests are restricted to TimeWall's published source IPs: `18.156.132.55`, `51.81.120.73`, and `142.111.248.18`.
+
+Conversion callbacks enter Admin > External provider approvals. Hold and hold-cancelled callbacks are retained as non-payable states; chargebacks/reversals are marked reversed (or flagged if already paid). Transaction IDs are deduplicated. TimeWall notifications do not automatically credit a member: the admin must approve a verified conversion against an actual owner-funded KES balance, following the existing provider approval workflow.
