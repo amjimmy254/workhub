@@ -1373,6 +1373,20 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
     display:block!important;position:relative!important;top:0!important;
     margin:0!important;padding:0 2px 0!important;
    }
+
+   /* Earning Activities, Watch and Earn (shared providers page), and Social Promotion: remove only their heading-to-content gap. */
+   body.wh-authenticated #memberArea #whShell:has(#wh-providers.active)>.wh-content>.wh-page-context,
+   body.wh-authenticated #memberArea #whShell:has(#wh-social.active)>.wh-content>.wh-page-context{
+    margin:0!important;padding:0!important;border:0!important;
+   }
+   body.wh-authenticated #memberArea #whShell #wh-providers.active,
+   body.wh-authenticated #memberArea #whShell #wh-social.active{
+    margin:0!important;padding:0!important;
+   }
+   body.wh-authenticated #memberArea #whShell #wh-providers.active>:first-child,
+   body.wh-authenticated #memberArea #whShell #wh-social.active>:first-child{
+    margin-top:0!important;
+   }
   }`;
   document.head.appendChild(sectionSpacing);
  })();
