@@ -1,24 +1,4 @@
 const crypto = require("crypto");
-const multer = require("multer");
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
-
-const profileUpload = multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:1},fileFilter:(_req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp"].includes(file.mimetype))});
-function profileImageType(buffer){
-  if(buffer.length>=3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff)return "image/jpeg";
-  if(buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return "image/png";
-  if(buffer.length>=12&&buffer.toString("ascii",0,4)==="RIFF"&&buffer.toString("ascii",8,12)==="WEBP")return "image/webp";
-  return null;
-}
-function profileStorage(){
-  const {R2_ACCOUNT_ID,R2_ACCESS_KEY_ID,R2_SECRET_ACCESS_KEY,R2_BUCKET_NAME}=process.env;
-  if(!R2_ACCOUNT_ID||!R2_ACCESS_KEY_ID||!R2_SECRET_ACCESS_KEY||!R2_BUCKET_NAME)throw Error("Profile photo storage is not configured yet.");
-  return {client:new S3Client({region:"auto",endpoint:"https://"+R2_ACCOUNT_ID+".r2.cloudflarestorage.com",credentials:{accessKeyId:R2_ACCESS_KEY_ID,secretAccessKey:R2_SECRET_ACCESS_KEY}}),bucket:R2_BUCKET_NAME};
-}
-const parseProfileUpload=(req,res,next)=>profileUpload.single("photo")(req,res,err=>{
-  if(err)return res.status(err.code==="LIMIT_FILE_SIZE"?413:400).json({error:err.code==="LIMIT_FILE_SIZE"?"Profile photos must be 5 MB or smaller.":"Choose one JPG, PNG or WEBP image."});
-  next();
-});
-
 async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS date_of_birth date");
@@ -107,35 +87,6 @@ function registerWorkspace(app, deps) {
     return json(res,{stats:a.rows[0],activity:b.rows,membership:req.user.membership,referralCode:c.rows[0]?.referral_code||null});
   });
   app.get("/api/my/profile",auth,async(req,res)=>{const r=await pool.query("SELECT full_name,email,phone,phone_country_code,date_of_birth,referral_code,username,country,city,gender,skills,about,photo_url,created_at,email_verified_at,phone_verified_at FROM members WHERE id=$1",[req.user.id]);return json(res,{profile:r.rows[0]});});
-  app.post("/api/my/profile/photo",auth,parseProfileUpload,async(req,res)=>{
-    let storage,objectKey;
-    try{
-      if(!req.file)throw Error("Choose a JPG, PNG or WEBP photo from your device.");
-      const detected=profileImageType(req.file.buffer);
-      if(!detected||detected!==req.file.mimetype)throw Error("The selected file is not a valid supported image.");
-      storage=profileStorage();
-      const ext=detected==="image/jpeg"?"jpg":detected==="image/png"?"png":"webp";
-      objectKey="member-profile/"+req.user.id+"/"+crypto.randomUUID()+"."+ext;
-      await storage.client.send(new PutObjectCommand({Bucket:storage.bucket,Key:objectKey,Body:req.file.buffer,ContentType:detected,CacheControl:"private, no-store",Metadata:{member:String(req.user.id)}}));
-      const old=(await pool.query("SELECT photo_url FROM members WHERE id=$1",[req.user.id])).rows[0]?.photo_url||"";
-      await pool.query("UPDATE members SET photo_url=$1,updated_at=now() WHERE id=$2",["r2:"+objectKey,req.user.id]);
-      if(old.startsWith("r2:")){try{await storage.client.send(new DeleteObjectCommand({Bucket:storage.bucket,Key:old.slice(3)}));}catch{}}
-      return json(res,{message:"Profile photo updated.",photoUrl:"r2:"+objectKey},201);
-    }catch(e){
-      if(storage&&objectKey){try{await storage.client.send(new DeleteObjectCommand({Bucket:storage.bucket,Key:objectKey}));}catch{}}
-      return json(res,{error:e.message||"Profile photo upload failed."},400);
-    }
-  });
-  app.get("/api/my/profile/photo",auth,async(req,res)=>{
-    try{
-      const row=(await pool.query("SELECT photo_url FROM members WHERE id=$1",[req.user.id])).rows[0];
-      if(!row?.photo_url?.startsWith("r2:"))return json(res,{error:"No uploaded profile photo was found."},404);
-      const storage=profileStorage(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.photo_url.slice(3)}));
-      const bytes=await obj.Body.transformToByteArray();
-      res.set("Content-Type",obj.ContentType||"application/octet-stream").set("Content-Length",String(bytes.length)).set("Content-Disposition",'inline; filename="workhub-profile-photo"').set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff");
-      return res.status(200).end(Buffer.from(bytes));
-    }catch(e){return json(res,{error:"Could not retrieve your profile photo."},503);}
-  });
   app.patch("/api/my/profile",auth,async(req,res)=>{try{
     const b=req.body||{},name=String(b.fullName??b.name??"").trim(),username=String(b.username||"").trim().toLowerCase(),country=String(b.country||"").trim(),city=String(b.city||"").trim(),dob=String(b.dateOfBirth||"").trim(),gender=String(b.gender||"").trim(),skills=String(b.skills||"").trim(),about=String(b.about||"").trim(),photo=Object.prototype.hasOwnProperty.call(b,"photoUrl")?String(b.photoUrl||"").trim():null;
     if(name.length<2||name.length>120)throw Error("Full name must be between 2 and 120 characters.");
@@ -143,7 +94,7 @@ function registerWorkspace(app, deps) {
     if(country.length>80||city.length>100||skills.length>1000||about.length>2000)throw Error("Check the country, city, skills and about fields.");
     if(dob){const d=new Date(dob+"T00:00:00Z");if(!/^\d{4}-\d{2}-\d{2}$/.test(dob)||Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==dob||d>new Date(new Date().toISOString().slice(0,10)+"T00:00:00Z"))throw Error("Enter a valid date of birth.");}
     if(gender&&!["female","male","other","prefer_not_to_say"].includes(gender))throw Error("Select a valid gender option.");
-    if(photo){let u;try{u=new URL(photo);}catch{throw Error("Photo URL must be a valid HTTPS image address.");}if(u.protocol!=="https:"||u.username||u.password)throw Error("Photo URL must use HTTPS.");}
+    if(photo){if(!/^avatar:(leaf|rocket|light|target|wave|butterfly|panda|fox|koala|tiger|star|art)$/.test(photo)){let u;try{u=new URL(photo);}catch{throw Error("Choose a valid WORKHUB avatar.");}if(u.protocol!=="https:"||u.username||u.password)throw Error("Photo URL must use HTTPS.");}}
     await pool.query("UPDATE members SET full_name=$1,username=$2,country=NULLIF($3,''),city=NULLIF($4,''),date_of_birth=$5,gender=NULLIF($6,''),skills=NULLIF($7,''),about=NULLIF($8,''),photo_url=CASE WHEN $9::boolean THEN NULLIF($10,'') ELSE photo_url END,updated_at=now() WHERE id=$11",[name,username,country,city,dob||null,gender,skills,about,photo!==null,photo,req.user.id]);
     return json(res,{message:"Profile updated."});
   }catch(e){return json(res,{error:e.code==="23505"?"That username is already in use. Choose another one.":e.message},400);}});
