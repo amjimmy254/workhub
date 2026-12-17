@@ -1344,7 +1344,7 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
    }
    body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content>.wh-page-context{
     display:block!important;position:relative!important;top:0!important;
-    margin:0 0 14px!important;padding:0 2px 11px!important;
+    margin:0 0 3px!important;padding:0 2px 0!important;
    }
   }`;
   document.head.appendChild(sectionSpacing);
