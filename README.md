@@ -1,11 +1,10 @@
 # WORKHUB Kenya
 
-WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review, a ten-task daily participation limit, and separate service-credit and approved-earnings ledgers.
+WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review and approved task earnings.
 
 ## Important financial separation
 
 - Registration and task participation are free. Members must never be charged to unlock, join or complete an assignment.
-- Legacy service-credit balances remain separate from approved task earnings and are not used to finance worker rewards.
 - Worker rewards must be backed by documented, collected external business revenue. Admins record that revenue in the business-funds ledger and reserve the full task reward budget before publishing a task.
 - Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
 - Withdrawals are only from approved task earnings.
@@ -49,7 +48,7 @@ The Worker calls the internal generation endpoint once per hour. The generator c
 
 ## Current implementation boundaries
 
-This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable M-Pesa withdrawals until provider approval, credentials, callback verification and operational tests are complete.
 
 ## Owner-funded rewards and provider settlement flow
 
@@ -87,7 +86,7 @@ This is a first integration, not a claim that a Monlix account is already connec
 
 ## Current implementation boundaries
 
-This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable real-money deposits or payouts until provider approval, credentials, callback verification and operational tests are complete.
+This is an initial application foundation. It does not include automated KYC, automated originality scoring, full dispute workflows, tax reporting, provider reconciliation dashboards or regulatory sign-off. These are required before a broad public launch. Do not enable M-Pesa withdrawals until provider approval, credentials, callback verification and operational tests are complete.
 
 ## BitLabs offerwall integration
 
