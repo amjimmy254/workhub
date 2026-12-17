@@ -28,7 +28,7 @@ Configure these server-side environment variables only:
 - `PALPLUSS_API_BASE_URL` (defaults to `https://api.palpluss.com/v1`)
 - `WORKHUB_PUBLIC_URL` (public HTTPS origin; webhook path is `/api/palpluss/webhook`)
 
-Deposit and payout switches default to disabled. Before enabling real money, obtain WORKHUB-specific merchant credentials / authorization and confirm the B2C tariff and permitted use with PalPluss. Do not reuse VaultBreak secrets or route VaultBreak transactions into WORKHUB. The implementation follows the VaultBreak STK / B2C / signed-webhook / provider-transaction-verification pattern, but WORKHUB has its own references, database tables and balances.
+Member deposits and top-ups are not part of WORKHUB; no deposit flow is available. M-Pesa withdrawals remain disabled until WORKHUB-specific payout credentials, authorization, B2C fees and callback verification have been confirmed. Do not reuse VaultBreak secrets or route VaultBreak transactions into WORKHUB.
 
 ## Hourly task generation
 
