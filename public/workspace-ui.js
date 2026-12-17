@@ -1237,3 +1237,46 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
  })();
  document.head.appendChild(drawerStyle);
 })();
+
+
+/* WORKHUB: make the open navigation a clean menu view, not an empty dashboard. */
+(()=>{
+ const menuViewStyle=document.createElement("style");
+ menuViewStyle.textContent=`
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-content{
+  display:none!important;visibility:hidden!important;opacity:0!important;
+  width:0!important;height:0!important;min-height:0!important;
+  overflow:hidden!important;pointer-events:none!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head{
+  display:flex!important;position:fixed!important;top:env(safe-area-inset-top)!important;
+  left:0!important;right:0!important;width:100%!important;height:60px!important;
+  min-height:60px!important;max-height:60px!important;box-sizing:border-box!important;
+  padding:8px 12px!important;background:#10243d!important;
+  border:0!important;box-shadow:none!important;z-index:3010!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head .wh-brand-block,
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-head .wh-header-actions{
+  display:none!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open .wh-menu-toggle{
+  display:inline-flex!important;position:relative!important;z-index:3020!important;
+  background:#e8f1fb!important;color:#17477e!important;border:1px solid #b8cee8!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav{
+  position:fixed!important;top:calc(env(safe-area-inset-top) + 60px)!important;
+  left:0!important;bottom:env(safe-area-inset-bottom)!important;
+  width:min(290px,82vw)!important;height:auto!important;
+  max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  z-index:3020!important;transform:translateX(0)!important;
+  visibility:visible!important;pointer-events:auto!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open:after{
+  content:""!important;position:fixed!important;
+  inset:calc(env(safe-area-inset-top) + 60px) 0 env(safe-area-inset-bottom)!important;
+  background:rgba(12,28,47,.72)!important;backdrop-filter:blur(2px)!important;
+  z-index:3000!important;pointer-events:auto!important;
+ }
+ `;
+ document.head.appendChild(menuViewStyle);
+})();
