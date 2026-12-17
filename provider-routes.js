@@ -221,7 +221,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     const appId = String(process.env.PUBSCALE_OFFERWALL_APP_ID || "").trim();
     const pubKey = String(process.env.PUBSCALE_OFFERWALL_PUB_KEY || "").trim();
     if (!enabled) return { status: "pending_approval", message: "PubScale offerwall is awaiting approval. Offers will appear here once approval and credentials are ready.", offers: [] };
-    if (!/^\\d{8}$/.test(appId) || !pubKey) return { status: "credentials_required", message: "PubScale approval is enabled, but the App ID and Offerwall Publisher Key still need to be configured securely.", offers: [] };
+    if (!/^[0-9]{8}$/.test(appId) || !pubKey) return { status: "credentials_required", message: "PubScale approval is enabled, but the App ID and Offerwall Publisher Key still need to be configured securely.", offers: [] };
     if (pubscaleOfferCache.expiresAt > Date.now() && pubscaleOfferCache.offers.length) return { status: "ready", offers: pubscaleOfferCache.offers };
     const response = await fetch("https://api-ow.pubscale.com/v1/offer/api", {
       method: "POST",
@@ -249,7 +249,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       payoutCurrency: String(o.pyt?.cur || "provider currency").slice(0, 24),
       appPayoutAmount: Number(o.inapp_pyt?.amt || 0),
       appPayoutCurrency: String(o.inapp_pyt?.cur || "").slice(0, 24),
-      image: typeof o.crtvs?.ic_url === "string" && /^https:\\/\\//i.test(o.crtvs.ic_url) ? o.crtvs.ic_url : null,
+      image: typeof o.crtvs?.ic_url === "string" && o.crtvs.ic_url.startsWith("https://") ? o.crtvs.ic_url : null,
       goals: Array.isArray(o.gls) ? o.gls.slice(0, 20).map(g => ({
         id: String(g.id || ""),
         title: String(g.ttl || "Complete offer step").slice(0, 180),
