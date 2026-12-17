@@ -421,7 +421,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
           if(prior) {
             if(prior.member_id!==memberId)throw Error("BitLabs reconciliation member mismatch");
             await refundPreMaturityHubstarContribution(db,prior,{provider:"bitlabs",state,txId,ref,reward,usd});
-            await db.query("UPDATE provider_leads SET status=CASE WHEN status='paid' THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",[JSON.stringify({state,txId,ref,reward,usd,offerId}),prior.id]);
+            await db.query("UPDATE provider_leads SET status=CASE WHEN status IN ('paid','reversal_after_payment') THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",[JSON.stringify({state,txId,ref,reward,usd,offerId}),prior.id]);
           } else {
             await db.query("INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('bitlabs',$1,$2,$3,$4,$5,$6,'BitLabs app currency','provider_reversed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",[txId,memberId,offerId,taskName,usd,reward,JSON.stringify({state,txId,ref,reward,usd,offerId})]);
           }
@@ -506,7 +506,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         } else if(prior) {
           await refundPreMaturityHubstarContribution(db,prior,{provider:"monlix",status,transactionId,payout});
           await db.query(
-            "UPDATE provider_leads SET status=CASE WHEN status='paid' THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",
+            "UPDATE provider_leads SET status=CASE WHEN status IN ('paid','reversal_after_payment') THEN 'reversal_after_payment' ELSE 'provider_reversed' END,updated_at=now(),raw_event=$1::jsonb WHERE id=$2",
             [JSON.stringify({status,transactionId,chargeback:true}),prior.id]
           );
         } else {
@@ -594,7 +594,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         if (prior) {
           if(nextStatus==="provider_reversed")await refundPreMaturityHubstarContribution(db,prior,{provider:"timewall",event});
           let status = nextStatus;
-          if (nextStatus === "provider_reversed" && prior.status === "paid") status = "reversal_after_payment";
+          if (nextStatus === "provider_reversed" && ["paid","reversal_after_payment"].includes(prior.status)) status = "reversal_after_payment";
           if (prior.status === "paid" && nextStatus !== "provider_reversed") status = "paid";
           await db.query(
             "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency=$3,task_name=$4,status=$5,raw_event=$6::jsonb,updated_at=now() WHERE id=$7",
