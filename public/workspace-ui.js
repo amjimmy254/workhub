@@ -1530,3 +1530,61 @@ body.wh-authenticated #whShell .wh-task-empty b{color:#1e3857;font-size:15px}
 body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 14px;color:#687c92;font-size:12px;line-height:1.55}
 @media(max-width:760px){body.wh-authenticated #whShell .wh-task-market-hero{align-items:flex-start;flex-direction:column;padding:17px}body.wh-authenticated #whShell .wh-task-market-trust{width:100%;box-sizing:border-box}body.wh-authenticated #whShell .wh-task-categories{grid-template-columns:repeat(2,minmax(0,1fr))}body.wh-authenticated #whShell .wh-task-card-grid{grid-template-columns:1fr}body.wh-authenticated #whShell .wh-task-control-row{align-items:flex-start;flex-direction:column}body.wh-authenticated #whShell .wh-task-control-row select{width:100%}}
 `;document.head.appendChild(s);})();
+
+
+/* WORKHUB navigation refresh: compact width and the same bright blue/teal palette as the app. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav{
+  width:min(252px,76vw)!important;max-width:252px!important;box-sizing:border-box!important;
+  padding:16px 11px calc(18px + env(safe-area-inset-bottom))!important;
+  background:#f7faff!important;color:#243f5d!important;
+  border:1px solid #dce7f3!important;border-left:0!important;
+  border-radius:0 0 16px 0!important;
+  box-shadow:12px 0 30px rgba(27,57,91,.16)!important;
+  scrollbar-color:#b9cce2 #f1f6fc!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav:before{
+  color:#2457a6!important;border-color:#dce7f3!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav .wh-nav-group{
+  border-color:#e1eaf4!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav .wh-nav-heading{
+  color:#71849b!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button{
+  color:#294663!important;background:transparent!important;
+  border-color:transparent!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button:hover{
+  background:#edf4fc!important;border-color:#dce8f5!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button.active{
+  color:#fff!important;background:#2457a6!important;border-color:#2457a6!important;
+  box-shadow:inset 3px 0 #0b8588!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav .wh-nav-icon{
+  background:#e8f1ff!important;color:#2457a6!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button.active .wh-nav-icon{
+  background:#fff!important;color:#2457a6!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button.wh-nav-signout{
+  color:#b33b4a!important;background:#fff5f5!important;border-color:#f0d4d8!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav button.wh-nav-signout .wh-nav-icon{
+  color:#b33b4a!important;background:#ffe9ec!important;
+ }
+ body.wh-authenticated #memberArea #whShell.wh-menu-open:after{
+  background:rgba(27,57,91,.20)!important;backdrop-filter:blur(1px)!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav{
+   width:min(252px,76vw)!important;max-width:252px!important;
+  }
+ }
+ `;
+ document.head.appendChild(s);
+})();
