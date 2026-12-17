@@ -3,6 +3,8 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS date_of_birth date");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS phone_country_code text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS email_verified_at timestamptz");
+  await pool.query("CREATE TABLE IF NOT EXISTS email_verification_codes(member_id uuid PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,code_hash text NOT NULL,expires_at timestamptz NOT NULL,attempts integer NOT NULL DEFAULT 0,last_sent_at timestamptz NOT NULL DEFAULT now(),created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS username text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS country text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS gender text");
