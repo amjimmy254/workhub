@@ -122,10 +122,10 @@ function pubscaleConfig() {
     enabled: process.env.WORKHUB_PUBSCALE_ENABLED === "true"
   };
 }
-function verifyPubscaleSignature(secret, userId, value, token, signature) {
+function verifyPubscaleSignature(secret, userId, value, token, signature, allowNegative = false) {
   if (!secret || !/^[a-f0-9]{32}$/i.test(String(signature || ""))) return false;
   const amount = Number(value);
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) return false;
+  if (!Number.isFinite(amount) || (allowNegative ? amount === 0 : amount <= 0) || Math.abs(amount) > 1000000000) return false;
   const canonical = secret + "." + userId + "." + Math.trunc(amount) + "." + token;
   const expected = crypto.createHash("md5").update(canonical, "utf8").digest("hex");
   return secureEqual(expected.toLowerCase(), String(signature).toLowerCase());
@@ -168,6 +168,49 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     }
   });
 
+
+  // PubScale chargebacks use the same signed query parameters as S2S rewards.
+  // This records an immutable reversal state; wallet debits remain an explicit admin
+  // reconciliation step so a reversal cannot silently create a negative/spendable balance.
+  app.get("/api/postbacks/pubscale/chargeback", async (req,res) => {
+    try {
+      const c = pubscaleConfig();
+      if (!c.enabled || !c.secret) return res.status(503).type("text").send("provider not configured");
+      const q = req.query || {};
+      const memberId = String(q.user_id || "").trim();
+      const token = String(q.token || "").trim();
+      const valueText = String(q.value ?? "").trim();
+      const signature = String(q.signature || "").trim();
+      const reversalValue = Number(valueText);
+      if (!UUID_RE.test(memberId) || token.length < 1 || token.length > 200 ||
+          !/^-?(?:\d+)(?:\.\d+)?$/.test(valueText) ||
+          !Number.isFinite(reversalValue) || reversalValue === 0 || Math.abs(reversalValue) > 1000000000 ||
+          !verifyPubscaleSignature(c.secret,memberId,valueText,token,signature,true)) {
+        return res.status(403).type("text").send("invalid callback");
+      }
+      await tx(async db => {
+        const prior = (await db.query(
+          "SELECT * FROM provider_leads WHERE provider='pubscale' AND provider_transaction_id=$1 FOR UPDATE",
+          [token]
+        )).rows[0];
+        if (!prior || prior.member_id !== memberId) throw Error("PubScale chargeback does not match a recorded transaction.");
+        const originalValue = Number(prior.provider_reward_value);
+        if (!Number.isFinite(originalValue) || Math.trunc(Math.abs(reversalValue)) !== Math.trunc(originalValue)) {
+          throw Error("PubScale chargeback amount does not match the original reward.");
+        }
+        if (prior.status === "provider_reversed" || prior.status === "reversal_after_payment") return;
+        const nextStatus = prior.status === "paid" ? "reversal_after_payment" : "provider_reversed";
+        await db.query(
+          "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
+          [nextStatus,JSON.stringify({chargeback:true,chargeback_value:valueText,chargeback_signature_verified:true}),prior.id]
+        );
+      });
+      return res.status(200).type("text").send("ok");
+    } catch(e) {
+      console.error("WORKHUB_PUBSCALE_CHARGEBACK_ERROR",e);
+      return res.status(500).type("text").send("retry");
+    }
+  });
 
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
