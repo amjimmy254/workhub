@@ -587,6 +587,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/admin/provider-leads/:id/approve",auth,admin,async(req,res)=>{
     try {
       const fundingId=String(req.body.fundingId||"");
+      const settlementId=String(req.body.settlementId||"");
       let paidSummary;
       await tx(async db=>{
         const lead=(await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
@@ -602,20 +603,38 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const reward=Math.round(grossKes*memberShare/100);
         const ownerShareKes=grossKes-reward;
         if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
+        if(!settlementId)throw Error("Select the converted provider settlement that funded this partner task.");
+        const settlement=(await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE",[settlementId])).rows[0];
+        if(!settlement||settlement.status!=="converted"||!settlement.business_fund_id)throw Error("Choose a provider settlement converted into verified KES.");
+        if(String(settlement.business_fund_id)!==fundingId)throw Error("The selected KES fund must match the selected provider settlement.");
+        if(Number(settlement.allocated_kes||0)+grossKes>Number(settlement.kes_amount||0))throw Error("This provider settlement does not have enough unallocated KES for this task.");
+        const hubstarContribution=Math.floor(ownerShareKes*0.10);
+        const totalFundDebit=reward+hubstarContribution;
         const fund=(await db.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[fundingId])).rows[0];
-        if(!fund||Number(fund.available_amount)<reward)throw Error("The selected verified KES fund does not have enough available money to pay the calculated member share.");
+        if(!fund||Number(fund.available_amount)<totalFundDebit)throw Error("The selected verified KES fund must cover the member reward and HUBSTAR contribution.");
         const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[lead.member_id])).rows[0];
         if(!wallet)throw Error("Member wallet not found.");
         const next=Number(wallet.earnings_balance)+reward;
-        await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[reward,fund.id]);
+        await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[totalFundDebit,fund.id]);
+        await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2",[grossKes,settlement.id]);
+        await db.query("UPDATE hubstar_pool SET balance_kes=balance_kes+$1,updated_at=now() WHERE singleton=true",[hubstarContribution]);
+        if(hubstarContribution>0)await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4::jsonb)",[hubstarContribution,lead.id,"hubstar-contribution:"+lead.id,JSON.stringify({settlementId:settlement.id,ownerShareKes,allocationPercent:10})]);
         await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
         await ledger(db,{memberId:lead.member_id,walletId:wallet.id,bucket:"earnings",type:"provider_task_reward",amount:reward,balance:next,reference:"provider-reward:"+lead.id,description:"Approved partner task: "+lead.task_name});
-        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,paid_by=$3,paid_at=now(),provider_kes_per_usd=$4,member_share_percent=$5,owner_share_percent=$6,owner_share_kes=$7,updated_at=now() WHERE id=$8",[reward,fund.id,req.user.id,rate,memberShare,ownerShare,ownerShareKes,lead.id]);
+        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),provider_kes_per_usd=$5,member_share_percent=$6,owner_share_percent=$7,owner_share_kes=$8,updated_at=now() WHERE id=$9",[reward,fund.id,settlement.id,req.user.id,rate,memberShare,ownerShare,ownerShareKes,lead.id]);
+        const referral=(await db.query("SELECT * FROM referrals WHERE referred_member_id=$1 AND status IN ('pending','qualified') FOR UPDATE",[lead.member_id])).rows[0];
+        if(referral){
+          const prior=(await db.query("SELECT count(*)::int AS n FROM provider_leads WHERE member_id=$1 AND status='paid' AND id<>$2",[lead.member_id,lead.id])).rows[0];
+          if(Number(prior.n)===0){
+            await db.query("UPDATE referrals SET status='qualified',reward_amount=20,qualifying_provider_lead_id=$1 WHERE id=$2",[lead.id,referral.id]);
+            await settleHubstarReferrals(db,ledger);
+          }
+        }
         await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Partner work approved',$2,'task_review')",[lead.member_id,"Your completed partner assignment was verified and KSh "+reward.toLocaleString("en-KE")+" has been added to your WORKHUB earnings balance."]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'provider_task_reward_paid','provider_lead',$2,$3::jsonb)",[req.user.id,lead.id,JSON.stringify({provider:lead.provider,providerTransactionId:lead.provider_transaction_id,memberId:lead.member_id,providerPayoutUsd:payoutUsd,grossKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare,rewardKes:reward,ownerShareKes,fundingId:fund.id})]);
         paidSummary={rewardKes:reward,grossKes,ownerShareKes,kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare};
       });
-      return json(res,{message:"Provider-confirmed work approved and the automatically calculated member share has been credited from verified KES funds.",...paidSummary});
+      return json(res,{message:"Work approved against the matching converted provider settlement. Member reward and HUBSTAR contribution funded.",...paidSummary});
     } catch(e) { return json(res,{error:e.message},400); }
   });
 
