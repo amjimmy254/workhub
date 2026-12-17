@@ -107,7 +107,7 @@ async function loadProviderLeads(){
    const owner=gross-reward;
    return '<article style="padding:13px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><b>'+esc(l.provider)+' · '+esc(l.task_name)+'</b><p>'+esc(l.member_name)+' · '+esc(l.status)+'</p><p>Provider payout: $'+Number(l.provider_payout_usd||0).toFixed(2)+' · Gross at KSh '+Number(l.calculationRate||130)+'/USD: '+kes(gross)+'</p><p><b>Member reward ('+Number(l.calculationMemberSharePercent||43)+'%): '+kes(reward)+'</b> · Owner share ('+Number(l.calculationOwnerSharePercent||57)+'%): '+kes(owner)+'</p>'+controls+'</article>';
   }).join("");
-  $("#awProviderLeadRows").innerHTML=html||'<p class="muted">No provider leads recorded yet.</p>';
+  $("#awProviderLeadRows").innerHTML='<section style="padding:12px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><b>HUBSTAR reward pool</b><p>Available: '+kes(d.hubstar?.balanceKes||0)+' · Funding: 10% of owner commission · Referral reward: KSh 20</p></section>'+(html||'<p class="muted">No provider leads recorded yet.</p>');
   $("#awProviderLeadRows").querySelectorAll("[data-approve-provider]").forEach(button=>button.onclick=async()=>{
    const id=button.dataset.approveProvider,fundingId=$("#awProviderFund-"+id)?.value,settlementId=$("#awProviderSettlement-"+id)?.value,selected=$("#awProviderSettlement-"+id)?.selectedOptions[0];
    if(!fundingId||!settlementId){alert("Select the converted settlement and its verified KES fund.");return;}
