@@ -29,8 +29,6 @@ services:
         sync: false
       - key: PALPLUSS_API_BASE_URL
         value: https://api.palpluss.com/v1
-      - key: WORKHUB_DEPOSITS_ENABLED
-        value: "false"
       - key: WORKHUB_WITHDRAWALS_ENABLED
         value: "false"
       - key: PALPLUSS_B2C_FEES_CONFIRMED
