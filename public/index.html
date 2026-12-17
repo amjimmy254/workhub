@@ -163,7 +163,7 @@ async function loadWorkspace(){
   d=await api("/api/me");
   if(!d||!d.user)throw new Error("Your account session could not be verified.");
  }catch(e){
-  if(e.status===401||e.status===403){
+  if(e.status===401){
    token="";user=null;localStorage.removeItem("workhub_token");
    document.body.classList.remove("wh-authenticated");
    $("#memberArea").classList.add("hidden");
