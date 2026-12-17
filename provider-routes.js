@@ -254,7 +254,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   // TimeWall publisher postback. The callback is recorded for owner review;
   // it never credits member earnings directly.
   const timewallAllowedIps = new Set(["18.156.132.55","51.81.120.73","142.111.248.18"]);
-  const timewallBaseUrl = "https://workhub-0bbx.onrender.com/api/postbacks/timewall/";
+  const timewallBaseUrl = "https://workhub.co.ke/api/postbacks/timewall/";
   const timewallSignatureValid = (req, secret) => {
     const q = req.query || {};
     const supplied = String(q.signature || "");
