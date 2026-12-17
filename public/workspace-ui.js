@@ -1170,8 +1170,8 @@ async function loadTasks(){
   if(!categoryHost)return;
   const counts=tasks.reduce((acc,x)=>{const key=x.department||"General";acc[key]=(acc[key]||0)+1;return acc;},{});
   const options=[{name:"All categories",icon:"▦",description:"Every available assignment"},...departments];
-  categoryHost.innerHTML=options.map(d=>'<button type="button" class="wh-task-category-button'+(selectedCategory===d.name?' active':'')+'" data-task-category="'+esc(d.name)+'" aria-pressed="'+(selectedCategory===d.name?'true':'false')+'"><span class="wh-task-category-button-icon">'+d.icon+'</span><span><b>'+esc(d.name)+'</b><small>'+esc(d.description||"Browse all work categories")+'</small></span><em>'+ (d.name==="All categories"?tasks.length:(counts[d.name]||0))+'</em></button>').join("");
-  categoryHost.querySelectorAll("[data-task-category]").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
+  categoryHost.innerHTML=options.map(d=>{const total=d.name==="All categories"?tasks.length:(counts[d.name]||0),unavailable=d.name!=="All categories"&&total===0;return '<button type="button" class="wh-task-category-button'+(selectedCategory===d.name?' active':'')+'" data-task-category="'+esc(d.name)+'" aria-pressed="'+(selectedCategory===d.name?'true':'false')+'"'+(unavailable?' disabled aria-disabled="true" title="No assignments in this category yet"':'')+'><span class="wh-task-category-button-icon">'+d.icon+'</span><span><b>'+esc(d.name)+'</b><small>'+esc(d.description||"Browse all work categories")+(unavailable?' · No assignments yet':'')+'</small></span><em>'+total+'</em></button>';}).join("");
+  categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
   const [taskData,participationData,submissionData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions")]);
