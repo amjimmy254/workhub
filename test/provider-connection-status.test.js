@@ -1,0 +1,55 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { providerConnectionStatus } = require("../provider-routes");
+
+test("provider statuses default to pending without credentials or approval", () => {
+  const status = providerConnectionStatus({});
+  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall"]) {
+    assert.equal(status[provider].status, "pending_approval");
+    assert.equal(status[provider].canLaunch, false);
+  }
+});
+
+test("BitLabs cannot be marked ready without the explicit free-only confirmation", () => {
+  const status = providerConnectionStatus({
+    WORKHUB_BITLABS_ENABLED: "true",
+    BITLABS_APP_TOKEN: "token",
+    BITLABS_APP_SECRET: "secret"
+  });
+  assert.equal(status.bitlabs.canLaunch, false);
+  assert.equal(status.bitlabs.status, "pending_approval");
+});
+
+test("configured provider credentials are reported without exposing secret values", () => {
+  const status = providerConnectionStatus({
+    WORKHUB_MONLIX_ENABLED: "true",
+    MONLIX_APP_ID: "app",
+    MONLIX_API_KEY: "key",
+    MONLIX_SECRET_KEY: "secret",
+    WORKHUB_PUBSCALE_OFFERS_ENABLED: "true",
+    PUBSCALE_OFFERWALL_APP_ID: "12345678",
+    PUBSCALE_OFFERWALL_PUB_KEY: "publisher",
+    WORKHUB_BITLABS_ENABLED: "true",
+    WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED: "true",
+    BITLABS_APP_TOKEN: "token",
+    BITLABS_APP_SECRET: "secret"
+  });
+  assert.equal(status.monlix.canLaunch, true);
+  assert.equal(status.pubscale.canLaunch, true);
+  assert.equal(status.bitlabs.canLaunch, true);
+  assert.equal(JSON.stringify(status).includes("publisher"), false);
+  assert.equal(JSON.stringify(status).includes("secret"), false);
+});
+
+test("TimeWall approval and callback readiness are reported separately", () => {
+  const pending = providerConnectionStatus({ TIMEWALL_SECRET_KEY: "secret" });
+  assert.equal(pending.timewall.status, "pending_approval");
+  assert.equal(pending.timewall.callbackConfigured, true);
+  const approved = providerConnectionStatus({
+    WORKHUB_TIMEWALL_APPROVED: "true",
+    TIMEWALL_SECRET_KEY: "secret"
+  });
+  assert.equal(approved.timewall.status, "configured");
+  assert.equal(approved.timewall.canLaunch, false);
+});
