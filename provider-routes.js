@@ -55,8 +55,23 @@ async function ensureProviderSchema(pool) {
   await pool.query("CREATE TABLE IF NOT EXISTS hubstar_pool(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),balance_kes bigint NOT NULL DEFAULT 0 CHECK(balance_kes>=0),updated_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("INSERT INTO hubstar_pool(singleton,balance_kes) VALUES(true,0) ON CONFLICT(singleton) DO NOTHING");
   await pool.query("CREATE TABLE IF NOT EXISTS hubstar_pool_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),entry_type text NOT NULL CHECK(entry_type IN ('commission_contribution','referral_reward')),amount_kes bigint NOT NULL CHECK(amount_kes>0),provider_lead_id uuid REFERENCES provider_leads(id) ON DELETE RESTRICT,referral_id uuid REFERENCES referrals(id) ON DELETE RESTRICT,reference text NOT NULL UNIQUE,details jsonb NOT NULL DEFAULT '{}'::jsonb,created_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("ALTER TABLE hubstar_pool_ledger ADD COLUMN IF NOT EXISTS released_at timestamptz");
   await pool.query("CREATE INDEX IF NOT EXISTS hubstar_pool_ledger_created_idx ON hubstar_pool_ledger(created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_member_created ON provider_leads(member_id,created_at DESC)");
+}
+
+async function releaseMatureHubstarContributions(db){
+  const poolRow=(await db.query("SELECT balance_kes FROM hubstar_pool WHERE singleton=true FOR UPDATE")).rows[0];
+  let balance=Number(poolRow?.balance_kes||0),released=0,amount=0;
+  const rows=(await db.query("SELECT h.id,h.amount_kes FROM hubstar_pool_ledger h JOIN provider_leads l ON l.id=h.provider_lead_id WHERE h.entry_type='commission_contribution' AND h.released_at IS NULL AND l.status='paid' AND l.paid_at<=now()-interval '30 days' ORDER BY h.created_at FOR UPDATE OF h")).rows;
+  for(const item of rows){
+    const value=Number(item.amount_kes||0);
+    if(value<=0)continue;
+    await db.query("UPDATE hubstar_pool SET balance_kes=balance_kes+$1,updated_at=now() WHERE singleton=true",[value]);
+    await db.query("UPDATE hubstar_pool_ledger SET released_at=now() WHERE id=$1 AND released_at IS NULL",[item.id]);
+    balance+=value;amount+=value;released++;
+  }
+  return {released,amountKes:amount,balanceKes:balance};
 }
 
 async function settleHubstarReferrals(db,ledger){
@@ -567,10 +582,15 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     const got=String(req.get("x-workhub-cron-secret")||""),expected=String(process.env.WORKHUB_CRON_SECRET||"");
     if(!expected||got.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(got),Buffer.from(expected)))return json(res,{error:"Unauthorized scheduler request."},401);
     try{
-      const paid=await tx(async db=>settleHubstarReferrals(db,ledger));
-      return json(res,{message:"Mature HUBSTAR rewards processed.",paid});
+      const result=await tx(async db=>{
+        const contributions=await releaseMatureHubstarContributions(db);
+        const rewards=await settleHubstarReferrals(db,ledger);
+        return {contributions,rewards};
+      });
+      return json(res,{message:"Mature HUBSTAR contributions and referral rewards processed.",...result});
     }catch(e){console.error("WORKHUB_HUBSTAR_RELEASE_ERROR",e);return json(res,{error:"HUBSTAR reward release failed."},500);}
   });
+
 
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
     const [r,settings,settlements,poolState]=await Promise.all([
@@ -626,7 +646,6 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const next=Number(wallet.earnings_balance)+reward;
         await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2",[totalFundDebit,fund.id]);
         await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2",[grossKes,settlement.id]);
-        await db.query("UPDATE hubstar_pool SET balance_kes=balance_kes+$1,updated_at=now() WHERE singleton=true",[hubstarContribution]);
         if(hubstarContribution>0)await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4::jsonb)",[hubstarContribution,lead.id,"hubstar-contribution:"+lead.id,JSON.stringify({settlementId:settlement.id,ownerShareKes,allocationPercent:10})]);
         await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
         await ledger(db,{memberId:lead.member_id,walletId:wallet.id,bucket:"earnings",type:"provider_task_reward",amount:reward,balance:next,reference:"provider-reward:"+lead.id,description:"Approved partner task: "+lead.task_name});
