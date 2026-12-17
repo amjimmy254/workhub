@@ -324,6 +324,38 @@ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content
 .wh-wallet-security-note{margin:0;padding:12px 14px;border:1px solid #dce7f1;border-radius:13px;background:#f7faff;color:#5c7188;font-size:11px;line-height:1.55}
 @media(max-width:700px){.wh-wallet-guide{grid-template-columns:minmax(0,1fr)!important}.wh-payout-fields{grid-template-columns:minmax(0,1fr)}.wh-payout-item{align-items:flex-start}.wh-payout-item-actions{width:100%}.wh-payout-item-actions button{flex:1}.wh-wallet-page-intro{padding:15px}.wh-payout-methods,.wh-wallet-panel #withdrawForm,.wh-wallet-history-card{padding:14px!important}}
 
+ /* Overview alone uses the default workspace state. Make the shell itself
+    scroll so its account header and Overview content move together. */
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open){
+  grid-template-rows:auto auto!important;
+  height:100%!important;
+  max-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open)>.wh-head{
+  position:relative!important;
+  top:auto!important;
+  align-self:stretch!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open)>.wh-content{
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+  overscroll-behavior:initial!important;
+  -webkit-overflow-scrolling:auto!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell:not(.wh-section-open){
+   grid-template-rows:auto auto auto!important;
+   overflow-y:auto!important;
+  }
+ }
+
+
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
