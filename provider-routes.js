@@ -183,7 +183,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const signature = String(q.signature || "").trim();
       const reversalValue = Number(valueText);
       if (!UUID_RE.test(memberId) || token.length < 1 || token.length > 200 ||
-          !/^-?(?:\\d+)(?:\\.\\d+)?$/.test(valueText) ||
+          !/^-?(?:\d+)(?:\\.\d+)?$/.test(valueText) ||
           !Number.isFinite(reversalValue) || reversalValue === 0 || Math.abs(reversalValue) > 1000000000 ||
           !verifyPubscaleSignature(c.secret,memberId,valueText,token,signature,true)) {
         return res.status(403).type("text").send("invalid callback");
