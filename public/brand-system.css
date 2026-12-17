@@ -1067,3 +1067,238 @@ body:not(.wh-document) #authPanel .auth-phone-row select{min-width:0!important}
 @media(max-width:370px){
  body:not(.wh-document) #authPanel .auth-phone-row{grid-template-columns:1fr!important}
 }
+
+
+/* WORKHUB corporate visual system — unified light surfaces, deep blue identity, authentic workplace photography */
+:root{
+ --wh-ink:#23384a;--wh-muted:#647789;--wh-line:#dce5ec;--wh-surface:#fff;--wh-canvas:#f3f6f9;
+ --wh-accent:#315f86;--wh-accent-dark:#244b6b;--wh-accent-soft:#eaf1f6;--wh-teal:#568b88;
+ --wh-danger:#a64e57;--wh-radius:15px;--wh-shadow:0 10px 30px rgba(29,55,78,.075);
+ color-scheme:light
+}
+html,body{background:#f3f6f9!important;color:#23384a!important}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:-.012em!important}
+body:not(.wh-document){background:linear-gradient(180deg,#f8fafc 0%,#f0f4f7 100%)!important;color:#23384a!important}
+body:not(.wh-document) header,body .topbar{
+ background:rgba(255,255,255,.97)!important;border-bottom:1px solid #dce5ec!important;
+ box-shadow:0 5px 22px rgba(28,54,76,.065)!important;backdrop-filter:blur(16px)!important
+}
+body:not(.wh-document) .brand,body .topbar .brand{color:#23384a!important;font-weight:900!important;letter-spacing:.055em!important}
+body:not(.wh-document) .brand span,body .topbar .brand span{color:#315f86!important}
+body:not(.wh-document) .nav-links a{color:#52697b!important}
+body:not(.wh-document) .nav-links a:hover{color:#315f86!important;background:#edf3f7!important}
+body:not(.wh-document) button:not(.secondary),body:not(.wh-document) .btn:not(.secondary),
+body #admin button:not(.secondary){
+ background:linear-gradient(110deg,#315f86,#3d7399)!important;color:#fff!important;
+ border:1px solid #315f86!important;border-radius:10px!important;
+ box-shadow:0 5px 13px rgba(49,95,134,.15)!important
+}
+body:not(.wh-document) button.secondary,body:not(.wh-document) .btn.secondary,
+body #admin button.secondary{
+ background:#edf3f7!important;color:#315775!important;border:1px solid #d6e2ea!important;box-shadow:none!important
+}
+body:not(.wh-document) input,body:not(.wh-document) textarea,body:not(.wh-document) select,
+body #admin input,body #admin textarea,body #admin select{
+ background:#fff!important;color:#263b4d!important;border:1px solid #cfdae3!important;border-radius:10px!important
+}
+body:not(.wh-document) input:focus,body:not(.wh-document) textarea:focus,body:not(.wh-document) select:focus,
+body #admin input:focus,body #admin textarea:focus,body #admin select:focus{
+ border-color:#6d91aa!important;box-shadow:0 0 0 3px rgba(49,95,134,.12)!important;outline:none!important
+}
+body:not(.wh-document) label,body #admin label{color:#455d70!important}
+body:not(.wh-document) .hero h1,body:not(.wh-document) h1,body:not(.wh-document) h2,
+body:not(.wh-document) h3{color:#243b4e!important}
+body:not(.wh-document) .eyebrow{color:#568b88!important}
+body:not(.wh-document) .hero p,body:not(.wh-document) .muted,body:not(.wh-document) .market-card p,
+body:not(.wh-document) .task p,body:not(.wh-document) .stat small{color:#647789!important}
+body:not(.wh-document) .hero-card,body:not(.wh-document) .panel,body:not(.wh-document) .task,
+body:not(.wh-document) .stat,body:not(.wh-document) .market-card,body:not(.wh-document) .trust-item,
+body:not(.wh-document) .faq{
+ background:#fff!important;color:#263b4d!important;border:1px solid #dce5ec!important;
+ border-radius:15px!important;box-shadow:0 9px 26px rgba(29,55,78,.065)!important
+}
+body:not(.wh-document) .hero-card strong,body:not(.wh-document) .price,
+body:not(.wh-document) .tier b,body:not(.wh-document) .stat b{color:#315f86!important}
+body:not(.wh-document) .tag{background:#edf3f7!important;border:1px solid #dbe5ec!important;color:#4e6b80!important}
+body:not(.wh-document) .notice{background:#edf4f4!important;color:#476d6b!important;border-left-color:#568b88!important}
+body:not(.wh-document) .footer{border-color:#dce5ec!important;color:#647789!important}
+body:not(.wh-document) .nav-links.open{background:#fff!important;border-color:#dce5ec!important;box-shadow:0 18px 44px rgba(29,55,78,.16)!important}
+
+/* Public homepage hero: real workplace image with a calm blue overlay */
+body:not(.wh-document) .earth-hero{
+ min-height:500px!important;padding:76px 46px 62px!important;margin-top:22px!important;
+ border:1px solid rgba(255,255,255,.55)!important;border-radius:22px!important;overflow:hidden!important;
+ background:
+ linear-gradient(90deg,rgba(12,34,54,.88) 0%,rgba(18,48,72,.72) 48%,rgba(20,51,73,.28) 100%),
+ linear-gradient(0deg,rgba(10,29,47,.28),transparent 60%),
+ url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=2200&q=85') center 44%/cover no-repeat!important;
+ box-shadow:0 20px 48px rgba(24,49,71,.16)!important
+}
+body:not(.wh-document) .earth-hero:after{background:linear-gradient(110deg,rgba(7,27,46,.2),transparent 68%)!important}
+body:not(.wh-document) .earth-copy{max-width:740px!important}
+body:not(.wh-document) .earth-copy .eyebrow{color:#b9d9e4!important}
+body:not(.wh-document) .earth-copy h1{color:#fff!important;text-shadow:0 3px 24px rgba(0,0,0,.25)!important}
+body:not(.wh-document) .earth-copy h1 span{color:#c8e4e3!important}
+body:not(.wh-document) .earth-copy p{color:rgba(255,255,255,.9)!important}
+body:not(.wh-document) .earth-copy .secondary{background:rgba(255,255,255,.94)!important;color:#315775!important;border-color:#fff!important;backdrop-filter:none!important}
+body:not(.wh-document) .earth-trust-line{color:#f2f7fa!important}
+body:not(.wh-document) .earth-side-card{
+ background:rgba(255,255,255,.96)!important;color:#263b4d!important;border:1px solid rgba(255,255,255,.8)!important;
+ box-shadow:0 14px 34px rgba(4,22,39,.18)!important;backdrop-filter:blur(14px)!important
+}
+body:not(.wh-document) .earth-side-card .eyebrow{color:#568b88!important}
+body:not(.wh-document) .earth-side-card strong,body:not(.wh-document) .earth-side-card .row b{color:#315f86!important}
+body:not(.wh-document) .earth-side-card .row{color:#52697b!important}
+body:not(.wh-document) .trust-intro h2,body:not(.wh-document) .before-register h2{color:#263e51!important}
+body:not(.wh-document) .trust-intro-copy,body:not(.wh-document) .before-register p{color:#647789!important}
+body:not(.wh-document) .trust-badge{
+ background:#fff!important;border:1px solid #dce5ec!important;border-radius:14px!important;
+ box-shadow:0 7px 22px rgba(29,55,78,.05)!important
+}
+body:not(.wh-document) .trust-badge-icon{background:#eaf1f5!important;color:#315f86!important}
+body:not(.wh-document) .trust-badge b{color:#2d465a!important}
+body:not(.wh-document) .trust-badge small{color:#647789!important}
+body:not(.wh-document) .trust-stamps span{background:#edf4f4!important;border-color:#d9e8e6!important;color:#4e7976!important}
+body:not(.wh-document) .before-register{background:#fff!important;border-color:#dce5ec!important;box-shadow:var(--wh-shadow)!important}
+
+/* Give public marketplace/service cards photographic headers, without covering their text */
+body:not(.wh-document) .market-card{position:relative!important;overflow:hidden!important;padding-top:142px!important}
+body:not(.wh-document) .market-card:before{
+ content:"";position:absolute;top:0;left:0;right:0;height:118px;background-size:cover;background-position:center;
+ border-bottom:1px solid #e1e8ed
+}
+body:not(.wh-document) .market-card:nth-child(1):before{background-image:linear-gradient(90deg,rgba(26,58,82,.08),rgba(26,58,82,.02)),url('https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80')}
+body:not(.wh-document) .market-card:nth-child(2):before{background-image:linear-gradient(90deg,rgba(26,58,82,.08),rgba(26,58,82,.02)),url('https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80')}
+body:not(.wh-document) .market-card:nth-child(3):before{background-image:linear-gradient(90deg,rgba(26,58,82,.08),rgba(26,58,82,.02)),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80')}
+body:not(.wh-document) .market-card .icon{color:#568b88!important}
+body:not(.wh-document) .tier{background:#fff!important;border-color:#dce5ec!important;border-radius:13px!important}
+body:not(.wh-document) .tier b{color:#315f86!important}
+
+/* Member workspace: bright corporate app, white cards and clear hierarchy */
+html body.wh-authenticated,html body.wh-authenticated #memberArea{background:#f3f6f9!important;color:#263b4d!important}
+html body.wh-authenticated #whShell,html body.wh-authenticated .wh-shell{
+ background:#fff!important;border:1px solid #dce5ec!important;border-radius:18px!important;
+ box-shadow:0 14px 42px rgba(29,55,78,.08)!important;color:#263b4d!important
+}
+html body.wh-authenticated #whShell .wh-head,html body.wh-authenticated .wh-head{
+ background:linear-gradient(110deg,#fff,#f4f7f9)!important;border-bottom:1px solid #e1e8ed!important
+}
+html body.wh-authenticated #whShell .wh-head h2,html body.wh-authenticated .wh-head h2{color:#263e51!important}
+html body.wh-authenticated #whShell .wh-head p,html body.wh-authenticated .wh-head p{color:#647789!important}
+html body.wh-authenticated #whShell .wh-head:before{background:#315f86!important;color:#fff!important}
+html body.wh-authenticated #whShell .wh-nav,html body.wh-authenticated .wh-nav{
+ background:#f7f9fb!important;border-color:#e1e8ed!important
+}
+html body.wh-authenticated #whShell .wh-nav button,html body.wh-authenticated .wh-nav button{
+ background:#edf2f6!important;color:#526a7c!important;border:1px solid #e0e7ed!important
+}
+html body.wh-authenticated #whShell .wh-nav button.active,html body.wh-authenticated .wh-nav button.active{
+ background:#315f86!important;color:#fff!important;border-color:#315f86!important
+}
+html body.wh-authenticated #whShell .wh-content,html body.wh-authenticated .wh-content{background:#f7f9fb!important}
+html body.wh-authenticated #whShell .wh-stat,html body.wh-authenticated .wh-stat,
+html body.wh-authenticated #whShell .wh-card,html body.wh-authenticated .wh-card,
+html body.wh-authenticated #whShell .wh-opportunity,html body.wh-authenticated .wh-opportunity,
+html body.wh-authenticated #whShell .wh-chart,html body.wh-authenticated .wh-chart,
+html body.wh-authenticated #whShell .wh-wallet-panel,html body.wh-authenticated .wh-wallet-panel,
+html body.wh-authenticated #whShell .wh-dashboard-panel{
+ background:#fff!important;color:#263b4d!important;border:1px solid #dce5ec!important;
+ border-radius:14px!important;box-shadow:0 7px 22px rgba(29,55,78,.05)!important
+}
+html body.wh-authenticated #whShell h2,html body.wh-authenticated #whShell h3,
+html body.wh-authenticated .wh-card h3,html body.wh-authenticated .wh-wallet-panel h3{color:#2b465b!important}
+html body.wh-authenticated #whShell p,html body.wh-authenticated .wh-card p,
+html body.wh-authenticated .wh-muted,html body.wh-authenticated .wh-opportunities-head p{color:#647789!important}
+html body.wh-authenticated #whShell .wh-stat strong,html body.wh-authenticated .wh-stat strong,
+html body.wh-authenticated .wh-wallet-panel .stat b{color:#315f86!important}
+html body.wh-authenticated #whShell .wh-form label,html body.wh-authenticated .wh-form label,
+html body.wh-authenticated #whShell label{color:#455d70!important}
+html body.wh-authenticated #whShell input,html body.wh-authenticated #whShell textarea,
+html body.wh-authenticated #whShell select,html body.wh-authenticated .wh-form input,
+html body.wh-authenticated .wh-form textarea,html body.wh-authenticated .wh-form select,
+html body.wh-authenticated #whTaskSearch{
+ background:#fff!important;color:#263b4d!important;border:1px solid #cfdae3!important
+}
+html body.wh-authenticated #whShell .wh-form button,html body.wh-authenticated #whShell .wh-action,
+html body.wh-authenticated .wh-form button,html body.wh-authenticated .wh-action,
+html body.wh-authenticated .wh-dashboard-actions button:not(.wh-secondary){
+ background:#315f86!important;color:#fff!important;border-color:#315f86!important;box-shadow:0 5px 13px rgba(49,95,134,.14)!important
+}
+html body.wh-authenticated #whShell .wh-secondary,html body.wh-authenticated .wh-secondary{
+ background:#edf3f7!important;color:#315775!important;border:1px solid #d6e2ea!important;box-shadow:none!important
+}
+html body.wh-authenticated #whShell .wh-pill,html body.wh-authenticated .wh-pill,
+html body.wh-authenticated #whShell .wh-opportunity-status,html body.wh-authenticated .wh-opportunity-status{
+ background:#edf3f7!important;border:1px solid #dce5ec!important;color:#526a7b!important
+}
+html body.wh-authenticated #whShell .wh-opportunity-status.live,html body.wh-authenticated .wh-opportunity-status.live{
+ background:#edf5f3!important;border-color:#d6e7e2!important;color:#477b75!important
+}
+html body.wh-authenticated #whShell .wh-opportunity-icon,html body.wh-authenticated .wh-opportunity-icon{
+ background:#edf3f7!important;border-color:#dce5ec!important;color:#315f86!important
+}
+html body.wh-authenticated #whShell .wh-table th,html body.wh-authenticated .wh-table th{background:#edf3f7!important;color:#405d70!important}
+html body.wh-authenticated #whShell .wh-table td,html body.wh-authenticated .wh-table td{background:#fff!important;color:#526875!important;border-color:#e2e9ed!important}
+html body.wh-authenticated #whShell .wh-empty,html body.wh-authenticated .wh-empty{background:#fff!important;border-color:#dfe7ec!important;color:#637482!important}
+html body.wh-authenticated #whShell .wh-wallet-intro,html body.wh-authenticated #whShell form#withdrawForm{
+ background:#fff!important;border-color:#dfe7ec!important;color:#263746!important
+}
+html body.wh-authenticated #whShell .wh-wallet-note{background:#edf4f4!important;color:#426b68!important;border-color:#d5e7e3!important}
+html body.wh-authenticated #whShell .wh-header-membership{
+ background:#fff!important;border-color:#dce5ec!important;box-shadow:0 5px 16px rgba(35,59,75,.05)!important
+}
+html body.wh-authenticated #whShell .wh-header-membership strong{color:#315f86!important}
+html body.wh-authenticated #whShell .wh-header-progress,html body.wh-authenticated #whShell .wh-progress-track{background:#e5ecef!important}
+html body.wh-authenticated #whShell .wh-header-progress span,html body.wh-authenticated #whShell .wh-progress-track span{
+ background:linear-gradient(90deg,#315f86,#568b88)!important
+}
+html body.wh-authenticated #whShell .wh-nav-icon{background:#e8eff4!important;color:#315f86!important}
+html body.wh-authenticated #whShell .wh-nav-group button.active .wh-nav-icon{background:#fff!important;color:#315f86!important}
+
+/* Admin, policy and help pages follow the same brand */
+html body #admin,html body.wh-admin{background:#f3f6f9!important;color:#263b4d!important}
+html body #admin section,html body #admin .aw-nav,html body #admin .aw-kpi,
+html body #admin .aw-chart,html body #admin .aw-card{
+ background:#fff!important;color:#263b4d!important;border-color:#dce5ec!important;
+ box-shadow:0 8px 24px rgba(29,55,78,.055)!important
+}
+html body #admin h1,html body #admin h2,html body #admin h3{color:#2b465b!important}
+html body #admin .muted,html body #admin .aw-kpi small,html body #admin .aw-legend{color:#647789!important}
+html body #admin .aw-nav button{background:#edf3f7!important;color:#526a7b!important;border-color:#dce5ec!important}
+html body #admin .aw-nav button.active{background:#315f86!important;color:#fff!important;border-color:#315f86!important}
+html body #admin .aw-kpi strong{color:#315f86!important}
+html body #admin .aw-table th,html body #admin .aw-table td{color:#526875!important;border-color:#e2e9ed!important}
+html body #admin .aw-chart svg text{fill:#647789!important}
+html body #admin .aw-chart svg line{stroke:#e0e7eb!important}
+html body #admin .aw-chart svg polyline:first-of-type{stroke:#315f86!important}
+html body #admin .aw-chart svg polyline:nth-of-type(2){stroke:#568b88!important}
+html body #admin .aw-legend .rewards{background:#315f86!important}
+html body #admin .aw-legend .fees{background:#568b88!important}
+body.wh-document{background:#f3f6f9!important;color:#263b4d!important}
+body.wh-document .wrap{background:#fff!important;border-color:#dce5ec!important;box-shadow:0 12px 32px rgba(29,55,78,.065)!important}
+body.wh-document h1,body.wh-document h2{color:#263e51!important}
+body.wh-document p,body.wh-document li{color:#647789!important}
+body.wh-document a{color:#315f86!important}
+body.wh-document .note,body.wh-document .card{background:#edf4f4!important;border-color:#d5e7e3!important;color:#426b68!important}
+
+/* Keep login panel polished and aligned with the corporate palette */
+body:not(.wh-document) #authPanel{background:#fff!important;color:#263b4d!important;border-color:#dce5ec!important;box-shadow:0 32px 100px rgba(26,48,64,.24)!important}
+body:not(.wh-document) #authPanel .toolbar h2{color:#263e51!important}
+body:not(.wh-document) #authPanel #authSubmit{background:#315f86!important;border-color:#315f86!important;color:#fff!important}
+body:not(.wh-document) #authPanel .auth-switch a{color:#315f86!important}
+
+/* Responsive photographic hero and card layout */
+@media(max-width:760px){
+ body:not(.wh-document) .earth-hero{min-height:0!important;padding:43px 21px 30px!important;margin-top:14px!important;border-radius:17px!important;background-position:56% center!important}
+ body:not(.wh-document) .earth-copy h1{font-size:clamp(34px,9vw,49px)!important}
+ body:not(.wh-document) .market-grid{grid-template-columns:1fr!important}
+ body:not(.wh-document) .market-card{padding-top:136px!important}
+ body:not(.wh-document) .market-card:before{height:112px!important}
+ body:not(.wh-document) .trust-badge-grid{grid-template-columns:1fr!important}
+ html body.wh-authenticated #whShell .wh-content{padding:14px!important}
+ html body.wh-authenticated #whShell .wh-head{padding:16px!important}
+ html body.wh-authenticated #whShell .wh-nav{background:#f7f9fb!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.wh-document) .earth-hero{animation:none!important}
+}
