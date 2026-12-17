@@ -1191,9 +1191,9 @@ async function loadProfile(){
    catch(err){$("#whProfileMsg").textContent=err.message;}
    finally{save.disabled=false;save.textContent="Save profile and avatar";}
   };
-  $("#whReferral").innerHTML='<p>Your referral code</p><strong style="font-size:22px">'+v(r.code||x.referral_code||"Not available")+'</strong><p class="wh-muted">'+v(r.notice)+'</p><button class="wh-action wh-secondary" id="whCopyRef">Copy referral code</button><div id="whRefList"></div>';
+  $("#whReferral").innerHTML='<p><strong>HUBSTAR</strong> · Referral rewards</p><p class="wh-muted">Earn KSh '+Number(r.rewardKes||20)+' when a friend joins with your code and completes their first eligible, provider-approved partner task.</p><strong style="font-size:22px">'+v(r.code||x.referral_code||"Not available")+'</strong><p class="wh-muted">Earned: KSh '+Number(r.totals?.earnedKes||0).toLocaleString("en-KE")+' · Pending: KSh '+Number(r.totals?.pendingKes||0).toLocaleString("en-KE")+' · Invited: '+Number(r.totals?.total||0)+'</p><p class="wh-muted">'+v(r.notice)+'</p><button class="wh-action wh-secondary" id="whCopyRef">Copy referral code</button><div id="whRefList"></div>';
   $("#whCopyRef").onclick=()=>navigator.clipboard?.writeText(r.code||x.referral_code||"");
-  $("#whRefList").innerHTML=r.referrals.length?r.referrals.map(x=>'<p>'+v(x.member_name)+' · '+v(x.status)+'</p>').join(""):'<p class="wh-muted">No referred members recorded yet.</p>';
+  $("#whRefList").innerHTML=r.referrals.length?r.referrals.map(x=>'<p>'+v(x.member_name)+' · '+v(x.status)+' · KSh '+Number(x.reward_amount||0).toLocaleString("en-KE")+'</p>').join(""):'<p class="wh-muted">No referred members recorded yet.</p>';
  }catch(e){$("#whProfile").textContent=e.message;}
 }
 
