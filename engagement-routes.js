@@ -1,4 +1,5 @@
 const NAIROBI_TZ = "Africa/Nairobi";
+function dailyCheckinPoints(streak){return streak===1?5:streak===2?10:streak===3?15:streak===7?50:streak===30?250:5;}
 function registerEngagement(app,{pool,auth,json}){
   app.get("/api/my/engagement",auth,async(req,res)=>{
     try{
@@ -26,7 +27,7 @@ function registerEngagement(app,{pool,auth,json}){
       if(!insert.rowCount){await client.query("COMMIT");return json(res,{claimed:false,message:"You have already checked in today."});}
       let streak=1;const cursor=new Date(day+"T00:00:00Z");cursor.setUTCDate(cursor.getUTCDate()-1);
       for(const row of prior){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else break;}
-      const earned=streak===1?5:streak===2?10:streak===3?15:streak===7?50:streak===30?250:5;
+      const earned=dailyCheckinPoints(streak);
       const bonus=Math.max(0,earned-5);
       await client.query("UPDATE member_daily_checkins SET points_earned=$3 WHERE member_id=$1 AND checkin_date=$2",[req.user.id,day,earned]);
       await client.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Daily check-in complete',$2,'engagement')",[req.user.id,"You checked in for day "+streak+" and earned "+earned+" recognition points. These points have no cash value."]);
@@ -42,4 +43,4 @@ async function ensureEngagementSchema(pool){
   await pool.query("CREATE TABLE IF NOT EXISTS member_challenge_rewards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,challenge_id text NOT NULL,period_start date NOT NULL,points_earned integer NOT NULL CHECK(points_earned>0),created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,challenge_id,period_start))");
   await pool.query("CREATE INDEX IF NOT EXISTS member_challenge_rewards_member_idx ON member_challenge_rewards(member_id,created_at DESC)");
 }
-module.exports={registerEngagement,ensureEngagementSchema};
+module.exports={registerEngagement,ensureEngagementSchema,dailyCheckinPoints};
