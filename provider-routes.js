@@ -50,7 +50,34 @@ async function ensureProviderSchema(pool) {
   await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS member_share_percent numeric(5,2)");
   await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS owner_share_percent numeric(5,2)");
   await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS owner_share_kes bigint");
+  await pool.query("ALTER TABLE provider_leads ADD COLUMN IF NOT EXISTS settlement_id uuid REFERENCES provider_settlements(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE referrals ADD COLUMN IF NOT EXISTS qualifying_provider_lead_id uuid REFERENCES provider_leads(id) ON DELETE RESTRICT");
+  await pool.query("CREATE TABLE IF NOT EXISTS hubstar_pool(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),balance_kes bigint NOT NULL DEFAULT 0 CHECK(balance_kes>=0),updated_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("INSERT INTO hubstar_pool(singleton,balance_kes) VALUES(true,0) ON CONFLICT(singleton) DO NOTHING");
+  await pool.query("CREATE TABLE IF NOT EXISTS hubstar_pool_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),entry_type text NOT NULL CHECK(entry_type IN ('commission_contribution','referral_reward')),amount_kes bigint NOT NULL CHECK(amount_kes>0),provider_lead_id uuid REFERENCES provider_leads(id) ON DELETE RESTRICT,referral_id uuid REFERENCES referrals(id) ON DELETE RESTRICT,reference text NOT NULL UNIQUE,details jsonb NOT NULL DEFAULT '{}'::jsonb,created_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("CREATE INDEX IF NOT EXISTS hubstar_pool_ledger_created_idx ON hubstar_pool_ledger(created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_member_created ON provider_leads(member_id,created_at DESC)");
+}
+
+async function settleHubstarReferrals(db,ledger){
+  const row=(await db.query("SELECT balance_kes FROM hubstar_pool WHERE singleton=true FOR UPDATE")).rows[0];
+  let balance=Number(row?.balance_kes||0),paid=0;
+  if(balance<20)return 0;
+  const referrals=(await db.query("SELECT id,referrer_member_id,referred_member_id FROM referrals WHERE status='qualified' AND reward_amount=20 ORDER BY created_at FOR UPDATE")).rows;
+  for(const ref of referrals){
+    if(balance<20)break;
+    const wallet=(await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[ref.referrer_member_id])).rows[0];
+    if(!wallet)continue;
+    const next=Number(wallet.earnings_balance)+20;
+    await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,Number(wallet.service_balance)+next,wallet.id]);
+    await ledger(db,{memberId:ref.referrer_member_id,walletId:wallet.id,bucket:"earnings",type:"referral_reward",amount:20,balance:next,reference:"hubstar-referral:"+ref.id,description:"HUBSTAR referral reward"});
+    await db.query("UPDATE referrals SET status='rewarded',rewarded_at=now(),reward_amount=20 WHERE id=$1",[ref.id]);
+    await db.query("UPDATE hubstar_pool SET balance_kes=balance_kes-20,updated_at=now() WHERE singleton=true");
+    await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,referral_id,reference,details) VALUES('referral_reward',20,$1,$2,$3::jsonb)",[ref.id,"hubstar-reward:"+ref.id,JSON.stringify({referrerMemberId:ref.referrer_member_id,referredMemberId:ref.referred_member_id})]);
+    await db.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'HUBSTAR referral reward earned','KSh 20 has been added to your WORKHUB earnings.','referral')",[ref.referrer_member_id]);
+    balance-=20;paid++;
+  }
+  return paid;
 }
 
 function config() {
