@@ -89,11 +89,12 @@ async function loadFinanceOps(){
 async function loadProviderLeads(){
  try{
   const d=await get("/api/admin/provider-leads");
-  const rows=d.leads||[],funds=d.funds||[];
+  const rows=d.leads||[],funds=d.funds||[],settlements=d.settlements||[];
   const html=rows.map(l=>{
    const pending=l.status==="provider_confirmed";
    const reward=Number(l.calculatedRewardKes||0);
    const eligible=funds.filter(f=>Number(f.available_amount)>=reward);
+   const eligibleSettlements=settlements.filter(x=>Number(x.unallocatedKes)>=Number(l.calculatedGrossKes||0));
    let controls="";
    if(pending){
     controls='<label>Verified KES fund</label><select id="awProviderFund-'+esc(l.id)+'">'+eligible.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · available '+kes(f.available_amount)+'</option>').join("")+'</select>';
