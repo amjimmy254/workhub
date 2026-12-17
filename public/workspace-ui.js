@@ -1141,48 +1141,48 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
  const drawerStyle=document.createElement("style");
  drawerStyle.textContent=`
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{
-  background:#fff!important;color:#203b58!important;
-  border:1px solid #dce6f2!important;border-left:0!important;
-  box-shadow:18px 0 48px rgba(20,48,82,.18)!important;
-  scrollbar-width:thin!important;scrollbar-color:#b9cbe0 #f2f6fb!important;
+  background:#10243d!important;color:#e4edf7!important;
+  border:1px solid #294563!important;border-left:0!important;
+  box-shadow:18px 0 48px rgba(4,14,28,.42)!important;
+  scrollbar-width:thin!important;scrollbar-color:#456789 #10243d!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav:before{
-  content:"WORKHUB  /  NAVIGATION"!important;color:#2457a6!important;
-  border-bottom:1px solid #e2eaf3!important;
+  content:"WORKHUB  /  NAVIGATION"!important;color:#8fc4ff!important;
+  border-bottom:1px solid #294563!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-group{
-  border-bottom:1px solid #e7edf5!important;padding:0 0 11px!important;
+  border-bottom:1px solid #294563!important;padding:0 0 11px!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-heading{
-  color:#71849b!important;font-size:10px!important;font-weight:900!important;
+  color:#9fb4ca!important;font-size:10px!important;font-weight:900!important;
   letter-spacing:1.15px!important;padding:5px 10px 7px!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button{
   min-height:45px!important;padding:8px 11px!important;border-radius:11px!important;
-  color:#304b68!important;background:transparent!important;
+  color:#e0eaf5!important;background:transparent!important;
   font-size:13px!important;font-weight:750!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button:hover{
-  background:#f0f5fc!important;border-color:#dce7f4!important;
+  background:#1b3858!important;border-color:#3b5f86!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.active{
-  background:#eaf2ff!important;color:#2457a6!important;
-  border-color:#cbdcf3!important;box-shadow:inset 3px 0 #2864d8!important;
+  background:#2457a6!important;color:#fff!important;
+  border-color:#4d86d1!important;box-shadow:inset 3px 0 #55b7e8!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-icon{
-  background:#edf3fb!important;color:#2864d8!important;
+  background:#1c3b5c!important;color:#8fc4ff!important;
   width:31px!important;height:31px!important;flex-basis:31px!important;
   border-radius:10px!important;font-size:15px!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.active .wh-nav-icon{
-  background:#dceaff!important;color:#1f4fae!important;
+  background:#d9edff!important;color:#17477e!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.wh-nav-signout{
-  margin-top:6px!important;border:1px solid #f1d6d8!important;
-  background:#fff7f7!important;color:#b33d49!important;
+  margin-top:6px!important;border:1px solid #75434e!important;
+  background:#3b2631!important;color:#ffc2c8!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.wh-nav-signout .wh-nav-icon{
-  background:#fde9ea!important;color:#b33d49!important;
+  background:#59323e!important;color:#ffd9de!important;
  }
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{
   content:""!important;position:fixed!important;
@@ -1201,7 +1201,7 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{
    top:calc(env(safe-area-inset-top) + 60px)!important;
    max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
-   width:min(330px,88vw)!important;
+   width:min(290px,82vw)!important;
    padding:14px 12px calc(20px + env(safe-area-inset-bottom))!important;
   }
  }
