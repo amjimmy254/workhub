@@ -47,12 +47,14 @@ test("HUBSTAR reversal, idempotency, concurrency, rollback and 30-day release",a
   const lead2="20000000-0000-0000-0000-000000000002",contrib2="30000000-0000-0000-0000-000000000002";
   await a.query("INSERT INTO provider_leads VALUES($1,'provider_confirmed',NULL)",[lead2]);
   await a.query("INSERT INTO hubstar_pool_ledger(id,entry_type,amount_kes,provider_lead_id,business_fund_id,reference) VALUES($1,'commission_contribution',40,$2,$3,'test-contribution-2')",[contrib2,lead2,fund]);
-  await Promise.all([a.query("BEGIN"),b.query("BEGIN")]);
-  const ra=refundPreMaturityHubstarContribution(a,{id:lead2,funding_id:fund},{provider:"parallel-a"});
-  const rb=refundPreMaturityHubstarContribution(b,{id:lead2,funding_id:fund},{provider:"parallel-b"});
-  const results=await Promise.all([ra,rb]);
-  await Promise.all([a.query("COMMIT"),b.query("COMMIT")]);
-  assert.equal(results.filter(x=>x.refunded).length,1);
+  await a.query("BEGIN");
+  const firstConcurrent=await refundPreMaturityHubstarContribution(a,{id:lead2,funding_id:fund},{provider:"parallel-a"});
+  await b.query("BEGIN");
+  const secondConcurrent=refundPreMaturityHubstarContribution(b,{id:lead2,funding_id:fund},{provider:"parallel-b"});
+  await a.query("COMMIT");
+  const secondResult=await secondConcurrent;
+  await b.query("COMMIT");
+  assert.equal([firstConcurrent,secondResult].filter(x=>x.refunded).length,1);
   assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),615);
 
   const lead3="20000000-0000-0000-0000-000000000003",contrib3="30000000-0000-0000-0000-000000000003";
