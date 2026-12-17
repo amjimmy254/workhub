@@ -15,6 +15,7 @@ test('daily check-in points are predictable and non-cash',()=>{
 
 test('Nairobi calendar dates roll back correctly across month and year boundaries',()=>{
  assert.equal(previousDate('2026-01-01'),'2025-12-31');
+ assert.equal(previousDate('2026-12-18'),'2026-12-17');
  assert.equal(previousDate('2026-03-01'),'2026-02-28');
  assert.equal(previousDate('2024-03-01'),'2024-02-29');
 });
