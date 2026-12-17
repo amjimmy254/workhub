@@ -8,6 +8,7 @@ test('daily check-in points are predictable and non-cash',()=>{
  assert.equal(streakReward(3),15);
  assert.equal(streakReward(4),5);
  assert.equal(streakReward(7),50);
+ assert.equal(streakReward(14),5);
  assert.equal(streakReward(30),250);
  assert.equal(streakReward(31),5);
 });
