@@ -161,6 +161,21 @@ function bitlabsWallUrl(req) {
   url.searchParams.set("sdk","TAB");
   return url.toString();
 }
+function providerConnectionStatus(env = process.env) {
+  const truth = key => env[key] === "true";
+  const present = key => Boolean(String(env[key] || "").trim());
+  const monlixReady = truth("WORKHUB_MONLIX_ENABLED") && present("MONLIX_APP_ID") && present("MONLIX_API_KEY") && present("MONLIX_SECRET_KEY");
+  const pubscaleReady = truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") && /^[0-9]{8}$/.test(String(env.PUBSCALE_OFFERWALL_APP_ID || "").trim()) && present("PUBSCALE_OFFERWALL_PUB_KEY");
+  const bitlabsReady = truth("WORKHUB_BITLABS_ENABLED") && truth("WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED") && present("BITLABS_APP_TOKEN") && present("BITLABS_APP_SECRET");
+  const timewallCallbackReady = present("TIMEWALL_SECRET_KEY");
+  return {
+    monlix: { status: monlixReady ? "configured" : (truth("WORKHUB_MONLIX_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: monlixReady, message: monlixReady ? "Connection settings are configured; live Kenya inventory is checked when you open the page." : "Waiting for provider approval and WORKHUB-specific credentials." },
+    pubscale: { status: pubscaleReady ? "configured" : (truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: pubscaleReady, message: pubscaleReady ? "Connection settings are configured; eligible Kenya offers are checked live." : "Waiting for PubScale approval and its dedicated offerwall credentials." },
+    bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
+    timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." }
+  };
+}
+
 function pubscaleConfig() {
   return {
     secret: String(process.env.PUBSCALE_SECRET_KEY || "").trim(),
@@ -367,6 +382,8 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       return json(res, { error: e.message || "Could not launch this PubScale offer." }, 400);
     }
   });
+
+  app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:providerConnectionStatus()}));
 
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
@@ -697,4 +714,4 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   });
 }
 
-module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer};
+module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus};
