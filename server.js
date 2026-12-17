@@ -113,7 +113,7 @@ registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 registerSocial(app,{pool,auth,admin,tx,json,ledger});
-registerGrowth(app,{pool,auth,json});
+registerGrowth(app,{pool,auth,admin,json});
 registerEngagement(app,{pool,auth,json});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
