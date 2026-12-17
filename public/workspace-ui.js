@@ -1022,24 +1022,24 @@ function mountPayoutMethods(walletPane){
 
  const type=card.querySelector("#whPayoutType"),detail=card.querySelector("#whPayoutDetail"),detailLabel=card.querySelector("#whPayoutDetailLabel"),label=card.querySelector("#whPayoutLabel"),network=card.querySelector("#whPayoutNetwork"),networkLabel=card.querySelector("#whPayoutNetworkLabel"),list=card.querySelector("#whPayoutMethodList"),save=card.querySelector("#whPayoutSave"),status=card.querySelector("#whPayoutStatus");
  const names={mpesa:"M-Pesa",bank:"Bank account",paypal:"PayPal",crypto:"Crypto wallet"},icons={mpesa:"M",bank:"▤",paypal:"P",crypto:"◇"};
- let methods=[],editingId=null;
+ let methods=[],editingId=null,withdrawalsEnabled=false;
  const mask=m=>{const v=String(m.destination||"");if(m.type==="paypal"){const p=v.split("@");return p.length===2?p[0].slice(0,2)+"•••@"+p[1]:"••••";}return v.length>8?v.slice(0,3)+"••••"+v.slice(-3):"••••";};
  const render=()=>{
-  list.innerHTML=methods.length?methods.map(m=>'<article class="wh-payout-item"><div class="wh-payout-item-main"><span class="wh-payout-icon">'+icons[m.type]+'</span><div class="wh-payout-item-copy"><b>'+esc(names[m.type]||"Payment method")+'</b><small>'+esc(m.label)+' · '+esc(mask(m))+(m.network?" · "+esc(m.network):"")+'</small><span class="'+(m.type==="mpesa"?"wh-payout-default":"wh-payout-coming")+'">'+(m.type==="mpesa"?"AVAILABLE FOR WITHDRAWAL":"COMING SOON · NOT ACTIVE")+'</span></div></div><div class="wh-payout-item-actions"><button type="button" class="wh-secondary" data-payout-edit="'+esc(m.id)+'">Edit</button><button type="button" class="wh-secondary" data-payout-delete="'+esc(m.id)+'">Remove</button></div></article>').join(""):'<div class="wh-payout-empty">No payment methods registered. Add one below before requesting a withdrawal.</div>';
+  list.innerHTML=methods.length?methods.map(m=>'<article class="wh-payout-item"><div class="wh-payout-item-main"><span class="wh-payout-icon">'+icons[m.type]+'</span><div class="wh-payout-item-copy"><b>'+esc(names[m.type]||"Payment method")+'</b><small>'+esc(m.label)+' · '+esc(mask(m))+(m.network?" · "+esc(m.network):"")+'</small><span class="'+(m.type==="mpesa"&&withdrawalsEnabled?"wh-payout-default":"wh-payout-coming")+'">'+(m.type==="mpesa"?(withdrawalsEnabled?"AVAILABLE FOR WITHDRAWAL":"SAVED · WITHDRAWALS NOT ENABLED"):"COMING SOON · NOT ACTIVE")+'</span></div></div><div class="wh-payout-item-actions"><button type="button" class="wh-secondary" data-payout-edit="'+esc(m.id)+'">Edit</button><button type="button" class="wh-secondary" data-payout-delete="'+esc(m.id)+'">Remove</button></div></article>').join(""):'<div class="wh-payout-empty">No payment methods registered. Add one below before requesting a withdrawal.</div>';
   if(form){
    let field=form.querySelector("#whPayoutChoice");
    if(!field){const wrap=document.createElement("label");wrap.id="whPayoutChoiceWrap";wrap.innerHTML='REGISTERED PAYOUT METHOD <select id="whPayoutChoice" name="payoutMethodId" required><option value="">Choose a registered payout method</option></select><small>Select the exact destination you want this withdrawal sent to.</small>';field=wrap.querySelector("select");const submit=form.querySelector('button[type="submit"]');form.insertBefore(wrap,submit||null);}
    const selected=field.value;
-   field.innerHTML='<option value="">Choose a registered payout method</option>'+methods.map(m=>'<option value="'+esc(m.id)+'" '+(m.type!=="mpesa"?"disabled":"")+'>'+esc(m.label)+' · '+esc(names[m.type])+' · '+(m.type==="mpesa"?"Available":"Coming soon")+'</option>').join("");
+   field.innerHTML='<option value="">Choose a registered payout method</option>'+methods.map(m=>'<option value="'+esc(m.id)+'" '+(m.type!=="mpesa"||!withdrawalsEnabled?"disabled":"")+'>'+esc(m.label)+' · '+esc(names[m.type])+' · '+(m.type==="mpesa"?(withdrawalsEnabled?"Available":"Setup pending"):"Coming soon")+'</option>').join("");
    if(methods.some(m=>m.id===selected&&m.type==="mpesa"))field.value=selected;
    field.required=true;
-   const button=form.querySelector('button[type="submit"]');if(button)button.textContent="Request withdrawal";
+   const button=form.querySelector('button[type="submit"]');if(button){button.textContent=withdrawalsEnabled?"Request withdrawal":"Withdrawals not enabled yet";button.disabled=!withdrawalsEnabled;}
   }
  };
- const load=async()=>{try{const d=await api("/api/my/payout-methods");methods=Array.isArray(d.methods)?d.methods:[];render();}catch(e){status.textContent="Could not load your registered payout methods: "+e.message;}};
+ const load=async()=>{try{const d=await api("/api/my/payout-methods");methods=Array.isArray(d.methods)?d.methods:[];withdrawalsEnabled=d.withdrawalsEnabled===true;render();}catch(e){status.textContent="Could not load your registered payout methods: "+e.message;}};
  const update=()=>{
   const t=type.value,copy={mpesa:["M-PESA PHONE NUMBER","0712345678 or +254712345678"],bank:["BANK ACCOUNT DETAILS","Bank name, account name and account number"],paypal:["PAYPAL EMAIL ADDRESS","name@example.com"],crypto:["CRYPTO WALLET ADDRESS","Paste wallet address"]}[t]||["DESTINATION","Enter payout destination"];
-  detailLabel.firstChild.textContent=copy[0];detail.placeholder=copy[1];detail.inputMode=t==="mpesa"?"tel":"text";networkLabel.hidden=t!=="crypto";status.textContent=t==="mpesa"?"M-Pesa is active and can be selected when withdrawing.":"";
+  detailLabel.firstChild.textContent=copy[0];detail.placeholder=copy[1];detail.inputMode=t==="mpesa"?"tel":"text";networkLabel.hidden=t!=="crypto";status.textContent=t==="mpesa"?(withdrawalsEnabled?"M-Pesa withdrawals are configured and available.":"You can save this M-Pesa number now, but WORKHUB withdrawals are not enabled yet."):"";
  };
  const reset=()=>{editingId=null;type.value="";detail.value="";label.value="";network.value="";card.querySelector("#whPayoutEditorTitle").textContent="Add a payment method";save.textContent="Save payment method";update();};
  type.addEventListener("change",update);
