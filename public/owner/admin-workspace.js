@@ -93,7 +93,8 @@ async function loadProviderLeads(){
   const html=rows.map(l=>{
    const pending=l.status==="provider_confirmed";
    const reward=Number(l.calculatedRewardKes||0);
-   const eligible=funds.filter(f=>Number(f.available_amount)>=reward);
+   const hubstarContribution=Math.floor(Math.max(0,Number(l.calculatedGrossKes||0)-reward)*0.10);
+   const eligible=funds.filter(f=>Number(f.available_amount)>=reward+hubstarContribution);
    const eligibleSettlements=settlements.filter(x=>Number(x.unallocatedKes)>=Number(l.calculatedGrossKes||0));
    let controls="";
    if(pending){
