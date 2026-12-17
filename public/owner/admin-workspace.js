@@ -98,7 +98,7 @@ async function loadProviderLeads(){
    let controls="";
    if(pending){
     controls='<label>Converted provider settlement</label><select id="awProviderSettlement-'+esc(l.id)+'"><option value="">Select settlement</option>'+eligibleSettlements.map(x=>'<option value="'+esc(x.id)+'" data-fund="'+esc(x.business_fund_id)+'">'+esc(x.provider_name)+' · '+esc(x.provider_reference)+' · unallocated '+kes(x.unallocatedKes)+'</option>').join("")+'</select><label>Verified KES fund (must match settlement)</label><select id="awProviderFund-'+esc(l.id)+'">'+eligible.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · available '+kes(f.available_amount)+'</option>').join("")+'</select>';
-    controls+=eligible.length?'<button type="button" data-approve-provider="'+esc(l.id)+'">Approve & credit calculated reward</button>':'<p class="muted">No verified KES fund has enough available money for this reward.</p>';
+    controls+=eligible.length&&eligibleSettlements.length?'<button type="button" data-approve-provider="'+esc(l.id)+'">Approve, pay & fund HUBSTAR</button>':'<p class="muted">A converted settlement and matching KES fund are required.</p>';
     controls+=' <button type="button" data-reject-provider="'+esc(l.id)+'">Reject lead</button>';
    }else{
     controls='<p class="muted">'+(l.status==="paid"?"Credited: "+kes(l.reward_kes)+" · Owner share recorded: "+kes(l.owner_share_kes):"No payment issued.")+'</p>';
@@ -109,10 +109,11 @@ async function loadProviderLeads(){
   }).join("");
   $("#awProviderLeadRows").innerHTML=html||'<p class="muted">No provider leads recorded yet.</p>';
   $("#awProviderLeadRows").querySelectorAll("[data-approve-provider]").forEach(button=>button.onclick=async()=>{
-   const id=button.dataset.approveProvider,fundingId=$("#awProviderFund-"+id)?.value;
-   if(!fundingId){alert("Select a verified KES fund first.");return;}
-   if(!confirm("Approve this provider-confirmed task and credit the automatically calculated member reward?"))return;
-   try{const x=await post("/api/admin/provider-leads/"+id+"/approve",{fundingId});alert(x.message+" Member: "+kes(x.rewardKes)+" · WORKHUB: "+kes(x.ownerShareKes));loadProviderLeads();loadFinanceOps();}
+   const id=button.dataset.approveProvider,fundingId=$("#awProviderFund-"+id)?.value,settlementId=$("#awProviderSettlement-"+id)?.value,selected=$("#awProviderSettlement-"+id)?.selectedOptions[0];
+   if(!fundingId||!settlementId){alert("Select the converted settlement and its verified KES fund.");return;}
+   if(selected?.dataset.fund!==fundingId){alert("The selected KES fund must match the settlement.");return;}
+   if(!confirm("Approve this task, pay the member and allocate 10% of owner commission to HUBSTAR?"))return;
+   try{const x=await post("/api/admin/provider-leads/"+id+"/approve",{fundingId,settlementId});alert(x.message+" Member: "+kes(x.rewardKes)+" · HUBSTAR: "+kes(x.hubstarContributionKes));loadProviderLeads();loadFinanceOps();}
    catch(error){alert(error.message);}
   });
   $("#awProviderLeadRows").querySelectorAll("[data-reject-provider]").forEach(button=>button.onclick=async()=>{
