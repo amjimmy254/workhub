@@ -20,6 +20,7 @@ function registerGrowth(app,{pool,auth,admin,json,tx}){
   try{
    const today=nairobiDate(),yesterday=previousDate(today);
    const result=await tx(async c=>{
+    await c.query("SELECT id FROM members WHERE id=$1 FOR UPDATE",[req.user.id]);
     const existing=await c.query("SELECT streak_count,points_awarded FROM workhub_engagement_checkins WHERE member_id=$1 AND local_date=$2",[req.user.id,today]);
     if(existing.rowCount)return{alreadyCheckedIn:true,streak:Number(existing.rows[0].streak_count),awarded:Number(existing.rows[0].points_awarded)};
     const prior=await c.query("SELECT streak_count,local_date FROM workhub_engagement_checkins WHERE member_id=$1 AND local_date<$2 ORDER BY local_date DESC LIMIT 1",[req.user.id,today]);
