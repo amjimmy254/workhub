@@ -101,12 +101,21 @@ async function loadProviderLeads(){
     controls='<label>Converted provider settlement</label><select id="awProviderSettlement-'+esc(l.id)+'"><option value="">Select settlement</option>'+eligibleSettlements.map(x=>'<option value="'+esc(x.id)+'" data-fund="'+esc(x.business_fund_id)+'">'+esc(x.provider_name)+' · '+esc(x.provider_reference)+' · unallocated '+kes(x.unallocatedKes)+'</option>').join("")+'</select><label>Verified KES fund (must match settlement)</label><select id="awProviderFund-'+esc(l.id)+'">'+eligible.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · available '+kes(f.available_amount)+'</option>').join("")+'</select>';
     controls+=eligible.length&&eligibleSettlements.length?'<button type="button" data-approve-provider="'+esc(l.id)+'">Approve, pay & fund HUBSTAR</button>':'<p class="muted">A converted settlement and matching KES fund are required.</p>';
     controls+=' <button type="button" data-reject-provider="'+esc(l.id)+'">Reject lead</button>';
+   }else if(l.status==="paid"){
+    controls='<p class="muted">Credited to member: '+kes(l.reward_kes)+' · Owner share recorded: '+kes(l.owner_share_kes)+'</p>';
+   }else if(l.status==="reversal_after_payment"){
+    controls='<p style="color:#9a4b18;font-weight:700">REVIEW REQUIRED: provider reversal arrived after member payment. No automatic wallet deduction has been made.</p><p class="muted">Check the member reward and any matured HUBSTAR allocation before deciding on a separately authorised recovery.</p>';
+   }else if(l.status==="provider_reversed"){
+    controls='<p class="muted">Provider reversed before member payment. No member reward was issued.</p>';
    }else{
-    controls='<p class="muted">'+(l.status==="paid"?"Credited: "+kes(l.reward_kes)+" · Owner share recorded: "+kes(l.owner_share_kes):"No payment issued.")+'</p>';
+    controls='<p class="muted">No member payment issued · '+esc(l.status)+'</p>';
    }
    const gross=Number(l.calculatedGrossKes||0);
    const owner=gross-reward;
-   return '<article style="padding:13px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><b>'+esc(l.provider)+' · '+esc(l.task_name)+'</b><p>'+esc(l.member_name)+' · '+esc(l.status)+'</p><p>Provider payout: $'+Number(l.provider_payout_usd||0).toFixed(2)+' · Gross at KSh '+Number(l.calculationRate||130)+'/USD: '+kes(gross)+'</p><p><b>Member reward ('+Number(l.calculationMemberSharePercent||43)+'%): '+kes(reward)+'</b> · Owner share ('+Number(l.calculationOwnerSharePercent||57)+'%): '+kes(owner)+'</p>'+controls+'</article>';
+   const hubstarState=!l.hubstar_contribution_id?"No contribution recorded":l.hubstar_reversed_at?"Returned to original business fund":l.hubstar_released_at?"Matured and released to HUBSTAR":"Reserved; awaiting 30-day maturity";
+   const hubstarReview=l.status==="reversal_after_payment"&&l.hubstar_released_at?" · MATURED CONTRIBUTION NEEDS REVIEW": "";
+   const hubstarHtml='<section style="margin-top:10px;padding:10px;border:1px solid #dce8df;border-radius:10px;background:#f7faf8"><b>HUBSTAR reconciliation</b><p>Contribution: '+(l.hubstar_contribution_id?kes(l.hubstar_contribution_kes):"—")+' · '+esc(hubstarState)+esc(hubstarReview)+'</p>'+(l.hubstar_fund_name?'<p>Original business fund: '+esc(l.hubstar_fund_name)+'</p>':"")+(l.hubstar_reversal_kes?'<p>Returned: '+kes(l.hubstar_reversal_kes)+' · '+esc(l.hubstar_reversal_at||"")+'</p>':"")+'</section>';
+   return '<article style="padding:13px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><b>'+esc(l.provider)+' · '+esc(l.task_name)+'</b><p>'+esc(l.member_name)+' · '+esc(l.status)+'</p><p>Provider payout: $'+Number(l.provider_payout_usd||0).toFixed(2)+' · Gross: '+kes(gross)+'</p><p><b>Member reward: '+kes(reward)+'</b> · Owner share: '+kes(owner)+'</p>'+controls+hubstarHtml+'</article>';
   }).join("");
   $("#awProviderLeadRows").innerHTML='<section style="padding:12px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><b>HUBSTAR reward pool</b><p>Available: '+kes(d.hubstar?.balanceKes||0)+' · Funding: 10% of owner commission · Referral reward: KSh 20</p></section>'+(html||'<p class="muted">No provider leads recorded yet.</p>');
   $("#awProviderLeadRows").querySelectorAll("[data-approve-provider]").forEach(button=>button.onclick=async()=>{
