@@ -1708,3 +1708,40 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Ensure WORKHUB assignment category cards keep readable text on blue surfaces. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button{
+  background:#eaf2ff!important;background-image:none!important;
+  color:#183653!important;border:1px solid #d3e2f5!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button b,
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button small,
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button em,
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button>span{
+  color:#183653!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button small{
+  color:#526b86!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button em{
+  color:#2457a6!important;font-weight:900!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button .wh-task-category-button-icon{
+  background:#d8e8ff!important;color:#2457a6!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button.active{
+  background:#dceaff!important;border-color:#8eb3e8!important;
+  box-shadow:inset 0 0 0 1px #8eb3e8!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button.active b,
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button.active small,
+ body.wh-authenticated main.wrap>#memberArea>#whShell #whTaskCategories .wh-task-category-button.active em{
+  color:#183653!important;
+ }
+ `;
+ document.head.appendChild(style);
+})();
