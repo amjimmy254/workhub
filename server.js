@@ -11,7 +11,7 @@ const {registerGrowth}=require("./growth-routes");
 const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false}));
-app.use(express.static(path.join(__dirname,"public")));
+
 const JWT_SECRET=process.env.JWT_SECRET||(process.env.NODE_ENV==="production"?"":"local-development-only-change-me");
 if(!JWT_SECRET)throw new Error("JWT_SECRET must be configured in production.");
 if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL must point to the dedicated WORKHUB Neon database.");
@@ -36,6 +36,8 @@ async function sendVerificationCode(memberId,email){
  if(!response.ok){const detail=await response.text().catch(()=>"");console.error("WORKHUB_RESEND_FAILED",response.status,detail.slice(0,300));throw Error("We could not send your verification email. Please try again in a minute.");}
 }
 function admin(req,res,next){if(req.user?.role!=="admin")return json(res,{error:"Admin access required."},403);next();}
+app.use("/owner",auth,admin,express.static(path.join(__dirname,"public","owner"),{index:"index.html",fallthrough:false}));
+app.use(express.static(path.join(__dirname,"public")));
 async function ledger(db,p){const amount=Number(p.amount),dir=amount<0?"debit":"credit";const type=({task_service_fee:"task_fee",withdrawal_refund:"refund"})[p.type]||p.type;await db.query("INSERT INTO wallet_transactions(id,wallet_id,member_id,transaction_type,direction,amount,balance_after,reference_type,idempotency_key,description,bucket,entry_type,reference,status) VALUES($1,$2,$3,$4,$5,$6,$7,'workhub',$8,$9,$10,$11,$8,$12)",[id(),p.walletId,p.memberId,type,dir,Math.abs(amount),p.balance,p.reference,p.description,p.bucket,p.type,p.status||"confirmed"]);}
 function providerHeaders(){const k=process.env.PALPLUSS_API_KEY;if(!k)throw Error("PalPluss is not configured.");return{Authorization:"Basic "+Buffer.from(k+":").toString("base64"),"Content-Type":"application/json",Accept:"application/json"};}
 function callbackUrl(){if(!process.env.WORKHUB_PUBLIC_URL)throw Error("WORKHUB_PUBLIC_URL must be configured.");return new URL("/api/palpluss/webhook",process.env.WORKHUB_PUBLIC_URL).toString();}
