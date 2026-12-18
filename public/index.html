@@ -291,7 +291,7 @@ async function loadWorkspace(){
  $("#memberArea").classList.remove("hidden");
  $("#earningsBalance").textContent=money(user.earnings_balance);
  $("#pendingBalance").textContent=money(user.pending_earnings);
- $("#dailyLimit").textContent="No daily cap";
+ const dailyLimit=$("#dailyLimit");if(dailyLimit)dailyLimit.textContent="No daily cap";
  document.body.classList.add("wh-authenticated");
  await loadTasks();await loadProviderOffers();
  return true;
