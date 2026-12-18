@@ -1,5 +1,6 @@
 const NAIROBI_TZ = "Africa/Nairobi";
 function dailyCheckinPoints(streak){return streak===1?5:streak===2?10:streak===3?15:streak===7?50:streak===30?250:5;}
+function cashRewardForCheckin(weekday,weekdayCheckins){return Number(weekday)===5?(Number(weekdayCheckins)===5?20:0):5;}
 function registerEngagement(app,{pool,auth,admin,json,ledger}){
   app.get("/api/my/engagement",auth,async(req,res)=>{
     try{
@@ -8,12 +9,12 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
       let streak=0,cursor=new Date(today+"T00:00:00Z");
       for(const row of rows){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else if(d.getTime()<cursor.getTime())break;}
       const claimed=rows.some(x=>String(x.checkin_date).slice(0,10)===today);
-      const [checkinTotals,challengePoints,pointLeaders,cashTotals,walletInfo,weekInfo,minimumInfo]=await Promise.all([
+      const [checkinTotals,challengePoints,cashTotals,walletInfo,weekInfo,minimumInfo,pointLeaders]=await Promise.all([
         pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_daily_checkins WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_challenge_rewards WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(SUM(amount_kes),0)::int AS total,COUNT(*) FILTER(WHERE amount_kes>0)::int AS paid_days FROM member_cash_rewards WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(earnings_balance,0)::bigint AS balance FROM wallets WHERE member_id=$1",[req.user.id]),
-        pool.query("SELECT COUNT(*)::int AS days FROM member_daily_checkins WHERE member_id=$1 AND checkin_date >= date_trunc('week', (now() AT TIME ZONE 'Africa/Nairobi'))::date AND checkin_date <= (now() AT TIME ZONE 'Africa/Nairobi')::date",[req.user.id]),
+        pool.query("SELECT COUNT(*)::int AS days FROM member_daily_checkins WHERE member_id=$1 AND checkin_date >= date_trunc('week', (now() AT TIME ZONE 'Africa/Nairobi'))::date AND checkin_date <= LEAST((now() AT TIME ZONE 'Africa/Nairobi')::date,date_trunc('week',(now() AT TIME ZONE 'Africa/Nairobi'))::date+4)",[req.user.id]),
         pool.query("SELECT minimum_withdrawal_balance FROM workhub_finance_settings WHERE singleton=true"),
         pool.query("SELECT COALESCE(NULLIF(m.username,''),'Member-'||upper(substr(replace(m.id::text,'-',''),1,4))) AS display_name,(COALESCE((SELECT SUM(d.points_earned) FROM member_daily_checkins d WHERE d.member_id=m.id),0)+COALESCE((SELECT SUM(r.points_earned) FROM member_challenge_rewards r WHERE r.member_id=m.id),0))::int AS points FROM members m WHERE m.account_status='active' AND m.role IN ('member','worker') AND (EXISTS(SELECT 1 FROM member_daily_checkins d WHERE d.member_id=m.id) OR EXISTS(SELECT 1 FROM member_challenge_rewards r WHERE r.member_id=m.id)) ORDER BY points DESC LIMIT 10")
       ]);
@@ -39,7 +40,7 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
       let cashAmount=5,cashReason="daily_checkin";
       if(calendar.weekday===5){
         const weekdays=Number((await client.query("SELECT COUNT(*)::int AS n FROM member_daily_checkins WHERE member_id=$1 AND checkin_date BETWEEN $2::date AND $3::date",[req.user.id,calendar.week_start,day])).rows[0].n||0);
-        cashAmount=weekdays===5?20:0;
+        cashAmount=cashRewardForCheckin(calendar.weekday,weekdays);
         cashReason=weekdays===5?"friday_streak_bonus":"friday_streak_missed";
       }
       const cashReference="daily-checkin:"+req.user.id+":"+day;
@@ -78,4 +79,4 @@ async function ensureEngagementSchema(pool){
     return json(res,{totals:totals.rows[0],rewards:recent.rows});
   });
 }
-module.exports={registerEngagement,ensureEngagementSchema,dailyCheckinPoints};
+module.exports={registerEngagement,ensureEngagementSchema,dailyCheckinPoints,cashRewardForCheckin};
