@@ -1243,7 +1243,7 @@ async function loadTasks(){
   tasks=taskData.tasks||[];
   const participations=participationData.participations||[];
   joined=new Set([...participations.map(x=>x.task_id),...(submissionData.submissions||[]).map(x=>x.task_id)]);
-  profileSkills=String(profileData.profile?.skills||"").toLowerCase().split(/[,;|\\/\\n]+/).map(x=>x.trim()).filter(x=>x.length>=3);
+  profileSkills=String(profileData.profile?.skills||"").toLowerCase().split(/[,;|\/\n]+/).map(x=>x.trim()).filter(x=>x.length>=3);
   interestCounts=participations.reduce((counts,item)=>{if(item.department)counts[item.department]=(counts[item.department]||0)+1;return counts;},{});
   renderCategories();render();
   if(search)search.oninput=render;
