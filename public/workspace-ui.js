@@ -1356,6 +1356,16 @@ window.addEventListener("workhub:workspace-ready",()=>{
  if(area&&!area.classList.contains("hidden")){
   document.body.classList.add("wh-authenticated");
   mount();
+  const nav=$("#whNavigation");
+  const existingAdminNav=$("#whAdminNavigation");
+  if(user&&user.role==="admin"&&nav&&!existingAdminNav){
+   const group=document.createElement("div");
+   group.id="whAdminNavigation";
+   group.className="wh-nav-group";
+   group.innerHTML='<div class="wh-nav-heading">PRIVATE</div><button type="button" id="whOpenAdminWorkspace"><span class="wh-nav-icon">⚙</span><span>Admin Workspace</span></button>';
+   nav.append(group);
+   group.querySelector("#whOpenAdminWorkspace").addEventListener("click",()=>{window.location.href="/owner/";});
+  }else if(user&&user.role!=="admin"&&existingAdminNav){existingAdminNav.remove();}
   show("overview");
   loadUpdates();
   loadHeaderAccount();
