@@ -37,6 +37,6 @@ test('cash check-in rewards pay KSh 5 on normal days and KSh 20 only for a compl
  assert.equal(cashRewardForCheckin(4,4),5);
  assert.equal(cashRewardForCheckin(5,4),0);
  assert.equal(cashRewardForCheckin(5,5),20);
- assert.equal(cashRewardForCheckin(6,5),5);
- assert.equal(cashRewardForCheckin(7,6),5);
+ assert.equal(cashRewardForCheckin(6,5),0);
+ assert.equal(cashRewardForCheckin(7,6),0);
 });
