@@ -1844,3 +1844,43 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Keep the signed-in member identity anchored on the left on every workspace destination. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;position:relative!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-menu-toggle{
+  order:0!important;flex:0 0 auto!important;margin:0 10px 0 0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{
+  order:1!important;display:flex!important;flex:1 1 auto!important;
+  min-width:0!important;max-width:calc(100% - 100px)!important;
+  margin:0 auto 0 0!important;padding:0!important;
+  position:static!important;left:auto!important;right:auto!important;
+  transform:none!important;float:none!important;text-align:left!important;
+  align-items:flex-start!important;justify-content:center!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting{
+  display:block!important;width:100%!important;margin:0!important;
+  text-align:left!important;white-space:nowrap!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions{
+  order:2!important;position:absolute!important;right:12px!important;left:auto!important;
+  top:50%!important;transform:translateY(-50%)!important;margin:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-header-actions{
+  display:none!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{max-width:calc(100% - 88px)!important;}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions{right:10px!important;}
+ }
+ `;
+ document.head.appendChild(s);
+})();
