@@ -232,6 +232,10 @@ async function loadWorkspace(){
   throw e;
  }
  user=d.user;
+ if(user.role==="admin"&&!window.location.pathname.startsWith("/owner")){
+  if(!window.__workhubAdminRedirecting){window.__workhubAdminRedirecting=true;window.location.replace("/owner/");}
+  return true;
+ }
  $("#welcome").textContent="Welcome, "+(user.name||"member");
  $("#memberArea").classList.remove("hidden");
  $("#earningsBalance").textContent=money(user.earnings_balance);
