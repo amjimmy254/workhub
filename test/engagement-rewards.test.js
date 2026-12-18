@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {dailyCheckinPoints}=require('../engagement-routes');
+const {dailyCheckinPoints,cashRewardForCheckin}=require('../engagement-routes');
 const {levelFor,mondayOf,CHALLENGE_POINTS}=require('../growth-routes');
 
 test('daily check-in points follow the published non-cash schedule',()=>{
@@ -29,4 +29,14 @@ test('work levels remain based on approved assignments',()=>{
  assert.equal(levelFor(15).name,'Contributor');
  assert.equal(levelFor(40).name,'Professional');
  assert.equal(levelFor(100).name,'Elite');
+});
+
+test('cash check-in rewards pay KSh 5 on normal days and KSh 20 only for a complete Friday weekday streak',()=>{
+ assert.equal(cashRewardForCheckin(1,1),5);
+ assert.equal(cashRewardForCheckin(2,2),5);
+ assert.equal(cashRewardForCheckin(4,4),5);
+ assert.equal(cashRewardForCheckin(5,4),0);
+ assert.equal(cashRewardForCheckin(5,5),20);
+ assert.equal(cashRewardForCheckin(6,5),5);
+ assert.equal(cashRewardForCheckin(7,6),5);
 });
