@@ -1,6 +1,6 @@
 const NAIROBI_TZ = "Africa/Nairobi";
 function dailyCheckinPoints(streak){return streak===1?5:streak===2?10:streak===3?15:streak===7?50:streak===30?250:5;}
-function cashRewardForCheckin(weekday,weekdayCheckins){return Number(weekday)===5?(Number(weekdayCheckins)===5?20:0):5;}
+function cashRewardForCheckin(weekday,weekdayCheckins){const day=Number(weekday);return day>=1&&day<=4?5:day===5&&Number(weekdayCheckins)===5?20:0;}
 function registerEngagement(app,{pool,auth,admin,json,ledger}){
   app.get("/api/my/engagement",auth,async(req,res)=>{
     try{
@@ -37,7 +37,7 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
       const bonus=Math.max(0,earned-5);
       await client.query("UPDATE member_daily_checkins SET points_earned=$3 WHERE member_id=$1 AND checkin_date=$2",[req.user.id,day,earned]);
       const calendar=(await client.query("SELECT extract(isodow FROM $1::date)::int AS weekday,($1::date - (extract(isodow FROM $1::date)::int-1))::date::text AS week_start",[day])).rows[0];
-      let cashAmount=5,cashReason="daily_checkin";
+      let cashAmount=cashRewardForCheckin(calendar.weekday,0),cashReason=calendar.weekday>=1&&calendar.weekday<=4?"daily_checkin":"no_cash_reward";
       if(calendar.weekday===5){
         const weekdays=Number((await client.query("SELECT COUNT(*)::int AS n FROM member_daily_checkins WHERE member_id=$1 AND checkin_date BETWEEN $2::date AND $3::date",[req.user.id,calendar.week_start,day])).rows[0].n||0);
         cashAmount=cashRewardForCheckin(calendar.weekday,weekdays);
@@ -72,7 +72,7 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
   });
 }
 async function ensureEngagementSchema(pool){
-  await pool.query("CREATE TABLE IF NOT EXISTS member_cash_rewards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,reward_date date NOT NULL,reward_type text NOT NULL CHECK(reward_type IN ('daily_checkin','friday_streak_bonus','friday_streak_missed')),amount_kes integer NOT NULL CHECK(amount_kes>=0),reference text NOT NULL UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,reward_date))");
+  await pool.query("CREATE TABLE IF NOT EXISTS member_cash_rewards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,reward_date date NOT NULL,reward_type text NOT NULL CHECK(reward_type IN ('daily_checkin','friday_streak_bonus','friday_streak_missed','no_cash_reward')),amount_kes integer NOT NULL CHECK(amount_kes>=0),reference text NOT NULL UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,reward_date))");
   await pool.query("CREATE INDEX IF NOT EXISTS member_cash_rewards_member_date_idx ON member_cash_rewards(member_id,reward_date DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS member_daily_checkins(member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,checkin_date date NOT NULL,points_earned integer NOT NULL DEFAULT 5 CHECK(points_earned>=0),created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(member_id,checkin_date))");
   await pool.query("CREATE INDEX IF NOT EXISTS member_daily_checkins_date_idx ON member_daily_checkins(checkin_date DESC)");
