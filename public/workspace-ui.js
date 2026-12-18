@@ -1356,16 +1356,6 @@ window.addEventListener("workhub:workspace-ready",()=>{
  if(area&&!area.classList.contains("hidden")){
   document.body.classList.add("wh-authenticated");
   mount();
-  const nav=$("#whNavigation");
-  const existingAdminNav=$("#whAdminNavigation");
-  if(user&&user.role==="admin"&&nav&&!existingAdminNav){
-   const group=document.createElement("div");
-   group.id="whAdminNavigation";
-   group.className="wh-nav-group";
-   group.innerHTML='<div class="wh-nav-heading">PRIVATE</div><button type="button" id="whOpenAdminWorkspace"><span class="wh-nav-icon">⚙</span><span>Admin Workspace</span></button>';
-   nav.append(group);
-   group.querySelector("#whOpenAdminWorkspace").addEventListener("click",async()=>{const button=group.querySelector("#whOpenAdminWorkspace");button.disabled=true;try{const response=await fetch("/api/admin/session",{method:"POST",headers:{Authorization:"Bearer "+(localStorage.getItem("workhub_token")||""),"Content-Type":"application/json"},body:"{}"});if(!response.ok)throw new Error("Admin session could not be opened.");window.location.href="/owner/";}catch(error){button.disabled=false;alert("Could not securely open the Admin Workspace. Please sign in again.");}});
-  }else if(user&&user.role!=="admin"&&existingAdminNav){existingAdminNav.remove();}
   show("overview");
   loadUpdates();
   loadHeaderAccount();
