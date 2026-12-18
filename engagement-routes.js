@@ -9,17 +9,18 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
       let streak=0,cursor=new Date(today+"T00:00:00Z");
       for(const row of rows){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else if(d.getTime()<cursor.getTime())break;}
       const claimed=rows.some(x=>String(x.checkin_date).slice(0,10)===today);
-      const [checkinTotals,challengePoints,cashTotals,walletInfo,weekInfo,minimumInfo,pointLeaders]=await Promise.all([
+      const [checkinTotals,challengePoints,cashTotals,walletInfo,weekInfo,cashClaimToday,minimumInfo,pointLeaders]=await Promise.all([
         pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_daily_checkins WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_challenge_rewards WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(SUM(amount_kes),0)::int AS total,COUNT(*) FILTER(WHERE amount_kes>0)::int AS paid_days FROM member_cash_rewards WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(earnings_balance,0)::bigint AS balance FROM wallets WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COUNT(*)::int AS days FROM member_daily_checkins WHERE member_id=$1 AND checkin_date >= date_trunc('week', (now() AT TIME ZONE 'Africa/Nairobi'))::date AND checkin_date <= LEAST((now() AT TIME ZONE 'Africa/Nairobi')::date,date_trunc('week',(now() AT TIME ZONE 'Africa/Nairobi'))::date+4)",[req.user.id]),
+        pool.query("SELECT EXISTS(SELECT 1 FROM member_cash_rewards WHERE member_id=$1 AND reward_date=$2::date) AS claimed",[req.user.id,today]),
         pool.query("SELECT minimum_withdrawal_balance FROM workhub_finance_settings WHERE singleton=true"),
         pool.query("SELECT COALESCE(NULLIF(m.username,''),'Member-'||upper(substr(replace(m.id::text,'-',''),1,4))) AS display_name,(COALESCE((SELECT SUM(d.points_earned) FROM member_daily_checkins d WHERE d.member_id=m.id),0)+COALESCE((SELECT SUM(r.points_earned) FROM member_challenge_rewards r WHERE r.member_id=m.id),0))::int AS points FROM members m WHERE m.account_status='active' AND m.role IN ('member','worker') AND (EXISTS(SELECT 1 FROM member_daily_checkins d WHERE d.member_id=m.id) OR EXISTS(SELECT 1 FROM member_challenge_rewards r WHERE r.member_id=m.id)) ORDER BY points DESC LIMIT 10")
       ]);
       const total=Number(checkinTotals.rows[0].total||0)+Number(challengePoints.rows[0].total||0);
-      return json(res,{today,streak,points:total,checkedInToday:claimed,cashRewards:{total:Number(cashTotals.rows[0]?.total||0),paidDays:Number(cashTotals.rows[0]?.paid_days||0),weekCheckins:Number(weekInfo.rows[0]?.days||0),weekTarget:5,weeklyBonusEligible:Number(weekInfo.rows[0]?.days||0)>=5,weeklyBonusAmount:20,balance:Number(walletInfo.rows[0]?.balance||0),minimumWithdrawal:Number(minimumInfo.rows[0]?.minimum_withdrawal_balance||800)},pointLeaders:pointLeaders.rows.map((x,i)=>({rank:i+1,displayName:x.display_name,points:Number(x.points)})),nextMilestone:streak<3?3:streak<7?7:streak<30?30:null,history:rows.slice(0,7).map(x=>({date:String(x.checkin_date).slice(0,10),points:Number(x.points_earned)})),disclaimer:"Engagement points are recognition points only. They have no cash value, cannot be withdrawn or exchanged, and are separate from approved task earnings."});
+      return json(res,{today,streak,points:total,checkedInToday:claimed,cashClaimedToday:Boolean(cashClaimToday.rows[0]?.claimed),cashRewards:{total:Number(cashTotals.rows[0]?.total||0),paidDays:Number(cashTotals.rows[0]?.paid_days||0),weekCheckins:Number(weekInfo.rows[0]?.days||0),weekTarget:5,weeklyBonusEligible:Number(weekInfo.rows[0]?.days||0)>=5,weeklyBonusAmount:20,balance:Number(walletInfo.rows[0]?.balance||0),minimumWithdrawal:Number(minimumInfo.rows[0]?.minimum_withdrawal_balance||800)},pointLeaders:pointLeaders.rows.map((x,i)=>({rank:i+1,displayName:x.display_name,points:Number(x.points)})),nextMilestone:streak<3?3:streak<7?7:streak<30?30:null,history:rows.slice(0,7).map(x=>({date:String(x.checkin_date).slice(0,10),points:Number(x.points_earned)})),disclaimer:"Engagement points are recognition points only. They have no cash value, cannot be withdrawn or exchanged, and are separate from approved task earnings."});
     }catch(e){console.error("WORKHUB_ENGAGEMENT_READ_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Daily engagement is temporarily unavailable."},503);}
   });
   app.post("/api/my/engagement/check-in",auth,async(req,res)=>{
@@ -29,13 +30,15 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
       await client.query("SELECT id FROM members WHERE id=$1 FOR UPDATE",[req.user.id]);
       const day=(await client.query("SELECT (now() AT TIME ZONE 'Africa/Nairobi')::date::text AS day")).rows[0].day;
       const prior=(await client.query("SELECT checkin_date::text FROM member_daily_checkins WHERE member_id=$1 ORDER BY checkin_date DESC LIMIT 35",[req.user.id])).rows;
-      const insert=await client.query("INSERT INTO member_daily_checkins(member_id,checkin_date,points_earned) VALUES($1,$2,5) ON CONFLICT(member_id,checkin_date) DO NOTHING RETURNING points_earned",[req.user.id,day]);
-      if(!insert.rowCount){await client.query("COMMIT");return json(res,{claimed:false,message:"You have already checked in today."});}
-      let streak=1;const cursor=new Date(day+"T00:00:00Z");cursor.setUTCDate(cursor.getUTCDate()-1);
-      for(const row of prior){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else break;}
-      const earned=dailyCheckinPoints(streak);
-      const bonus=Math.max(0,earned-5);
-      await client.query("UPDATE member_daily_checkins SET points_earned=$3 WHERE member_id=$1 AND checkin_date=$2",[req.user.id,day,earned]);
+      const pointsInsert=await client.query("INSERT INTO member_daily_checkins(member_id,checkin_date,points_earned) VALUES($1,$2,5) ON CONFLICT(member_id,checkin_date) DO NOTHING RETURNING points_earned",[req.user.id,day]);
+      let streak=0,pointsEarned=0;
+      if(pointsInsert.rowCount){
+        streak=1;
+        const cursor=new Date(day+"T00:00:00Z");cursor.setUTCDate(cursor.getUTCDate()-1);
+        for(const row of prior){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else break;}
+        pointsEarned=dailyCheckinPoints(streak);
+        await client.query("UPDATE member_daily_checkins SET points_earned=$3 WHERE member_id=$1 AND checkin_date=$2",[req.user.id,day,pointsEarned]);
+      }
       const calendar=(await client.query("SELECT extract(isodow FROM $1::date)::int AS weekday,($1::date - (extract(isodow FROM $1::date)::int-1))::date::text AS week_start",[day])).rows[0];
       let cashAmount=cashRewardForCheckin(calendar.weekday,0),cashReason=calendar.weekday>=1&&calendar.weekday<=4?"daily_checkin":"no_cash_reward";
       if(calendar.weekday===5){
@@ -44,9 +47,14 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
         cashReason=weekdays===5?"friday_streak_bonus":"friday_streak_missed";
       }
       const cashReference="daily-checkin:"+req.user.id+":"+day;
-      await client.query("INSERT INTO member_cash_rewards(member_id,reward_date,reward_type,amount_kes,reference) VALUES($1,$2,$3,$4,$5)",[req.user.id,day,cashReason,cashAmount,cashReference]);
+      const cashInsert=await client.query("INSERT INTO member_cash_rewards(member_id,reward_date,reward_type,amount_kes,reference) VALUES($1,$2,$3,$4,$5) ON CONFLICT(member_id,reward_date) DO NOTHING RETURNING amount_kes",[req.user.id,day,cashReason,cashAmount,cashReference]);
+      const cashClaimed=Boolean(cashInsert.rowCount);
+      if(!cashClaimed){
+        const existing=(await client.query("SELECT amount_kes FROM member_cash_rewards WHERE member_id=$1 AND reward_date=$2",[req.user.id,day])).rows[0];
+        cashAmount=Number(existing?.amount_kes||0);
+      }
       let cashBalance=0;
-      if(cashAmount>0){
+      if(cashClaimed&&cashAmount>0){
         const wallet=(await client.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
         if(!wallet)throw Error("Member wallet not found.");
         cashBalance=Number(wallet.earnings_balance)+cashAmount;
@@ -56,10 +64,10 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
         const wallet=(await client.query("SELECT earnings_balance FROM wallets WHERE member_id=$1",[req.user.id])).rows[0];
         cashBalance=Number(wallet?.earnings_balance||0);
       }
-      const rewardMessage=cashAmount===20?"Friday streak completed! KSh 20 has been added to your balance.":cashAmount===5?"KSh 5 has been added to your balance.":"Check-in recorded. Complete all five weekday check-ins to earn Friday's KSh 20 reward.";
-      await client.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Daily check-in reward',$2,'engagement')",[req.user.id,rewardMessage]);
+      const rewardMessage=cashClaimed?(cashAmount===20?"Friday streak completed! KSh 20 has been added to your balance.":cashAmount===5?"KSh 5 has been added to your balance.":"Check-in recorded. Complete all five weekday check-ins to earn Friday's KSh 20 reward."):(cashAmount>0?"You have already claimed today's cash reward.":"Today's check-in has already been recorded.");
+      if(cashClaimed)await client.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Daily check-in reward',$2,'engagement')",[req.user.id,rewardMessage]);
       await client.query("COMMIT");
-      return json(res,{claimed:true,today:day,streak,pointsEarned:earned,cashReward:cashAmount,cashBalance,bonus:cashAmount===20,message:rewardMessage});
+      return json(res,{claimed:cashClaimed,cashClaimedToday:true,pointsClaimed:Boolean(pointsInsert.rowCount),today:day,streak,pointsEarned,cashReward:cashAmount,cashBalance,bonus:cashAmount===20,message:rewardMessage});
     }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("WORKHUB_ENGAGEMENT_CHECKIN_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Your check-in could not be saved. Please try again."},503);}
     finally{client.release();}
   });

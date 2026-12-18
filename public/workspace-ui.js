@@ -970,7 +970,7 @@ async function loadGrowth(){
 }
 function showDailyRewardPrompt(d){
  const day=new Date(String(d.today)+"T00:00:00Z").getUTCDay();
- if(day<1||day>5||d.checkedInToday)return;
+ if(day<1||day>5||d.cashClaimedToday)return;
  const key="whDailyRewardPromptDismissed:"+String(d.today);
  if(sessionStorage.getItem(key)||document.getElementById("whDailyRewardPrompt"))return;
  const cash=d.cashRewards||{},friday=day===5,eligible=friday&&Number(cash.weekCheckins||0)===4;
@@ -998,9 +998,9 @@ async function loadHomeEngagement(){
   const balance=$("#whHomeCashBalance");if(balance)balance.textContent="KSh "+Number(cash.balance||0).toLocaleString("en-KE");
   const minimum=$("#whHomeCashMinimum");if(minimum)minimum.textContent="Withdraw at KSh "+Number(cash.minimumWithdrawal||800).toLocaleString("en-KE");
   const week=$("#whHomeRewardWeek");if(week)week.textContent="Weekday streak: "+Number(cash.weekCheckins||0)+" of 5 check-ins · Friday reward: KSh 20";
-  button.disabled=!!d.checkedInToday;
-  button.textContent=d.checkedInToday?"Checked in today ✓":"Claim daily reward";
-  if(d.checkedInToday)message.textContent="Today's check-in is complete. Your cash rewards are safely recorded in your balance.";
+  button.disabled=!!d.cashClaimedToday;
+  button.textContent=d.cashClaimedToday?"Reward claimed today ✓":"Claim daily reward";
+  if(d.cashClaimedToday)message.textContent="Today's cash reward is already claimed and recorded in your balance.";
   else if(new Date(String(d.today)+"T00:00:00Z").getUTCDay()===5&&Number(cash.weekCheckins||0)===4)message.textContent="Complete today's check-in to receive Friday's KSh 20 streak reward.";
   else message.textContent="Tap to claim today's reward. KSh 5 on normal days; KSh 20 on Friday after all five weekday check-ins.";
  };
