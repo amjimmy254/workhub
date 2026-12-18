@@ -1197,13 +1197,21 @@ async function loadTasks(){
   {name:"Creative",icon:"✧",description:"Digital design, creative assets and visual content."},
   {name:"Quality Assurance",icon:"✓",description:"Proofreading, fact checking and accuracy reviews."}
  ];
- let tasks=[],joined=new Set(),selectedCategory="All categories";
+ let tasks=[],joined=new Set(),selectedCategory="All categories",profileSkills=[],interestCounts={};
+ const recommendationScore=task=>{
+  const text=[task.title,task.description,task.department,task.deliverable,task.business_purpose].join(" ").toLowerCase();
+  const skillScore=profileSkills.reduce((score,skill)=>score+(text.includes(skill)?6:0),0);
+  const interestScore=(interestCounts[task.department]||0)*2;
+  const rewardScore=Math.log1p(Math.max(0,Number(task.reward_amount)||0));
+  const freshness=task.generated_at?Math.max(0,2-(Date.now()-new Date(task.generated_at).getTime())/86400000/7):0;
+  return (joined.has(task.id)?-100:0)+skillScore+interestScore+rewardScore+freshness;
+ };
  const render=()=>{
   const q=String(search?.value||"").trim().toLowerCase(),sortBy=sort?.value||"recommended";
   let visible=tasks.filter(x=>(selectedCategory==="All categories"||x.department===selectedCategory)&&(!q||[x.title,x.description,x.department,x.difficulty,x.deliverable].some(v=>String(v||"").toLowerCase().includes(q))));
   if(sortBy==="reward")visible.sort((a,b)=>Number(b.reward_amount)-Number(a.reward_amount));
   else if(sortBy==="closing")visible.sort((a,b)=>(a.closes_at?new Date(a.closes_at).getTime():Infinity)-(b.closes_at?new Date(b.closes_at).getTime():Infinity));
-  else visible.sort((a,b)=>new Date(b.generated_at||0)-new Date(a.generated_at||0));
+  else visible.sort((a,b)=>recommendationScore(b)-recommendationScore(a)||Number(b.reward_amount)-Number(a.reward_amount)||new Date(b.generated_at||0)-new Date(a.generated_at||0));
   if(count)count.textContent=visible.length+" assignment"+(visible.length===1?"":"s")+" available"+(selectedCategory!=="All categories"?" in "+selectedCategory:"");
   host.innerHTML=visible.length?'<div class="wh-task-card-grid">'+visible.map(x=>{
    const department=departments.find(d=>d.name===x.department)||{icon:"▣",name:x.department||"General"};
@@ -1231,9 +1239,12 @@ async function loadTasks(){
   categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
-  const [taskData,participationData,submissionData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions")]);
+  const [taskData,participationData,submissionData,profileData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions"),api("/api/my/profile").catch(()=>({profile:{}}))]);
   tasks=taskData.tasks||[];
-  joined=new Set([...(participationData.participations||[]).map(x=>x.task_id),...(submissionData.submissions||[]).map(x=>x.task_id)]);
+  const participations=participationData.participations||[];
+  joined=new Set([...participations.map(x=>x.task_id),...(submissionData.submissions||[]).map(x=>x.task_id)]);
+  profileSkills=String(profileData.profile?.skills||"").toLowerCase().split(/[,;|\/\n]+/).map(x=>x.trim()).filter(x=>x.length>=3);
+  interestCounts=participations.reduce((counts,item)=>{if(item.department)counts[item.department]=(counts[item.department]||0)+1;return counts;},{});
   renderCategories();render();
   if(search)search.oninput=render;
   if(sort)sort.onchange=render;
