@@ -996,7 +996,7 @@ async function loadHomeEngagement(){
   streak.textContent=Number(d.streak||0)+" day"+(Number(d.streak||0)===1?"":"s");
   points.textContent="KSh "+Number(cash.total||0).toLocaleString("en-KE");
   const balance=$("#whHomeCashBalance");if(balance)balance.textContent="KSh "+Number(cash.balance||0).toLocaleString("en-KE");
-  const minimum=$("#whHomeCashMinimum");if(minimum)minimum.textContent="Withdraw at KSh "+Number(cash.minimumWithdrawal||800).toLocaleString("en-KE");
+  const minimum=$("#whHomeCashMinimum");if(minimum)minimum.textContent="Withdraw at KSh "+Number(cash.minimumWithdrawal||200).toLocaleString("en-KE");
   const week=$("#whHomeRewardWeek");if(week)week.textContent="Weekday streak: "+Number(cash.weekCheckins||0)+" of 5 check-ins · Friday reward: KSh 20";
   button.disabled=!!d.cashClaimedToday;
   button.textContent=d.cashClaimedToday?"Reward claimed today ✓":"Claim daily reward";
@@ -1006,7 +1006,7 @@ async function loadHomeEngagement(){
  };
  try{const data=await api("/api/my/engagement");paint(data);showDailyRewardPrompt(data);}
  catch(e){message.textContent=e.message||"Daily rewards are temporarily unavailable.";button.disabled=true;return;}
- button.onclick=async()=>{button.disabled=true;button.textContent="Saving…";try{const d=await api("/api/my/engagement/check-in",{method:"POST",body:JSON.stringify({})});paint(await api("/api/my/engagement"));message.textContent=d.claimed?d.message+" New balance: KSh "+Number(d.cashBalance||0).toLocaleString("en-KE")+".":"You have already checked in today.";}catch(e){message.textContent=e.message||"Could not save your reward.";button.disabled=false;button.textContent="Try again";}};
+ button.onclick=async()=>{button.disabled=true;button.textContent="Saving…";try{const d=await api("/api/my/engagement/check-in",{method:"POST",body:JSON.stringify({})});paint(await api("/api/my/engagement"));if(d.claimed){const balance=Number(d.cashBalance||0),formatted="KSh "+balance.toLocaleString("en-KE");const topBalance=$("#earningsBalance"),walletBalance=$("#walletEarn"),withdrawBalance=$("#whWithdrawAvailable");if(topBalance)topBalance.textContent=formatted;if(walletBalance)walletBalance.textContent=formatted;if(withdrawBalance)withdrawBalance.textContent=formatted;message.textContent=d.message+" New balance: "+formatted+".";if(typeof loadWallet==="function")await loadWallet();}else{message.textContent="You have already checked in today.";}}catch(e){message.textContent=e.message||"Could not save your reward.";button.disabled=false;button.textContent="Try again";}};
 }
 async function loadEngagement(){
  const streak=$("#whEngagementStreak"),points=$("#whEngagementPoints"),button=$("#whDailyCheckin"),message=$("#whEngagementMessage");
@@ -1356,6 +1356,16 @@ window.addEventListener("workhub:workspace-ready",()=>{
  if(area&&!area.classList.contains("hidden")){
   document.body.classList.add("wh-authenticated");
   mount();
+  const nav=$("#whNavigation");
+  const existingAdminNav=$("#whAdminNavigation");
+  if(user&&user.role==="admin"&&nav&&!existingAdminNav){
+   const group=document.createElement("div");
+   group.id="whAdminNavigation";
+   group.className="wh-nav-group";
+   group.innerHTML='<div class="wh-nav-heading">PRIVATE</div><button type="button" id="whOpenAdminWorkspace"><span class="wh-nav-icon">⚙</span><span>Admin Workspace</span></button>';
+   nav.append(group);
+   group.querySelector("#whOpenAdminWorkspace").addEventListener("click",()=>{window.location.href="/owner/";});
+  }else if(user&&user.role!=="admin"&&existingAdminNav){existingAdminNav.remove();}
   show("overview");
   loadUpdates();
   loadHeaderAccount();

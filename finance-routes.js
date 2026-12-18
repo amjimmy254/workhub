@@ -34,7 +34,8 @@ async function ensureFinanceSchema(pool) {
   await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_kes_per_usd numeric(12,4) NOT NULL DEFAULT 130");
   await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_member_share_percent numeric(5,2) NOT NULL DEFAULT 43");
   await pool.query("ALTER TABLE workhub_finance_settings ADD COLUMN IF NOT EXISTS provider_owner_share_percent numeric(5,2) NOT NULL DEFAULT 57");
-  await pool.query("INSERT INTO workhub_finance_settings(singleton,minimum_withdrawal_balance,provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent) VALUES(true,800,130,43,57) ON CONFLICT(singleton) DO NOTHING");
+  await pool.query("INSERT INTO workhub_finance_settings(singleton,minimum_withdrawal_balance,provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent) VALUES(true,200,130,43,57) ON CONFLICT(singleton) DO NOTHING");
+  await pool.query("UPDATE workhub_finance_settings SET minimum_withdrawal_balance=200,updated_at=now() WHERE singleton=true AND minimum_withdrawal_balance=800");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS provider_settlements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
