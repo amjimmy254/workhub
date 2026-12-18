@@ -1197,14 +1197,13 @@ async function loadTasks(){
   {name:"Creative",icon:"✧",description:"Digital design, creative assets and visual content."},
   {name:"Quality Assurance",icon:"✓",description:"Proofreading, fact checking and accuracy reviews."}
  ];
- let tasks=[],joined=new Set(),selectedCategory="All categories",profileSkills=[],interestCounts={};
+ let tasks=[],joined=new Set(),selectedCategory="All categories",interestCounts={};
  const recommendationScore=task=>{
-  const text=[task.title,task.description,task.department,task.deliverable,task.business_purpose].join(" ").toLowerCase();
-  const skillScore=profileSkills.reduce((score,skill)=>score+(text.includes(skill)?6:0),0);
   const interestScore=(interestCounts[task.department]||0)*2;
   const rewardScore=Math.log1p(Math.max(0,Number(task.reward_amount)||0));
   const freshness=task.generated_at?Math.max(0,2-(Date.now()-new Date(task.generated_at).getTime())/86400000/7):0;
-  return (joined.has(task.id)?-100:0)+skillScore+interestScore+rewardScore+freshness;
+  const availability=Number(task.capacity)>0?Math.min(2,Number(task.claimed_count||0)/Number(task.capacity)*2):0;
+  return (joined.has(task.id)?-100:0)+interestScore+rewardScore+freshness+availability;
  };
  const render=()=>{
   const q=String(search?.value||"").trim().toLowerCase(),sortBy=sort?.value||"recommended";
@@ -1239,12 +1238,12 @@ async function loadTasks(){
   categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
-  const [taskData,participationData,submissionData,profileData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions"),api("/api/my/profile").catch(()=>({profile:{}}))]);
+  const [taskData,participationData,submissionData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions")]);
   tasks=taskData.tasks||[];
   const participations=participationData.participations||[];
   joined=new Set([...participations.map(x=>x.task_id),...(submissionData.submissions||[]).map(x=>x.task_id)]);
-  profileSkills=String(profileData.profile?.skills||"").toLowerCase().split(/[,;|\/\n]+/).map(x=>x.trim()).filter(x=>x.length>=3);
-  interestCounts=participations.reduce((counts,item)=>{if(item.department)counts[item.department]=(counts[item.department]||0)+1;return counts;},{});
+  const taskDepartments=new Map(tasks.map(task=>[task.id,task.department]));
+  interestCounts=participations.reduce((counts,item)=>{const department=item.department||taskDepartments.get(item.task_id);if(department)counts[department]=(counts[department]||0)+1;return counts;},{});
   renderCategories();render();
   if(search)search.oninput=render;
   if(sort)sort.onchange=render;
