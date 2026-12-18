@@ -53,7 +53,7 @@ function activate(n,views,sections){activeAwView=n;document.querySelectorAll("#a
 async function loadFinanceOps(){
  try{
   const d=await get("/api/admin/finance");
-  $("#awThresholdValue").value=d.minimumWithdrawalBalance??800;
+  $("#awThresholdValue").value=d.minimumWithdrawalBalance??200;
   const settlements=d.providerSettlements||[];
   const funds=d.ownerPayoutFunds||[];
   const pending=settlements.filter(x=>x.status==="received");
