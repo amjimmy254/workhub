@@ -8,7 +8,8 @@ function registerEngagement(app,{pool,auth,json}){
       let streak=0,cursor=new Date(today+"T00:00:00Z");
       for(const row of rows){const d=new Date(String(row.checkin_date).slice(0,10)+"T00:00:00Z");if(d.getTime()===cursor.getTime()){streak++;cursor.setUTCDate(cursor.getUTCDate()-1);}else if(d.getTime()<cursor.getTime())break;}
       const claimed=rows.some(x=>String(x.checkin_date).slice(0,10)===today);
-      const [challengePoints,pointLeaders]=await Promise.all([
+      const [checkinTotals,challengePoints,pointLeaders]=await Promise.all([
+        pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_daily_checkins WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(SUM(points_earned),0)::int AS total FROM member_challenge_rewards WHERE member_id=$1",[req.user.id]),
         pool.query("SELECT COALESCE(NULLIF(m.username,''),'Member-'||upper(substr(replace(m.id::text,'-',''),1,4))) AS display_name,(COALESCE((SELECT SUM(d.points_earned) FROM member_daily_checkins d WHERE d.member_id=m.id),0)+COALESCE((SELECT SUM(r.points_earned) FROM member_challenge_rewards r WHERE r.member_id=m.id),0))::int AS points FROM members m WHERE m.account_status='active' AND m.role IN ('member','worker') AND (EXISTS(SELECT 1 FROM member_daily_checkins d WHERE d.member_id=m.id) OR EXISTS(SELECT 1 FROM member_challenge_rewards r WHERE r.member_id=m.id)) ORDER BY points DESC LIMIT 10")
       ]);
