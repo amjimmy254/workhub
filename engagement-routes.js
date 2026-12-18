@@ -63,6 +63,13 @@ function registerEngagement(app,{pool,auth,admin,json,ledger}){
     }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("WORKHUB_ENGAGEMENT_CHECKIN_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Your check-in could not be saved. Please try again."},503);}
     finally{client.release();}
   });
+  app.get("/api/admin/cash-rewards",auth,admin,async(req,res)=>{
+    const [totals,recent]=await Promise.all([
+      pool.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total_awarded,COUNT(*) FILTER(WHERE amount_kes>0)::int AS paid_rewards,COUNT(DISTINCT member_id)::int AS members_rewarded FROM member_cash_rewards"),
+      pool.query("SELECT r.reward_date::text,r.reward_type,r.amount_kes,r.reference,r.created_at,m.full_name,m.email,m.username FROM member_cash_rewards r JOIN members m ON m.id=r.member_id ORDER BY r.reward_date DESC,r.created_at DESC LIMIT 200")
+    ]);
+    return json(res,{totals:totals.rows[0],rewards:recent.rows});
+  });
 }
 async function ensureEngagementSchema(pool){
   await pool.query("CREATE TABLE IF NOT EXISTS member_cash_rewards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,reward_date date NOT NULL,reward_type text NOT NULL CHECK(reward_type IN ('daily_checkin','friday_streak_bonus','friday_streak_missed')),amount_kes integer NOT NULL CHECK(amount_kes>=0),reference text NOT NULL UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,reward_date))");
@@ -71,12 +78,5 @@ async function ensureEngagementSchema(pool){
   await pool.query("CREATE INDEX IF NOT EXISTS member_daily_checkins_date_idx ON member_daily_checkins(checkin_date DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS member_challenge_rewards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,challenge_id text NOT NULL,period_start date NOT NULL,points_earned integer NOT NULL CHECK(points_earned>0),created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,challenge_id,period_start))");
   await pool.query("CREATE INDEX IF NOT EXISTS member_challenge_rewards_member_idx ON member_challenge_rewards(member_id,created_at DESC)");
-  app.get("/api/admin/cash-rewards",auth,admin,async(req,res)=>{
-    const [totals,recent]=await Promise.all([
-      pool.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS total_awarded,COUNT(*) FILTER(WHERE amount_kes>0)::int AS paid_rewards,COUNT(DISTINCT member_id)::int AS members_rewarded FROM member_cash_rewards"),
-      pool.query("SELECT r.reward_date::text,r.reward_type,r.amount_kes,r.reference,r.created_at,m.full_name,m.email,m.username FROM member_cash_rewards r JOIN members m ON m.id=r.member_id ORDER BY r.reward_date DESC,r.created_at DESC LIMIT 200")
-    ]);
-    return json(res,{totals:totals.rows[0],rewards:recent.rows});
-  });
 }
 module.exports={registerEngagement,ensureEngagementSchema,dailyCheckinPoints,cashRewardForCheckin};
