@@ -996,7 +996,7 @@ async function loadHomeEngagement(){
   streak.textContent=Number(d.streak||0)+" day"+(Number(d.streak||0)===1?"":"s");
   points.textContent="KSh "+Number(cash.total||0).toLocaleString("en-KE");
   const balance=$("#whHomeCashBalance");if(balance)balance.textContent="KSh "+Number(cash.balance||0).toLocaleString("en-KE");
-  const minimum=$("#whHomeCashMinimum");if(minimum)minimum.textContent="Withdraw at KSh "+Number(cash.minimumWithdrawal||800).toLocaleString("en-KE");
+  const minimum=$("#whHomeCashMinimum");if(minimum)minimum.textContent="Withdraw at KSh "+Number(cash.minimumWithdrawal||200).toLocaleString("en-KE");
   const week=$("#whHomeRewardWeek");if(week)week.textContent="Weekday streak: "+Number(cash.weekCheckins||0)+" of 5 check-ins · Friday reward: KSh 20";
   button.disabled=!!d.cashClaimedToday;
   button.textContent=d.cashClaimedToday?"Reward claimed today ✓":"Claim daily reward";
