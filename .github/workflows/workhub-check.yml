@@ -28,6 +28,7 @@ jobs:
           node --check social-routes.js
           node --check hubstar-reconciliation.js
           node --check growth-routes.js
+          node --check engagement-routes.js
       - name: Check browser JavaScript syntax
         run: |
           node --check public/workspace-ui.js
