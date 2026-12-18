@@ -968,6 +968,26 @@ async function loadGrowth(){
   $("#whGrowthLeaderboard").innerHTML=d.leaderboard&&d.leaderboard.length?'<ol class="wh-growth-ranking">'+d.leaderboard.map(m=>'<li><span><b>#'+m.rank+'</b> '+esc(m.displayName)+'</span><strong>'+Number(m.approvedTasks).toLocaleString('en-KE')+' approved</strong></li>').join('')+'</ol>':'<div class="wh-empty">No approved task activity yet. Be among the first contributors.</div>';
  }catch(e){level.textContent='Progress is temporarily unavailable';$("#whGrowthSummary").textContent=e.message;}
 }
+function showDailyRewardPrompt(d){
+ const day=new Date(String(d.today)+"T00:00:00Z").getUTCDay();
+ if(day<1||day>5||d.checkedInToday)return;
+ const key="whDailyRewardPromptDismissed:"+String(d.today);
+ if(sessionStorage.getItem(key)||document.getElementById("whDailyRewardPrompt"))return;
+ const cash=d.cashRewards||{},friday=day===5,eligible=friday&&Number(cash.weekCheckins||0)===4;
+ const reward=friday?(eligible?"KSh 20":"Friday streak reward"):"KSh 5";
+ const overlay=document.createElement("div");
+ overlay.id="whDailyRewardPrompt";
+ overlay.setAttribute("role","dialog");
+ overlay.setAttribute("aria-modal","true");
+ overlay.setAttribute("aria-labelledby","whDailyRewardPromptTitle");
+ overlay.style.cssText="position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(7,18,33,.72);backdrop-filter:blur(5px)";
+ overlay.innerHTML='<div style="position:relative;width:min(100%,420px);padding:26px 22px;border:1px solid #d8e5f3;border-radius:22px;background:linear-gradient(145deg,#fff,#f2f7ff);color:#17304d;box-shadow:0 24px 80px #06152b66;text-align:center"><div style="display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:18px;background:#e7f2ff;color:#2457a6;font-size:28px">🎁</div><div style="font-size:10px;font-weight:900;letter-spacing:1.6px;color:#54708f">WORKHUB DAILY REWARD</div><h2 id="whDailyRewardPromptTitle" style="margin:8px 0;color:#173b70;font-size:25px;font-weight:900">Your daily reward is ready</h2><p style="margin:0 auto 17px;max-width:330px;color:#52677f;font-size:14px;line-height:1.6">'+(friday?(eligible?"You completed all four earlier weekday check-ins. Claim today's reward to receive KSh 20.":"Check in today to keep your weekday progress. The KSh 20 Friday reward requires all five weekday check-ins."):"Claim today's KSh 5 cash reward. It will be added directly to your WORKHUB earnings balance.")+'</p><div style="margin:0 auto 18px;padding:12px;border:1px solid #d6e4f5;border-radius:13px;background:#f7faff;color:#2457a6;font-size:20px;font-weight:900">'+reward+'</div><button type="button" data-wh-claim style="width:100%;padding:13px;border:0;border-radius:11px;background:#2457a6;color:#fff;font-size:14px;font-weight:900;cursor:pointer">Claim Now</button><button type="button" data-wh-later style="margin-top:10px;padding:9px 14px;border:0;background:transparent;color:#63758a;font-size:12px;font-weight:800;cursor:pointer">Maybe later</button><p style="margin:10px 0 0;color:#7b8da2;font-size:10px">One claim per day · No deposits or fees</p></div>';
+ const close=()=>{sessionStorage.setItem(key,"1");overlay.remove();};
+ overlay.querySelector("[data-wh-later]").addEventListener("click",close);
+ overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ overlay.querySelector("[data-wh-claim]").addEventListener("click",()=>{overlay.remove();const claim=$("#whHomeDailyCheckin");if(claim)claim.click();});
+ document.body.appendChild(overlay);
+}
 async function loadHomeEngagement(){
  const streak=$("#whHomeEngagementStreak"),points=$("#whHomeEngagementPoints"),button=$("#whHomeDailyCheckin"),message=$("#whHomeEngagementMessage");
  if(!streak||!button)return;
@@ -984,7 +1004,7 @@ async function loadHomeEngagement(){
   else if(new Date(String(d.today)+"T00:00:00Z").getUTCDay()===5&&Number(cash.weekCheckins||0)===4)message.textContent="Complete today's check-in to receive Friday's KSh 20 streak reward.";
   else message.textContent="Tap to claim today's reward. KSh 5 on normal days; KSh 20 on Friday after all five weekday check-ins.";
  };
- try{paint(await api("/api/my/engagement"));}
+ try{const data=await api("/api/my/engagement");paint(data);showDailyRewardPrompt(data);}
  catch(e){message.textContent=e.message||"Daily rewards are temporarily unavailable.";button.disabled=true;return;}
  button.onclick=async()=>{button.disabled=true;button.textContent="Saving…";try{const d=await api("/api/my/engagement/check-in",{method:"POST",body:JSON.stringify({})});paint(await api("/api/my/engagement"));message.textContent=d.claimed?d.message+" New balance: KSh "+Number(d.cashBalance||0).toLocaleString("en-KE")+".":"You have already checked in today.";}catch(e){message.textContent=e.message||"Could not save your reward.";button.disabled=false;button.textContent="Try again";}};
 }
