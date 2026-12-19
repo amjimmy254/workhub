@@ -97,7 +97,7 @@ async function answerMember(message, user, pool) {
 
 async function answerAdmin(message, pool) {
   const q = normalise(message);
-  if (/^(?:hi|hello|hey|howdy|habari|sasa|niaje|mambo|poa|good morning|good afternoon|good evening|good day|morning|afternoon|evening|how are you|how is it going|what's up|whats up)(?:\\b|[!?., ]|$)/.test(q)) {
+  if (/^(?:hi|hello|hey|howdy|habari|sasa|niaje|mambo|poa|good morning|good afternoon|good evening|good day|morning|afternoon|evening|how are you|how is it going|what's up|whats up)(?:\b|[!?., ]|$)/.test(q)) {
     return { intent: "greeting", answer: "Hello! 😊 HUB IQ is ready to help with WORKHUB operations. How can I assist you today?" };
   }
   if (includesAny(q, ["member", "user", "registered", "sign up", "joined"])) {
