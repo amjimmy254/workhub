@@ -226,7 +226,36 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'social_campaign_created','social_campaign',$2,$3::jsonb)",[req.user.id,created.rows[0].id,JSON.stringify({title,platform,requiredViews,rewardKes,capacity,mediaUploadId})]);
         return created.rows[0];
       });
-      return json(res,{message:'Campaign saved as a draft. Select verified business funds and publish it when fully funded.',campaignId:r.rows[0].id},201);
+      return json(res,{message:'Campaign saved as a draft. Select verified business funds and publish it when fully funded.',campaignId:r.id},201);
+    }catch(e){return json(res,{error:e.message},400);}
+  });
+
+  app.post('/api/admin/social-campaigns/:id/status',auth,admin,async(req,res)=>{
+    try{
+      const status=String(req.body.status||"");
+      if(!["paused","published","completed"].includes(status))throw Error("Choose pause, resume or close.");
+      await tx(async db=>{
+        const c=(await db.query("SELECT * FROM social_campaigns WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
+        if(!c||c.status==="completed")throw Error("This campaign is already closed or unavailable.");
+        if(status==="published"){
+          if(c.status!=="paused"||Number(c.claimed_count)>=Number(c.capacity))throw Error("Only a paused campaign with open places can be resumed.");
+          await db.query("UPDATE social_campaigns SET status='published',updated_at=now() WHERE id=$1",[c.id]);
+        }else if(status==="paused"){
+          if(c.status!=="published")throw Error("Only a live campaign can be paused.");
+          await db.query("UPDATE social_campaigns SET status='paused',updated_at=now() WHERE id=$1",[c.id]);
+        }else{
+          const pending=await db.query("SELECT COUNT(*)::int AS n FROM social_submissions WHERE campaign_id=$1 AND status='pending'",[c.id]);
+          if(Number(pending.rows[0].n)>0)throw Error("Review or reject all pending submissions before closing this campaign.");
+          if(c.funding_id&&Number(c.reserved_total)>0){
+            const paid=await db.query("SELECT COALESCE(SUM(reward_paid),0)::bigint AS amount FROM social_submissions WHERE campaign_id=$1 AND status='approved'",[c.id]);
+            const unused=Math.max(0,Number(c.reserved_total)-Number(paid.rows[0].amount||0));
+            if(unused>0)await db.query("UPDATE business_funds SET available_amount=available_amount+$1,reserved_amount=GREATEST(0,reserved_amount-$1) WHERE id=$2",[unused,c.funding_id]);
+            await db.query("UPDATE social_campaigns SET reserved_total=$1,status='completed',updated_at=now() WHERE id=$2",[Number(paid.rows[0].amount||0),c.id]);
+          }else await db.query("UPDATE social_campaigns SET status='completed',updated_at=now() WHERE id=$1",[c.id]);
+        }
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,$2,'social_campaign',$3,$4::jsonb)",[req.user.id,"social_campaign_"+status,c.id,JSON.stringify({previousStatus:c.status,newStatus:status})]);
+      });
+      return json(res,{message:status==="paused"?"Campaign paused.":status==="published"?"Campaign resumed.":"Campaign closed; unused reserved funds were returned to available business funds."});
     }catch(e){return json(res,{error:e.message},400);}
   });
 
