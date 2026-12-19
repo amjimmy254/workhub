@@ -149,6 +149,7 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       pool.query("SELECT id,provider_name,provider_reference,crypto_amount,currency,status,kes_amount,kes_per_crypto_unit,conversion_reference,received_at,converted_at,evidence_note,allocated_kes,business_fund_id FROM provider_settlements ORDER BY received_at DESC LIMIT 100")
     ]);
     return json(res, {
+      withdrawalsEnabled: isWithdrawalConfigurationReady(process.env),
       minimumWithdrawalBalance: s.rows[0]?.minimum_withdrawal_balance == null ? null : Number(s.rows[0].minimum_withdrawal_balance),
       providerKesPerUsd: Number(s.rows[0]?.provider_kes_per_usd ?? 130),
       providerMemberSharePercent: Number(s.rows[0]?.provider_member_share_percent ?? 43),
