@@ -91,6 +91,9 @@ async function answerAdmin(message, pool) {
     const r = await pool.query("SELECT COUNT(*) FILTER (WHERE role IN ('worker','member') AND account_status='active')::int AS active_members, COUNT(*) FILTER (WHERE role IN ('worker','member') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')::int AS joined_today FROM members");
     return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
   }
+  if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
+    return { intent: "admin_task_creation", answer: "I can help prepare a task draft. A complete template should include: a clear title, business purpose, measurable deliverable, instructions, free resources, objective acceptance criteria, difficulty, reward and capacity. The admin must verify the business purpose and ensure the full reward budget is backed by collected business revenue before publishing. HUB IQ will not publish or fund a task." };
+  }
   if (includesAny(q, ["task", "assignment", "pending", "review", "submission", "queue"])) {
     const r = await pool.query("SELECT (SELECT COUNT(*)::int FROM tasks WHERE status='draft') AS draft_tasks, (SELECT COUNT(*)::int FROM tasks WHERE status='published') AS published_tasks, (SELECT COUNT(*)::int FROM task_submissions WHERE status IN ('pending','under_review')) AS pending_submissions");
     return { intent: "admin_tasks", answer: "WORKHUB task operations snapshot:\n• Draft tasks: " + r.rows[0].draft_tasks + "\n• Published tasks: " + r.rows[0].published_tasks + "\n• Submissions awaiting review: " + r.rows[0].pending_submissions + "\n\nThis is a read-only snapshot. Use the existing admin review queue for decisions; HUB IQ does not approve submissions." };
@@ -100,11 +103,24 @@ async function answerAdmin(message, pool) {
     return { intent: "admin_finance", answer: "WORKHUB funding and reward snapshot:\n• Confirmed reward credits: KSh " + Number(r.rows[0].rewards_credited).toLocaleString("en-KE") + "\n• Available business funds: KSh " + Number(r.rows[0].available_funds).toLocaleString("en-KE") + "\n• Reserved reward funds: KSh " + Number(r.rows[0].reserved_funds).toLocaleString("en-KE") + "\n\nThese are read-only totals from the existing records. No wallet or funding changes were made." };
   }
   if (includesAny(q, ["fraud", "suspicious", "duplicate", "risk"])) {
-    const r = await pool.query("SELECT COUNT(*)::int AS flagged FROM (SELECT md5(regexp_replace(lower(trim(coalesce(s.content,''))), '\\s+', ' ', 'g')) AS fingerprint FROM task_submissions s WHERE s.status IN ('pending','under_review') AND length(trim(coalesce(s.content,'')))>=40 GROUP BY 1 HAVING COUNT(DISTINCT s.member_id)>=2) x");
-    return { intent: "admin_risk", answer: "The existing submission risk review currently identifies " + r.rows[0].flagged + " repeated-content signal group(s) among submissions awaiting review. These are review prompts, not proof of fraud. An authorised administrator must inspect the evidence; HUB IQ never auto-rejects work, suspends accounts or changes balances." };
-  }
-  if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
-    return { intent: "admin_task_creation", answer: "I can help prepare a task draft. A complete template should include: a clear title, business purpose, measurable deliverable, instructions, free resources, objective acceptance criteria, difficulty, reward and capacity. The admin must verify the business purpose and ensure the full reward budget is backed by collected business revenue before publishing. HUB IQ will not publish or fund a task." };
+    const r = await pool.query(`
+      WITH candidates AS (
+        SELECT s.id,s.member_id,
+          md5(regexp_replace(lower(trim(coalesce(s.content,''))), '\\s+', ' ', 'g')) AS content_fingerprint,
+          nullif(lower(trim(coalesce(s.evidence_url,''))),'') AS evidence_fingerprint
+        FROM task_submissions s WHERE s.status IN ('pending','under_review')
+      ),
+      repeated_content AS (SELECT content_fingerprint FROM candidates WHERE length(content_fingerprint)>0 GROUP BY content_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
+      repeated_evidence AS (SELECT evidence_fingerprint FROM candidates WHERE evidence_fingerprint IS NOT NULL GROUP BY evidence_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
+      signals AS (
+        SELECT c.id FROM candidates c
+        LEFT JOIN repeated_content rc ON rc.content_fingerprint=c.content_fingerprint
+        LEFT JOIN repeated_evidence re ON re.evidence_fingerprint=c.evidence_fingerprint
+        WHERE rc.content_fingerprint IS NOT NULL OR re.evidence_fingerprint IS NOT NULL
+      )
+      SELECT COUNT(*)::int AS flagged FROM signals
+    `);
+    return { intent: "admin_risk", answer: "The existing submission risk review currently identifies " + r.rows[0].flagged + " pending submission(s) with repeated-content or repeated-evidence signals. These are review prompts, not proof of fraud. An authorised administrator must inspect the evidence; HUB IQ never auto-rejects work, suspends accounts or changes balances." };
   }
   return { intent: "admin_help", answer: "I can provide read-only WORKHUB reports about members, tasks, pending submissions, reward funding and existing risk-review signals. Try asking: 'How many members joined today?', 'How many submissions are pending?', 'Show reward funding totals' or 'Are there duplicate submission signals?' I cannot approve work, change balances or alter account permissions." };
 }
