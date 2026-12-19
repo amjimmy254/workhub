@@ -1,0 +1,176 @@
+const DEFAULT_MEMBER_DAILY_LIMIT = 20;
+const DEFAULT_ADMIN_DAILY_LIMIT = 100;
+const MAX_MESSAGE_LENGTH = 800;
+
+async function ensureHubIqSchema(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hub_iq_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      role text NOT NULL CHECK (role IN ('user','assistant')),
+      message text NOT NULL,
+      intent text,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS hub_iq_messages_member_created_idx ON hub_iq_messages(member_id, created_at DESC)");
+}
+
+function normalise(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9@.\s'-]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function includesAny(value, words) {
+  return words.some(word => value.includes(word));
+}
+
+async function answerMember(message, user, pool) {
+  const q = normalise(message);
+  if (/^(hi|hello|hey|good morning|good afternoon|good evening|habari|sasa)\b/.test(q)) {
+    return { intent: "greeting", answer: "Hello! 🤖 I'm HUB IQ, your WORKHUB assistant. I can help you find tasks, understand your earnings, referrals, withdrawals, account settings and WORKHUB rules. What would you like help with?" };
+  }
+  if (includesAny(q, ["who are you", "what are you", "what can you do", "help me"])) {
+    return { intent: "about", answer: "I'm HUB IQ 🤖, WORKHUB's free rule-based assistant. I use approved WORKHUB information and your own account records to answer common questions. I can't make payments, change balances, approve tasks or change account settings." };
+  }
+  if (includesAny(q, ["my balance", "available balance", "how much have i earned", "how much money", "my earnings", "pending earnings", "lifetime earned"])) {
+    const available = Number(user.earnings_balance || 0).toLocaleString("en-KE");
+    const pending = Number(user.pending_earnings || 0).toLocaleString("en-KE");
+    const lifetime = Number(user.lifetime_earned || 0).toLocaleString("en-KE");
+    return { intent: "earnings", answer: "Here is the earnings information currently available on your WORKHUB account:\n\n• Available earnings: KSh " + available + "\n• Pending earnings: KSh " + pending + "\n• Lifetime approved task and Academy rewards: KSh " + lifetime + "\n\nYour wallet page shows the full transaction history. HUB IQ cannot edit your balance." };
+  }
+  if (includesAny(q, ["find task", "available task", "recommend task", "what task", "jobs available", "tasks can i do", "show me tasks"])) {
+    const result = await pool.query("SELECT id,title,department,difficulty,reward_amount,capacity,claimed_count FROM tasks WHERE status='published' AND claimed_count<capacity ORDER BY reward_amount DESC,generated_at DESC LIMIT 5");
+    if (!result.rowCount) return { intent: "task_finder", answer: "There are no open WORKHUB-managed assignments available at the moment. Check Find Jobs again later. Only published, funded assignments appear there." };
+    const list = result.rows.map((t, i) => (i + 1) + ". " + t.title + " — " + t.department + ", " + t.difficulty + ", reward KSh " + Number(t.reward_amount).toLocaleString("en-KE") + ", " + Math.max(0, Number(t.capacity) - Number(t.claimed_count)) + " places left").join("\n");
+    return { intent: "task_finder", answer: "Here are some currently open, funded WORKHUB assignments:\n\n" + list + "\n\nOpen Find Jobs in your dashboard to read the full instructions and join. Joining is free. Rewards are credited only after valid work is approved." };
+  }
+  if (includesAny(q, ["rejected", "rejection", "why was my task", "why did you reject"])) {
+    const result = await pool.query("SELECT t.title,s.review_notes,s.reviewed_at FROM task_submissions s JOIN task_participations p ON p.id=s.participation_id JOIN tasks t ON t.id=p.task_id WHERE s.member_id=$1 AND s.status='rejected' ORDER BY s.reviewed_at DESC NULLS LAST LIMIT 1", [user.id]);
+    if (!result.rowCount) return { intent: "submission_review", answer: "I couldn't find a rejected task submission in the records available to me. Open My Work to check your submission statuses. If a status looks incorrect, contact Help and Support." };
+    const item = result.rows[0];
+    return { intent: "submission_review", answer: "Your latest rejected submission was for: " + item.title + ".\n\nRecorded review reason: " + (item.review_notes || "No review note was recorded.") + "\n\nPlease compare the note with the task's acceptance criteria. If you believe there has been a mistake, open Help and Support and raise a ticket. HUB IQ cannot reverse a review decision." };
+  }
+  if (includesAny(q, ["withdraw", "withdrawal", "cash out", "mpesa payout", "get paid"])) {
+    return { intent: "withdrawals", answer: "WORKHUB withdrawals are for approved available earnings only. Open My Earnings & Withdrawals to see the current eligibility requirements, registered payout methods and withdrawal status. If the withdrawal option is unavailable, payout configuration may not be enabled yet. HUB IQ cannot initiate or approve a payout." };
+  }
+  if (includesAny(q, ["referral", "refer", "invite", "hubstar", "referral code"])) {
+    const result = await pool.query("SELECT referral_code FROM members WHERE id=$1", [user.id]);
+    const code = result.rows[0]?.referral_code || "not currently available";
+    return { intent: "referrals", answer: "Your WORKHUB referral code is: " + code + ". You can find your referral details in My Profile. Share your own code with people who may genuinely benefit from WORKHUB. Referral rewards, where applicable, follow the current published HUBSTAR rules; inviting people does not guarantee earnings." };
+  }
+  if (includesAny(q, ["login", "log in", "sign in", "password", "cannot access", "can't access"])) {
+    return { intent: "account_access", answer: "For sign-in problems, check that you are using the registered email address and the correct password. Make sure your email is verified, check your internet connection, and use the password-reset option if needed. Never share your password or verification code. If it still fails, contact Help and Support." };
+  }
+  if (includesAny(q, ["daily reward", "daily check", "check in", "streak", "friday bonus"])) {
+    return { intent: "daily_rewards", answer: "Open your WORKHUB Overview and find the Daily Cash Reward section. It shows your current check-in status, streak and any reward available to claim. A reward is added only after the platform confirms a successful eligible claim." };
+  }
+  if (includesAny(q, ["social promotion", "post and earn", "social media", "campaign"])) {
+    return { intent: "social_tasks", answer: "Open Post & Earn to see available approved campaigns. Follow the campaign's platform, caption, public-post and evidence instructions exactly. Submit your own public post link and required proof. Rewards are credited only after verification and approval." };
+  }
+  if (includesAny(q, ["academy", "course", "certificate", "learn"])) {
+    return { intent: "academy", answer: "WORKHUB Academy contains practical lessons and assessments. Open WORKHUB Academy in your dashboard to continue a course, review lesson progress and see whether a verified reward pool is available. Lessons are free; a cash award is only available when a reward pool has been funded." };
+  }
+  if (includesAny(q, ["task", "assignment", "instructions", "submit work"])) {
+    const term = q.replace(/^(please\s+)?(explain|help me with|how do i do|what do i do in|tell me about)\s+/, "").slice(0, 100);
+    const result = await pool.query("SELECT title,description,instructions,deliverable,resource_description FROM tasks WHERE status='published' AND (title ILIKE $1 OR department ILIKE $1) ORDER BY generated_at DESC LIMIT 1", ["%" + term + "%"]);
+    if (result.rowCount) {
+      const t = result.rows[0], instructions = typeof t.instructions === "string" ? t.instructions : JSON.stringify(t.instructions || {});
+      return { intent: "task_guidance", answer: "Task: " + t.title + "\n\nDescription: " + t.description + "\n\nDeliverable: " + (t.deliverable || "See the task page.") + "\n\nInstructions: " + instructions + "\n\nResources: " + (t.resource_description || "See the task page.") + "\n\nFollow the published acceptance criteria and submit your own work." };
+    }
+    return { intent: "task_guidance", answer: "I can explain a task if you tell me its exact title. Open Find Jobs or My Work, copy the task title, and send it here. Always follow the original task instructions; ask the task owner if anything is unclear." };
+  }
+  if (includesAny(q, ["support", "contact", "complaint", "dispute", "problem", "issue"])) {
+    return { intent: "support", answer: "You can contact the WORKHUB team through Help and Support in your dashboard. Create a ticket with a clear subject, explain what happened, and include the related task submission if relevant. Do not include your password or one-time verification code." };
+  }
+  return { intent: "unknown", answer: "I don't have a verified rule for that question yet, so I don't want to guess. Try asking about your earnings, available tasks, rejected submissions, withdrawals, referrals, daily rewards, Academy, social campaigns or account access. You can also contact Help and Support." };
+}
+
+async function answerAdmin(message, pool) {
+  const q = normalise(message);
+  if (includesAny(q, ["member", "user", "registered", "sign up", "joined"])) {
+    const r = await pool.query("SELECT COUNT(*) FILTER (WHERE role IN ('worker','member') AND account_status='active')::int AS active_members, COUNT(*) FILTER (WHERE role IN ('worker','member') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')::int AS joined_today FROM members");
+    return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
+  }
+  if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
+    return { intent: "admin_task_creation", answer: "I can help prepare a task draft. A complete template should include: a clear title, business purpose, measurable deliverable, instructions, free resources, objective acceptance criteria, difficulty, reward and capacity. The admin must verify the business purpose and ensure the full reward budget is backed by collected business revenue before publishing. HUB IQ will not publish or fund a task." };
+  }
+  if (includesAny(q, ["task", "assignment", "pending", "review", "submission", "queue"])) {
+    const r = await pool.query("SELECT (SELECT COUNT(*)::int FROM tasks WHERE status='draft') AS draft_tasks, (SELECT COUNT(*)::int FROM tasks WHERE status='published') AS published_tasks, (SELECT COUNT(*)::int FROM task_submissions WHERE status IN ('pending','under_review')) AS pending_submissions");
+    return { intent: "admin_tasks", answer: "WORKHUB task operations snapshot:\n• Draft tasks: " + r.rows[0].draft_tasks + "\n• Published tasks: " + r.rows[0].published_tasks + "\n• Submissions awaiting review: " + r.rows[0].pending_submissions + "\n\nThis is a read-only snapshot. Use the existing admin review queue for decisions; HUB IQ does not approve submissions." };
+  }
+  if (includesAny(q, ["reward", "paid", "payout", "withdraw", "fund", "money", "earning"])) {
+    const r = await pool.query("SELECT (SELECT COALESCE(SUM(amount),0) FROM wallet_transactions WHERE transaction_type IN ('task_reward','academy_reward','daily_checkin_reward') AND direction='credit' AND status='confirmed') AS rewards_credited, (SELECT COALESCE(SUM(available_amount),0) FROM business_funds) AS available_funds, (SELECT COALESCE(SUM(reserved_amount),0) FROM business_funds) AS reserved_funds");
+    return { intent: "admin_finance", answer: "WORKHUB funding and reward snapshot:\n• Confirmed reward credits: KSh " + Number(r.rows[0].rewards_credited).toLocaleString("en-KE") + "\n• Available business funds: KSh " + Number(r.rows[0].available_funds).toLocaleString("en-KE") + "\n• Reserved reward funds: KSh " + Number(r.rows[0].reserved_funds).toLocaleString("en-KE") + "\n\nThese are read-only totals from the existing records. No wallet or funding changes were made." };
+  }
+  if (includesAny(q, ["fraud", "suspicious", "duplicate", "risk"])) {
+    const r = await pool.query(`
+      WITH candidates AS (
+        SELECT s.id,s.member_id,length(trim(coalesce(s.content,''))) AS content_length,
+          md5(regexp_replace(lower(trim(coalesce(s.content,''))), '\\s+', ' ', 'g')) AS content_fingerprint,
+          nullif(lower(trim(coalesce(s.evidence_url,''))),'') AS evidence_fingerprint
+        FROM task_submissions s WHERE s.status IN ('pending','under_review')
+      ),
+      repeated_content AS (SELECT content_fingerprint FROM candidates WHERE content_length>=40 GROUP BY content_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
+      repeated_evidence AS (SELECT evidence_fingerprint FROM candidates WHERE evidence_fingerprint IS NOT NULL GROUP BY evidence_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
+      signals AS (
+        SELECT c.id FROM candidates c
+        LEFT JOIN repeated_content rc ON rc.content_fingerprint=c.content_fingerprint
+        LEFT JOIN repeated_evidence re ON re.evidence_fingerprint=c.evidence_fingerprint
+        WHERE rc.content_fingerprint IS NOT NULL OR re.evidence_fingerprint IS NOT NULL
+      )
+      SELECT COUNT(*)::int AS flagged FROM signals
+    `);
+    return { intent: "admin_risk", answer: "The existing submission risk review currently identifies " + r.rows[0].flagged + " pending submission(s) with repeated-content or repeated-evidence signals. These are review prompts, not proof of fraud. An authorised administrator must inspect the evidence; HUB IQ never auto-rejects work, suspends accounts or changes balances." };
+  }
+  return { intent: "admin_help", answer: "I can provide read-only WORKHUB reports about members, tasks, pending submissions, reward funding and existing risk-review signals. Try asking: 'How many members joined today?', 'How many submissions are pending?', 'Show reward funding totals' or 'Are there duplicate submission signals?' I cannot approve work, change balances or alter account permissions." };
+}
+
+function registerHubIq(app, deps) {
+  const { pool, auth, json } = deps;
+  app.get("/api/hub-iq/history", auth, async (req, res) => {
+    try {
+      const [r, usage] = await Promise.all([
+        pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC LIMIT 40", [req.user.id]),
+        pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id])
+      ]);
+      const dailyLimit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
+      const used = Number(usage.rows[0]?.used || 0);
+      return json(res, { messages: r.rows.reverse(), dailyLimit, used, remaining: Math.max(0, dailyLimit - used) });
+    } catch (e) {
+      console.error("HUB_IQ_HISTORY_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "HUB IQ history is temporarily unavailable." }, 503);
+    }
+  });
+
+  app.post("/api/hub-iq/chat", auth, async (req, res) => {
+    try {
+      const message = String(req.body?.message || "").trim();
+      if (message.length < 1 || message.length > MAX_MESSAGE_LENGTH) return json(res, { error: "Enter a message of up to 800 characters." }, 400);
+      const limit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
+      const saved = await deps.tx(async c => {
+        // Serialise each member's daily quota check so parallel requests cannot exceed the limit.
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [req.user.id]);
+        const usage = await c.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id]);
+        const used = Number(usage.rows[0]?.used || 0);
+        if (used >= limit) {
+          const error = new Error("You've reached today's HUB IQ message limit (" + limit + "). You can continue tomorrow or use the WORKHUB Help and Support centre.");
+          error.status = 429;
+          error.used = used;
+          error.limit = limit;
+          throw error;
+        }
+        const result = req.user.role === "admin" ? await answerAdmin(message, c) : await answerMember(message, req.user, c);
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'user',$2,$3)", [req.user.id, message, result.intent]);
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'assistant',$2,$3)", [req.user.id, result.answer, result.intent]);
+        return { result, used: used + 1 };
+      });
+      return json(res, { answer: saved.result.answer, intent: saved.result.intent, used: saved.used, remaining: Math.max(0, limit - saved.used), limit });
+    } catch (e) {
+      if (e?.status === 429) return json(res, { error: e.message, used: e.used, remaining: 0, limit: e.limit }, 429);
+      console.error("HUB_IQ_CHAT_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "HUB IQ could not complete that request. Please try again or contact WORKHUB support." }, 503);
+    }
+  });
+}
+
+module.exports = { ensureHubIqSchema, registerHubIq, answerMember, answerAdmin, normalise, DEFAULT_MEMBER_DAILY_LIMIT, DEFAULT_ADMIN_DAILY_LIMIT };

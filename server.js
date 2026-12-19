@@ -9,7 +9,8 @@ const {ensureProviderSchema,registerProviders}=require("./provider-routes");
 const {ensureSocialSchema,registerSocial}=require("./social-routes");
 const {ensureTikTokSchema,registerTikTok}=require("./tiktok-routes");
 const {registerGrowth}=require("./growth-routes");
-const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");app.set("trust proxy",1);app.disable("x-powered-by");
+const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");
+const {registerHubIq,ensureHubIqSchema}=require("./hub-iq-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false}));
 
@@ -122,6 +123,7 @@ const {verifyTikTokSubmission}=registerTikTok(app,{pool,auth,json});
 registerSocial(app,{pool,auth,admin,tx,json,ledger,verifyTikTokSubmission});
 registerGrowth(app,{pool,auth,admin,json});
 registerEngagement(app,{pool,auth,admin,json,ledger});
+registerHubIq(app,{pool,auth,admin,tx,json});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
-(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await ensureTikTokSchema(pool);await ensureEngagementSchema(pool);await seedAdmin();await promoteConfiguredAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
+(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await ensureTikTokSchema(pool);await ensureEngagementSchema(pool);await ensureHubIqSchema(pool);await seedAdmin();await promoteConfiguredAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();

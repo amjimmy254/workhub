@@ -10,7 +10,7 @@ input,textarea,select{display:block;width:100%;box-sizing:border-box;margin:7px 
 input:focus,textarea:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px #55d6ad20}textarea{min-height:105px}
 button{padding:12px 18px;background:var(--gold);color:#111722;border:0;border-radius:11px;font-weight:800;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#admin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#admin[hidden]{display:none}#admin>section{min-width:0}#admin>section:nth-child(3){grid-column:1/-1}
+#admin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#admin[hidden]{display:none}#admin>section{min-width:0}#admin>section:nth-child(3){grid-column:1/-1}#hubIqAdmin{grid-column:1/-1}#hubIqAdminChat>div{max-width:92%;padding:10px 12px;border-radius:11px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid #e1eae4;color:#20352c}#hubIqAdminChat>div.user{align-self:flex-end;background:#eaf1ff;border-color:#d5e3fb}#hubIqAdminChat>div.assistant{align-self:flex-start}#hubIqAdminForm textarea{min-height:48px} @media(max-width:600px){#hubIqAdminForm{grid-template-columns:1fr!important}}
 #queue section{background:#0c1726;box-shadow:none;border-radius:14px;padding:18px}
 #queue button{margin:4px 6px 4px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .status{min-height:22px;color:var(--green)}
@@ -33,18 +33,64 @@ button{background:#18764f!important;color:#fff!important;box-shadow:0 5px 14px r
 </head><body><header class="topbar"><div class="topbar-inner"><div class="brand">WORK<span>HUB</span> <span style="color:#9aabc0;font-size:12px">/ OPERATIONS</span></div><p>Private administration workspace</p></div></header><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
 <section id="loginSection" hidden><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Secure access</div><h2 style="margin-top:8px">Sign in to WORKHUB</h2><p class="muted">Authorised administrators only.</p><form id="login"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button>Sign in</button></form><p id="status" class="muted"></p></section>
 <div id="admin" hidden><div class="aw-admin-actions"><button id="awLogout" type="button" class="aw-logout">Sign out</button></div><section style="grid-column:1/-1"><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Operations overview</div><h2>Administration workspace</h2><p class="muted">Manage verified revenue, task templates and worker submissions. All publishing and review actions remain subject to the existing funding and acceptance rules.</p></section>
+<section id="hubIqAdmin" style="grid-column:1/-1">
+ <div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">🤖 HUB IQ ADMIN</div>
+ <h2>HUB IQ · Operations assistant</h2>
+ <p class="muted">Ask read-only questions about members, tasks, submissions, reward funding and risk-review signals. HUB IQ cannot approve work, change balances or alter accounts.</p>
+ <div id="hubIqAdminChat" role="log" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;padding:12px;border:1px solid #dce6df;border-radius:12px;background:#f8fbf9;margin:12px 0">
+  <p class="muted">Hello administrator. Ask me for a WORKHUB operations snapshot.</p>
+ </div>
+ <form id="hubIqAdminForm" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end">
+  <label>Ask HUB IQ<textarea id="hubIqAdminInput" maxlength="800" rows="2" required placeholder="How many submissions are pending?"></textarea></label>
+  <button id="hubIqAdminSend" type="submit">Ask HUB IQ</button>
+ </form>
+ <p id="hubIqAdminStatus" class="status" role="status">Admin allowance: up to 100 questions per day.</p>
+</section>
 <section><h2>Business revenue funding</h2><p class="muted">Record only real, collected business revenue. These funds, not task participation fees, fund worker rewards.</p><form id="fund"><label>Revenue source</label><input name="sourceName" required><label>External transaction/reference</label><input name="externalReference" required><label>Amount (KES)</label><input name="amount" type="number" min="1" required><label>Evidence note</label><textarea name="evidenceNote" required></textarea><button>Record business revenue</button></form></section>
 <section><h2>Create task template</h2><form id="template"><div class="grid"><div><label>Title</label><input name="title" required></div><div><label>Department</label><select name="department"><option>Data Operations</option><option>Research</option><option>Content</option><option>Digital Testing</option><option>Creative</option><option>Quality Assurance</option></select></div><div><label>Difficulty</label><select name="difficulty"><option>Easy</option><option>Basic</option><option>Intermediate</option><option>Advanced</option><option>Expert</option></select></div><div><label>Member task access</label><input value="Always free" disabled></div><div><label>Reward per approved worker (KES)</label><input name="rewardAmount" type="number" min="1" required></div><div><label>Task capacity</label><input name="capacity" type="number" min="1" value="1" required></div></div><label>Description</label><textarea name="description" required></textarea><label>Business purpose / why WORKHUB needs this output</label><textarea name="businessPurpose" required></textarea><label>Deliverable</label><textarea name="deliverable" required></textarea><label>Objective acceptance criteria (what must be true for approval)</label><textarea name="acceptanceCriteria" required minlength="20" placeholder="List measurable checks the reviewer must apply."></textarea><label>What resources or links will WORKHUB provide for free?</label><textarea name="resourceDescription" required></textarea><label style="display:flex;align-items:flex-start;gap:10px;margin:16px 0"><input name="autoPublish" type="checkbox" value="true" style="width:auto;margin:3px 0 0"> <span>Auto-publish hourly tasks from this template only when a verified business fund can cover the full reward budget. Otherwise keep them as drafts.</span></label><button>Save task template</button></form></section>
 <section><h2>Review queue</h2><button id="refresh">Refresh queue</button><div id="queue"></div></section></div></main>
 <script>
 let token=localStorage.getItem("workhub_token")||"";const $=s=>document.querySelector(s);async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d}
-$("#login").onsubmit=async e=>{e.preventDefault();$("#status").textContent="Signing in…";const f=Object.fromEntries(new FormData(e.target));try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:f.email,password:f.password})}).then(r=>r.json());if(!d.token||d.user.role!=="admin")throw new Error("Admin account required.");token=d.token;$("#admin").hidden=false;$("#loginSection").hidden=true;$("#status").textContent="Signed in.";await refresh();}catch(err){$("#status").textContent=err.message;}};
+$("#login").onsubmit=async e=>{e.preventDefault();$("#status").textContent="Signing in…";const f=Object.fromEntries(new FormData(e.target));try{const d=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login:f.email,password:f.password})}).then(r=>r.json());if(!d.token||d.user.role!=="admin")throw new Error("Admin account required.");token=d.token;$("#admin").hidden=false;$("#loginSection").hidden=true;$("#status").textContent="Signed in.";await refresh();await loadAdminHubIq();}catch(err){$("#status").textContent=err.message;}};
 $("#fund").onsubmit=async e=>{e.preventDefault();try{const d=await api("/api/admin/funds",Object.fromEntries(new FormData(e.target)));alert(d.message);e.target.reset();await refresh();}catch(err){alert(err.message);}};
 $("#template").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));for(const k of ["rewardAmount","capacity"])f[k]=Number(f[k]);try{const d=await api("/api/admin/templates",f);alert(d.message);e.target.reset();await refresh();}catch(err){alert(err.message);}};
 async function refresh(){try{const d=await fetch("/api/admin/queue",{headers:{Authorization:"Bearer "+token}}).then(r=>r.json());$("#queue").innerHTML="<h3>Draft tasks</h3>"+d.drafts.map(t=>'<section><b>'+t.title+'</b><p class=muted>'+t.difficulty+' · free to join · reward KSh '+t.reward_amount+' × '+t.capacity+'</p><label>Choose reward funding</label><select id="fund-'+t.id+'">'+d.funds.map(f=>'<option value="'+f.id+'">'+f.source_name+' · available KSh '+f.available_amount+'</option>').join("")+'</select><button onclick="approve(\''+t.id+'\')">Approve & publish</button></section>').join("")||"<p>No drafts.</p>";$("#queue").innerHTML+="<h3>Pending submissions</h3>"+d.submissions.map(s=>'<section><b>'+s.task_title+'</b><p class=muted>Worker: '+s.worker_name+' · reward KSh '+s.reward_amount+'</p><p class=muted>Acceptance criteria: '+String(s.instructions?.acceptanceCriteria||"Not provided").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p><p>'+String(s.content).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</p><button onclick="review(\''+s.id+'\',\'approved\')">Approve</button> <button onclick="review(\''+s.id+'\',\'rejected\')">Reject</button></section>').join("")||"<p>No pending submissions.</p>";}catch(e){$("#queue").textContent=e.message;}}
 window.approve=async id=>{try{const d=await api("/api/admin/tasks/"+id+"/approve",{fundingId:$("#fund-"+id).value});alert(d.message);await refresh();}catch(e){alert(e.message);}};
 window.review=async(id,decision)=>{const note=prompt(decision==="rejected"?"Enter a specific rejection reason (at least 20 characters):":"Approval note (optional):")||"";if(decision==="rejected"&&note.trim().length<20){alert("A specific rejection reason of at least 20 characters is required.");return;}try{const d=await api("/api/admin/submissions/"+id+"/review",{decision,note});alert(d.message);await refresh();}catch(e){alert(e.message);}};
 $("#refresh").onclick=refresh;$("#awLogout").onclick=async()=>{try{await fetch("/api/admin/session",{method:"DELETE",headers:{Authorization:"Bearer "+token}});}finally{window.location.href="/";}};
+async function loadAdminHubIq(){
+ const host=$("#hubIqAdminChat"),form=$("#hubIqAdminForm"),input=$("#hubIqAdminInput"),send=$("#hubIqAdminSend"),status=$("#hubIqAdminStatus");
+ if(!host||!form||!input||!send)return;
+ const draw=messages=>{
+  host.replaceChildren();
+  (messages||[]).forEach(m=>{
+   const bubble=document.createElement("div");bubble.className=m.role==="user"?"user":"assistant";
+   const label=document.createElement("strong");label.textContent=m.role==="user"?"You":"🤖 HUB IQ";
+   const body=document.createElement("div");body.textContent=m.message||"";
+   bubble.append(label,body);host.appendChild(bubble);
+  });
+  host.scrollTop=host.scrollHeight;
+ };
+ const load=async()=>{
+  const r=await fetch("/api/hub-iq/history",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load HUB IQ history.");
+  draw(d.messages||[]);status.textContent="Daily messages: up to "+Number(d.dailyLimit||100);
+ };
+ if(!form.dataset.bound){
+  form.dataset.bound="1";
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();const message=input.value.trim();if(!message)return;
+   send.disabled=true;send.textContent="Checking…";status.textContent="HUB IQ is reviewing authorised WORKHUB records.";
+   try{
+    const r=await fetch("/api/hub-iq/chat",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({message})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"HUB IQ could not answer.");
+    input.value="";await load();status.textContent="Answered using the "+String(d.intent||"general").replace(/_/g," ")+" rule. "+Number(d.remaining||0)+" messages remaining today.";
+   }catch(error){status.textContent=error.message||"HUB IQ is temporarily unavailable.";}
+   finally{send.disabled=false;send.textContent="Ask HUB IQ";}
+  });
+ }
+ try{await load();}catch(error){status.textContent=error.message;}
+}
 async function openAdminFromMemberSession(){
  if(!token){window.location.replace("/?page=login");return;}
  try{
@@ -54,6 +100,7 @@ async function openAdminFromMemberSession(){
   $("#loginSection").hidden=true;
   $("#admin").hidden=false;
   await refresh();
+  await loadAdminHubIq();
  }catch(error){window.location.replace("/");}
 }
 openAdminFromMemberSession();
