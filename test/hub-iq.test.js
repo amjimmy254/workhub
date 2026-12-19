@@ -197,3 +197,35 @@ test("HUB IQ recognises common misspellings and alternative task wording", () =>
   assert.match(normalise("show me available gigs"), /task/);
   assert.match(normalise("I cannot log in"), /login/);
 });
+
+
+test("HUB IQ responds conversationally to greetings for members and admins", async () => {
+  const pool = { query: async () => ({ rows: [] }) };
+  for (const phrase of ["Hi", "Good morning", "How are you?", "Niaje"]) {
+    const member = await answerMember(phrase, { id: "member-1" }, pool);
+    assert.equal(member.intent, "greeting");
+    assert.match(member.answer, /how can i help/i);
+    const admin = await answerAdmin(phrase, pool);
+    assert.equal(admin.intent, "greeting");
+  }
+});
+
+test("HUB IQ history only returns messages from the last 20 minutes", async () => {
+  const routes = {};
+  const app = { get: (path, ...handlers) => { routes["GET " + path] = handlers[handlers.length - 1]; }, post: () => {} };
+  let historySql = "";
+  registerHubIq(app, {
+    pool: { query: async sql => {
+      if (sql.includes("SELECT id,role,message,intent,created_at")) { historySql = sql; return { rows: [] }; }
+      return { rows: [{ used: 2 }] };
+    } },
+    auth: (_req, _res, next) => next(),
+    json: (res, data, status = 200) => res.status(status).json(data),
+    tx: async fn => fn({ query: async () => ({ rows: [] }) })
+  });
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await routes["GET /api/hub-iq/history"]({ user: { id: "member-1", role: "member" } }, res);
+  assert.match(historySql, /created_at >= now\(\) - interval '20 minutes'/);
+  assert.equal(res.data.messages.length, 0);
+  assert.equal(res.data.used, 2);
+});
