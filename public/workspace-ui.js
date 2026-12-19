@@ -1483,6 +1483,22 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
    body.wh-authenticated #memberArea #whShell #wh-social.active>:first-child{
     margin-top:0!important;
    }
+  }
+
+  /* Desktop and tablet: apply the same targeted heading-to-content spacing fix. */
+  @media(min-width:761px){
+   body.wh-authenticated #memberArea #whShell:has(#wh-providers.active)>.wh-content>.wh-page-context,
+   body.wh-authenticated #memberArea #whShell:has(#wh-social.active)>.wh-content>.wh-page-context{
+    margin:0!important;padding:0!important;border:0!important;
+   }
+   body.wh-authenticated #memberArea #whShell #wh-providers.active,
+   body.wh-authenticated #memberArea #whShell #wh-social.active{
+    margin:0!important;padding:0!important;
+   }
+   body.wh-authenticated #memberArea #whShell #wh-providers.active>:first-child,
+   body.wh-authenticated #memberArea #whShell #wh-social.active>:first-child{
+    margin-top:0!important;
+   }
   }`;
   document.head.appendChild(sectionSpacing);
  })();
