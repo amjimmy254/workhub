@@ -372,8 +372,8 @@ body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context+*{margin-t
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
- const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css";document.head.appendChild(theme);
- const brand=document.createElement("link");brand.rel="stylesheet";brand.href="/brand-system.css";document.head.appendChild(brand);
+ const theme=document.createElement("link");theme.rel="stylesheet";theme.href="/workspace-theme.css?v=20261219-section-spacing-final";document.head.appendChild(theme);
+ const brand=document.createElement("link");brand.rel="stylesheet";brand.href="/brand-system.css?v=20261219-section-spacing-final";document.head.appendChild(brand);
  // Keep the member-app layout rules after both shared stylesheets so older
  // mobile-menu and viewport rules cannot hide or collapse the active page.
  const st=document.createElement("style");
@@ -2040,6 +2040,55 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
    max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
   }
  }
+ `;
+ document.head.appendChild(style);
+})();
+
+
+/* FINAL WORKHUB SECTION SPACING AUTHORITY
+   Appended after every legacy/dynamic style block so earlier drawer and page
+   rules cannot reintroduce the gap above earning and social campaign content. */
+(()=> {
+ const style=document.createElement("style");
+ style.id="wh-final-section-spacing-authority";
+ style.textContent=`
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content{
+   padding-top:0!important;
+   row-gap:0!important;
+   gap:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context{
+   display:block!important;
+   position:static!important;
+   top:auto!important;
+   height:auto!important;
+   min-height:0!important;
+   margin:0!important;
+   padding:0!important;
+   border:0!important;
+   box-shadow:none!important;
+   background:transparent!important;
+   transform:none!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page-context+ .wh-page{
+   margin:0!important;
+   padding:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-content>.wh-page.active{
+   margin:0!important;
+   padding:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-providers.active>.wh-card:first-child,
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-social.active>.wh-card:first-child{
+   margin-top:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-providers.active>:first-child,
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-social.active>:first-child{
+   margin-block-start:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context h1{
+   margin-top:0!important;
+  }
  `;
  document.head.appendChild(style);
 })();
