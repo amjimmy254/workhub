@@ -17,7 +17,11 @@ async function ensureHubIqSchema(pool) {
 }
 
 function normalise(value) {
-  return String(value || "").toLowerCase().replace(/[^a-z0-9@.\s'-]/g, " ").replace(/\s+/g, " ").trim();
+  let q = String(value || "").toLowerCase().replace(/[^a-z0-9@.\s'-]/g, " ").replace(/\s+/g, " ").trim();
+  const corrections = { earnngs: "earnings", earnins: "earnings", withdrwal: "withdrawal", withdral: "withdrawal", widrawal: "withdrawal", widraw: "withdraw", referal: "referral", submision: "submission", acount: "account", balnce: "balance", loggin: "login", pasword: "password", avaiable: "available", taskes: "tasks" };
+  q = q.replace(/\b[a-z]+\b/g, word => corrections[word] || word);
+  q = q.replace(/\b(jobs?|gigs?|assignments?)\b/g, " task").replace(/\b(cash ?out|cashout|payouts?)\b/g, " withdrawal").replace(/\b(signing in|sign-in|log ?in)\b/g, " login");
+  return q;
 }
 
 function includesAny(value, words) {
@@ -147,7 +151,7 @@ function registerHubIq(app, deps) {
   app.get("/api/hub-iq/history", auth, async (req, res) => {
     try {
       const [r, usage] = await Promise.all([
-        pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC, CASE role WHEN 'assistant' THEN 1 ELSE 0 END DESC LIMIT 40", [req.user.id]),
+        pool.query("SELECT id,role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC, CASE role WHEN $2 THEN 1 ELSE 0 END DESC LIMIT 40", [req.user.id, "assistant"]),
         pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id])
       ]);
       const dailyLimit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;

@@ -171,7 +171,7 @@ test("HUB IQ history displays each question before its answer when transaction t
   let historySql = "";
   registerHubIq(app, {
     pool: { query: async sql => {
-      if (sql.includes("SELECT role,message,intent,created_at")) {
+      if (sql.includes("SELECT id,role,message,intent,created_at")) {
         historySql = sql;
         return { rows: [
           { role: "assistant", message: "Here is the answer.", intent: "general" },
@@ -186,8 +186,14 @@ test("HUB IQ history displays each question before its answer when transaction t
   });
   const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
   await routes["GET /api/hub-iq/history"]({ user: { id: "member-1", role: "member" } }, res);
-  assert.match(historySql, /ORDER BY created_at DESC, CASE role WHEN 'assistant' THEN 1 ELSE 0 END DESC/);
+  assert.match(historySql, /ORDER BY created_at DESC, CASE role WHEN \$2 THEN 1 ELSE 0 END DESC/);
   assert.deepEqual(res.data.messages.map(message => message.role), ["user", "assistant"]);
   assert.equal(res.data.messages[0].message, "My question?");
   assert.equal(res.data.messages[1].message, "Here is the answer.");
+});
+
+test("HUB IQ recognises common misspellings and alternative task wording", () => {
+  assert.match(normalise("I need to know my earnngs and widrawal"), /earnings.*withdrawal/);
+  assert.match(normalise("show me available gigs"), /task/);
+  assert.match(normalise("I cannot log in"), /login/);
 });
