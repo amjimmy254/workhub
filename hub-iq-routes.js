@@ -97,7 +97,7 @@ async function answerAdmin(message, pool) {
     const r = await pool.query("SELECT COUNT(*) FILTER (WHERE role IN ('worker','member') AND account_status='active')::int AS active_members, COUNT(*) FILTER (WHERE role IN ('worker','member') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')::int AS joined_today FROM members");
     return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
   }
-  if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
+  if (includesAny(q, ["create task", "write task", "task template", "generate task"]) || (includesAny(q, ["create", "generate", "draft", "build"]) && includesAny(q, ["task", "assignment"]))) {
     const department = includesAny(q, ["data entry", "spreadsheet", "records", "data operations"]) ? "Data Operations"
       : includesAny(q, ["research", "directory", "verify information"]) ? "Research"
       : includesAny(q, ["write", "article", "caption", "content"]) ? "Content"
