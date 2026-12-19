@@ -131,16 +131,26 @@ function registerHubIq(app, deps) {
       const message = String(req.body?.message || "").trim();
       if (message.length < 1 || message.length > MAX_MESSAGE_LENGTH) return json(res, { error: "Enter a message of up to 800 characters." }, 400);
       const limit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
-      const usage = await pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id]);
-      const used = Number(usage.rows[0]?.used || 0);
-      if (used >= limit) return json(res, { error: "You've reached today's HUB IQ message limit (" + limit + "). You can continue tomorrow or use the WORKHUB Help and Support centre.", used, remaining: 0, limit }, 429);
-      const result = req.user.role === "admin" ? await answerAdmin(message, pool) : await answerMember(message, req.user, pool);
-      await deps.tx(async c => {
+      const saved = await deps.tx(async c => {
+        // Serialise each member's daily quota check so parallel requests cannot exceed the limit.
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [req.user.id]);
+        const usage = await c.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id]);
+        const used = Number(usage.rows[0]?.used || 0);
+        if (used >= limit) {
+          const error = new Error("You've reached today's HUB IQ message limit (" + limit + "). You can continue tomorrow or use the WORKHUB Help and Support centre.");
+          error.status = 429;
+          error.used = used;
+          error.limit = limit;
+          throw error;
+        }
+        const result = req.user.role === "admin" ? await answerAdmin(message, c) : await answerMember(message, req.user, c);
         await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'user',$2,$3)", [req.user.id, message, result.intent]);
         await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'assistant',$2,$3)", [req.user.id, result.answer, result.intent]);
+        return { result, used: used + 1 };
       });
-      return json(res, { answer: result.answer, intent: result.intent, used: used + 1, remaining: Math.max(0, limit - used - 1), limit });
+      return json(res, { answer: saved.result.answer, intent: saved.result.intent, used: saved.used, remaining: Math.max(0, limit - saved.used), limit });
     } catch (e) {
+      if (e?.status === 429) return json(res, { error: e.message, used: e.used, remaining: 0, limit: e.limit }, 429);
       console.error("HUB_IQ_CHAT_FAILED", { code: e?.code || "UNKNOWN" });
       return json(res, { error: "HUB IQ could not complete that request. Please try again or contact WORKHUB support." }, 503);
     }
