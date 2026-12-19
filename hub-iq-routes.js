@@ -98,7 +98,18 @@ async function answerAdmin(message, pool) {
     return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
   }
   if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
-    return { intent: "admin_task_creation", answer: "I can help prepare a task draft. A complete template should include: a clear title, business purpose, measurable deliverable, instructions, free resources, objective acceptance criteria, difficulty, reward and capacity. The admin must verify the business purpose and ensure the full reward budget is backed by collected business revenue before publishing. HUB IQ will not publish or fund a task." };
+    const department = includesAny(q, ["data entry", "spreadsheet", "records", "data operations"]) ? "Data Operations"
+      : includesAny(q, ["research", "directory", "verify information"]) ? "Research"
+      : includesAny(q, ["write", "article", "caption", "content"]) ? "Content"
+      : includesAny(q, ["test", "website", "app", "bug"]) ? "Digital Testing"
+      : includesAny(q, ["design", "creative", "graphic"]) ? "Creative" : "Quality Assurance";
+    const difficulty = ["expert", "advanced", "intermediate", "basic", "easy"].find(level => q.includes(level)) || "basic";
+    const title = department === "Data Operations" ? "Structured data-entry and accuracy check"
+      : department === "Research" ? "Public information research and verification"
+      : department === "Content" ? "Original content preparation"
+      : department === "Digital Testing" ? "Website or app usability test"
+      : department === "Creative" ? "Creative asset preparation" : "Quality review assignment";
+    return { intent: "admin_task_creation", answer: "HUB IQ TASK DRAFT — NOT SAVED\n\nSuggested title: " + title + "\nDepartment: " + department + "\nSuggested difficulty: " + difficulty + "\nBusiness purpose: [Explain the real business need and who will use the result.]\nDescription: [Describe the work in plain language.]\nDeliverable: [State the exact file, link, report or result to submit.]\nFree resources: [List the resources WORKHUB will provide.]\nAcceptance criteria: [Add measurable checks a reviewer can verify.]\nReward per approved worker: [Admin must set this.]\nCapacity: [Admin must set this.]\n\nNext: review and complete the existing Create Task Template form. Verify the business purpose and fund the full reward reserve from collected business revenue before publishing. HUB IQ has not created, saved, funded or published anything." };
   }
   if (includesAny(q, ["task", "assignment", "pending", "review", "submission", "queue"])) {
     const r = await pool.query("SELECT (SELECT COUNT(*)::int FROM tasks WHERE status='draft') AS draft_tasks, (SELECT COUNT(*)::int FROM tasks WHERE status='published') AS published_tasks, (SELECT COUNT(*)::int FROM task_submissions WHERE status IN ('pending','under_review')) AS pending_submissions");
