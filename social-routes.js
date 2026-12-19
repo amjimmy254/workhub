@@ -105,6 +105,8 @@ async function ensureSocialSchema(pool) {
     )
   `);
   await pool.query("ALTER TABLE social_campaigns ADD COLUMN IF NOT EXISTS media_upload_id uuid REFERENCES social_campaign_media_uploads(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE social_campaign_media_uploads DROP CONSTRAINT IF EXISTS social_campaign_media_uploads_content_type_check");
+  await pool.query("ALTER TABLE social_campaign_media_uploads ADD CONSTRAINT social_campaign_media_uploads_content_type_check CHECK(content_type IN ('image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'))");
   await pool.query("ALTER TABLE social_campaigns ADD COLUMN IF NOT EXISTS caption text NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE social_campaigns ADD COLUMN IF NOT EXISTS hashtags text NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE social_submissions ADD COLUMN IF NOT EXISTS review_after timestamptz");
