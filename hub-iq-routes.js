@@ -30,8 +30,8 @@ function includesAny(value, words) {
 
 async function answerMember(message, user, pool) {
   const q = normalise(message);
-  if (/^(hi|hello|hey|good morning|good afternoon|good evening|habari|sasa)\b/.test(q)) {
-    return { intent: "greeting", answer: "Hello! 🤖 I'm HUB IQ, your WORKHUB assistant. I can help you find tasks, understand your earnings, referrals, withdrawals, account settings and WORKHUB rules. What would you like help with?" };
+  if (/^(?:hi|hello|hey|howdy|habari|sasa|niaje|mambo|poa|good morning|good afternoon|good evening|good day|morning|afternoon|evening|how are you|how is it going|what's up|whats up)(?:\b|[!?., ]|$)/.test(q)) {
+    return { intent: "greeting", answer: "Hello! 😊 I'm HUB IQ, your WORKHUB assistant. I'm doing well, thank you for asking. How can I help you today? You can ask me about tasks, earnings, submissions, referrals, withdrawals or your account." };
   }
   if (includesAny(q, ["who are you", "what are you", "what can you do", "help me"])) {
     return { intent: "about", answer: "I'm HUB IQ 🤖, WORKHUB's free rule-based assistant. I use approved WORKHUB information and your own account records to answer common questions. I can't make payments, change balances, approve tasks or change account settings." };
@@ -97,6 +97,9 @@ async function answerMember(message, user, pool) {
 
 async function answerAdmin(message, pool) {
   const q = normalise(message);
+  if (/^(?:hi|hello|hey|howdy|habari|sasa|niaje|mambo|poa|good morning|good afternoon|good evening|good day|morning|afternoon|evening|how are you|how is it going|what's up|whats up)(?:\\b|[!?., ]|$)/.test(q)) {
+    return { intent: "greeting", answer: "Hello! 😊 HUB IQ is ready to help with WORKHUB operations. How can I assist you today?" };
+  }
   if (includesAny(q, ["member", "user", "registered", "sign up", "joined"])) {
     const r = await pool.query("SELECT COUNT(*) FILTER (WHERE role IN ('worker','member') AND account_status='active')::int AS active_members, COUNT(*) FILTER (WHERE role IN ('worker','member') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')::int AS joined_today FROM members");
     return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
@@ -151,7 +154,7 @@ function registerHubIq(app, deps) {
   app.get("/api/hub-iq/history", auth, async (req, res) => {
     try {
       const [r, usage] = await Promise.all([
-        pool.query("SELECT id,role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC, CASE role WHEN $2 THEN 1 ELSE 0 END DESC LIMIT 40", [req.user.id, "assistant"]),
+        pool.query("SELECT id,role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 AND created_at >= now() - interval '20 minutes' ORDER BY created_at DESC, CASE role WHEN $2 THEN 1 ELSE 0 END DESC LIMIT 40", [req.user.id, "assistant"]),
         pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id])
       ]);
       const dailyLimit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
