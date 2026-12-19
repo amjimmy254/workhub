@@ -93,7 +93,7 @@ async function answerAdmin(message, pool) {
   }
   if (includesAny(q, ["task", "assignment", "pending", "review", "submission", "queue"])) {
     const r = await pool.query("SELECT (SELECT COUNT(*)::int FROM tasks WHERE status='draft') AS draft_tasks, (SELECT COUNT(*)::int FROM tasks WHERE status='published') AS published_tasks, (SELECT COUNT(*)::int FROM task_submissions WHERE status IN ('pending','under_review')) AS pending_submissions");
-    return { intent: "admin_tasks", answer: "WORKHUB task operations snapshot:\n• Draft tasks: " + r.rows[0].draft_tasks + "\n• Published tasks: " + r.rows[0].published_tasks + "\n• Submissions awaiting review: " + r.rows[0].pending_submissions + "\n\nUse the existing admin review queue for decisions. HUB IQ does not approve submissions." };
+    return { intent: "admin_tasks", answer: "WORKHUB task operations snapshot:\n• Draft tasks: " + r.rows[0].draft_tasks + "\n• Published tasks: " + r.rows[0].published_tasks + "\n• Submissions awaiting review: " + r.rows[0].pending_submissions + "\n\nThis is a read-only snapshot. Use the existing admin review queue for decisions; HUB IQ does not approve submissions." };
   }
   if (includesAny(q, ["reward", "paid", "payout", "withdraw", "fund", "money", "earning"])) {
     const r = await pool.query("SELECT (SELECT COALESCE(SUM(amount),0) FROM wallet_transactions WHERE transaction_type IN ('task_reward','academy_reward','daily_checkin_reward') AND direction='credit' AND status='confirmed') AS rewards_credited, (SELECT COALESCE(SUM(available_amount),0) FROM business_funds) AS available_funds, (SELECT COALESCE(SUM(reserved_amount),0) FROM business_funds) AS reserved_funds");
