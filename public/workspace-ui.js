@@ -2124,3 +2124,45 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(s);
 })();
+
+/* WORKHUB: make Social Promotion independently vertically scrollable. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ /* Social content had its height unconstrained while parent workspace rules
+    could clip overflow. Give the content pane a viewport-bounded scroll area. */
+ body.wh-authenticated #whShell:has(#wh-social.active){
+  height:100dvh!important;min-height:100dvh!important;
+  max-height:100dvh!important;overflow:hidden!important;
+ }
+ body.wh-authenticated #whShell:has(#wh-social.active)>.wh-content{
+  display:block!important;position:relative!important;
+  height:calc(100dvh - 68px)!important;
+  min-height:0!important;max-height:calc(100dvh - 68px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
+ }
+ body.wh-authenticated #whShell:has(#wh-social.active) #wh-social.active{
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  padding-bottom:24px!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated #whShell:has(#wh-social.active){
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:68px minmax(0,1fr)!important;
+   grid-template-areas:"head" "content"!important;
+  }
+  body.wh-authenticated #whShell:has(#wh-social.active)>.wh-content{
+   height:calc(100dvh - 68px - env(safe-area-inset-top))!important;
+   max-height:calc(100dvh - 68px - env(safe-area-inset-top))!important;
+   min-height:0!important;overflow-y:auto!important;
+   padding:0 12px max(24px,env(safe-area-inset-bottom))!important;
+  }
+ }
+ `;
+ document.head.appendChild(s);
+})();
