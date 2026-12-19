@@ -105,12 +105,12 @@ async function answerAdmin(message, pool) {
   if (includesAny(q, ["fraud", "suspicious", "duplicate", "risk"])) {
     const r = await pool.query(`
       WITH candidates AS (
-        SELECT s.id,s.member_id,
+        SELECT s.id,s.member_id,length(trim(coalesce(s.content,''))) AS content_length,
           md5(regexp_replace(lower(trim(coalesce(s.content,''))), '\\s+', ' ', 'g')) AS content_fingerprint,
           nullif(lower(trim(coalesce(s.evidence_url,''))),'') AS evidence_fingerprint
         FROM task_submissions s WHERE s.status IN ('pending','under_review')
       ),
-      repeated_content AS (SELECT content_fingerprint FROM candidates WHERE length(content_fingerprint)>0 GROUP BY content_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
+      repeated_content AS (SELECT content_fingerprint FROM candidates WHERE content_length>=40 GROUP BY content_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
       repeated_evidence AS (SELECT evidence_fingerprint FROM candidates WHERE evidence_fingerprint IS NOT NULL GROUP BY evidence_fingerprint HAVING COUNT(DISTINCT member_id)>=2),
       signals AS (
         SELECT c.id FROM candidates c
