@@ -1109,7 +1109,7 @@ async function loadHubIq(){
  const refresh=async()=>{
   const d=await api("/api/hub-iq/history");
   render(d.messages||[]);
-  if(usage)usage.textContent="Daily messages: up to "+Number(d.dailyLimit||20);
+  if(usage)usage.textContent="Daily messages remaining: "+Number(d.remaining??d.dailyLimit??20)+" of "+Number(d.dailyLimit||20);
  };
  if(!form.dataset.bound){
   form.dataset.bound="1";
