@@ -2084,3 +2084,43 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(s);
 })();
+
+/* WORKHUB: hard-collapse content gap on earning, watch and social pages. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ /* The three pages share the same content stack. Force normal top-to-bottom flow
+    so grid/flex spacing cannot push the first card far below the page title. */
+ body.wh-authenticated #whShell>.wh-content:has(#wh-providers.active),
+ body.wh-authenticated #whShell>.wh-content:has(#wh-social.active){
+  display:flex!important;flex-direction:column!important;
+  justify-content:flex-start!important;align-content:flex-start!important;
+  align-items:stretch!important;gap:0!important;row-gap:0!important;
+  height:auto!important;min-height:0!important;
+ }
+ body.wh-authenticated #whShell>.wh-content:has(#wh-providers.active)>.wh-page-context,
+ body.wh-authenticated #whShell>.wh-content:has(#wh-social.active)>.wh-page-context{
+  display:block!important;position:relative!important;inset:auto!important;
+  flex:0 0 auto!important;align-self:stretch!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0 0 12px!important;padding:0!important;
+  transform:none!important;
+ }
+ body.wh-authenticated #whShell>.wh-content:has(#wh-providers.active)>#wh-providers.active,
+ body.wh-authenticated #whShell>.wh-content:has(#wh-social.active)>#wh-social.active{
+  display:block!important;position:relative!important;inset:auto!important;
+  flex:0 0 auto!important;align-self:stretch!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0!important;transform:none!important;
+ }
+ body.wh-authenticated #whShell>.wh-content:has(#wh-providers.active)>#wh-providers.active>.wh-card:first-child,
+ body.wh-authenticated #whShell>.wh-content:has(#wh-social.active)>#wh-social.active>.wh-card:first-child{
+  margin-top:0!important;
+ }
+ body.wh-authenticated #whShell>.wh-content:has(#wh-providers.active) #wh-providers.active,
+ body.wh-authenticated #whShell>.wh-content:has(#wh-social.active) #wh-social.active{
+  align-content:start!important;justify-content:flex-start!important;
+ }
+ `;
+ document.head.appendChild(s);
+})();
