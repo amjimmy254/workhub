@@ -910,6 +910,9 @@ document.head.appendChild(visualStyle);
  #wh-hub-iq .wh-iq-message.assistant{align-self:flex-start;background:#fff;border:1px solid #e0e9f4;color:#263e59;border-top-left-radius:5px}
  #wh-hub-iq .wh-iq-message.user{align-self:flex-end;background:#2864d8;color:#fff;border-top-right-radius:5px}
  #wh-hub-iq .wh-iq-message small{display:block;margin-bottom:4px;font-weight:850;opacity:.72}
+ #wh-hub-iq .wh-iq-message-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+ #wh-hub-iq .wh-iq-message-tools button,#wh-hub-iq .wh-iq-message-tools a{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #dce5ef;border-radius:8px;background:#f7f9fc;color:#3c5877;font-size:10px;font-weight:750;text-decoration:none;cursor:pointer}
+ #wh-hub-iq .wh-iq-thinking{align-self:flex-start;padding:10px 13px;border:1px solid #dce7f2;border-radius:12px;background:#fff;color:#647991;font-size:12px}
  #wh-hub-iq .wh-iq-prompts{display:flex;gap:8px;flex-wrap:wrap}
  #wh-hub-iq .wh-iq-prompts button{padding:8px 11px;font-size:11px;border-radius:999px}
  #wh-hub-iq .wh-iq-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}
@@ -919,10 +922,10 @@ document.head.appendChild(visualStyle);
  @media(max-width:520px){#wh-hub-iq .wh-iq-compose{grid-template-columns:minmax(0,1fr) 46px}#wh-hub-iq .wh-iq-compose button{width:46px}#wh-hub-iq .wh-iq-chat{max-height:52vh}}
  </style>
  <div class="wh-card wh-iq-shell">
-  <div class="wh-iq-intro"><div class="wh-iq-logo" aria-hidden="true">🤖</div><div><span class="wh-kicker">YOUR WORKHUB COMPANION</span><h2 style="margin:2px 0">HUB IQ</h2><p class="wh-muted" style="margin:0">Ask about tasks, earnings, referrals, withdrawals and your account.</p></div></div>
-  <div class="wh-iq-meta"><span>Free rule-based assistant · No paid AI API</span><span id="whIqUsage">Loading daily message allowance…</span></div>
-  <div id="whIqChat" class="wh-iq-chat" role="log" aria-live="polite" aria-label="HUB IQ conversation"><div class="wh-empty">Hello! I'm HUB IQ 🤖. Ask me a WORKHUB question or choose a suggestion below.</div></div>
-  <div class="wh-iq-prompts" aria-label="Suggested questions"><button type="button" class="wh-secondary" data-hub-iq-prompt="How much have I earned?">My earnings</button><button type="button" class="wh-secondary" data-hub-iq-prompt="What tasks can I do?">Find tasks</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do withdrawals work?">Withdrawals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do referrals work?">Referrals</button></div>
+  <div class="wh-iq-intro"><div class="wh-iq-logo" aria-hidden="true">🤖</div><div><span class="wh-kicker">YOUR WORKHUB COMPANION</span><h2 style="margin:2px 0">HUB IQ</h2><p class="wh-muted" style="margin:0">Your private guide to tasks, earnings and getting things done.</p></div></div>
+  <div class="wh-iq-meta"><span>Verified WORKHUB guidance · Private account context</span><span id="whIqUsage">Loading daily message allowance…</span></div>
+  <div id="whIqChat" class="wh-iq-chat" role="log" aria-live="polite" aria-label="HUB IQ conversation"><div class="wh-empty"><strong>Welcome to HUB IQ</strong><br>Ask a question about your WORKHUB account, or choose a topic below. I will use verified platform information and the account details you are authorised to see.</div></div>
+  <div class="wh-iq-prompts" aria-label="Suggested questions"><button type="button" class="wh-secondary" data-hub-iq-prompt="How much have I earned?">My earnings</button><button type="button" class="wh-secondary" data-hub-iq-prompt="Find tasks I can do">Find tasks</button><button type="button" class="wh-secondary" data-hub-iq-prompt="Why is my submission pending?">Submission status</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do withdrawals work?">Withdrawals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do referrals work?">Referrals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do I contact support?">Get support</button></div>
   <form id="whIqForm" class="wh-iq-compose"><label class="sr-only" for="whIqInput">Ask HUB IQ a question</label><textarea id="whIqInput" maxlength="800" rows="2" placeholder="Type your question…" required></textarea><button id="whIqSend" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-4.5 16-3.2-6.8L4 12Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m12.3 13.2 7.7-9.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></form>
   <p id="whIqStatus" class="wh-muted" role="status">HUB IQ uses verified WORKHUB rules and account records. It cannot change your balance, approve tasks or make payments.</p>
  </div>
@@ -1181,8 +1184,12 @@ async function loadHubIq(){
  const chat=$("#whIqChat"),form=$("#whIqForm"),input=$("#whIqInput"),send=$("#whIqSend"),usage=$("#whIqUsage"),status=$("#whIqStatus");
  if(!chat||!form||!input||!send)return;
  const render=messages=>{
-  chat.innerHTML=(messages||[]).map(m=>'<div class="wh-iq-message '+(m.role==="user"?"user":"assistant")+'"><small>'+(m.role==="user"?"You":"🤖 HUB IQ")+'</small>'+esc(m.message)+'</div>').join("")||'<div class="wh-empty">Hello! I\'m HUB IQ 🤖. Ask me a WORKHUB question or choose a suggestion below.</div>';
+  chat.innerHTML=(messages||[]).map(m=>{
+   const tools=m.role!=="assistant"?"":'<div class="wh-iq-message-tools"><button type="button" data-iq-copy="'+esc(m.id||"")+'">Copy answer</button>'+(m.intent==="unknown"?'<a href="mailto:support@workhub.co.ke?subject=WORKHUB%20support%20question">Email support</a>':"")+"</div>";
+   return '<div class="wh-iq-message '+(m.role==="user"?"user":"assistant")+'"><small>'+(m.role==="user"?"You":"🤖 HUB IQ")+'</small>'+esc(m.message)+tools+"</div>";
+  }).join("")||'<div class="wh-empty"><strong>Welcome to HUB IQ</strong><br>Ask a WORKHUB question or choose a topic below.</div>';
   chat.scrollTop=chat.scrollHeight;
+  chat.querySelectorAll("[data-iq-copy]").forEach(button=>button.addEventListener("click",async()=>{const item=(messages||[]).find(m=>String(m.id)===button.dataset.iqCopy);if(!item)return;try{await navigator.clipboard.writeText(item.message);button.textContent="Copied";}catch{button.textContent="Copy unavailable";}}));
  };
  const refresh=async()=>{
   const d=await api("/api/hub-iq/history");
@@ -1195,13 +1202,16 @@ async function loadHubIq(){
    e.preventDefault();
    const message=input.value.trim();if(!message)return;
    send.disabled=true;status.textContent="HUB IQ is checking its WORKHUB rules…";
+   const thinking=document.createElement("div");thinking.className="wh-iq-thinking";thinking.textContent="HUB IQ is thinking…";chat.appendChild(thinking);chat.scrollTop=chat.scrollHeight;
    try{
     const d=await api("/api/hub-iq/chat",{method:"POST",body:JSON.stringify({message})});
     input.value="";
+    thinking.remove();
     await refresh();
     if(usage)usage.textContent="Daily messages remaining: "+Number(d.remaining||0)+" of "+Number(d.limit||20);
     status.textContent="HUB IQ answered using the "+String(d.intent||"general").replace(/_/g," ")+" rule.";
    }catch(error){
+    thinking.remove();
     status.textContent=error.message||"HUB IQ could not answer. Please try again.";
    }finally{send.disabled=false;}
   });
