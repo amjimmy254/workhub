@@ -88,7 +88,7 @@ async function answerMember(message, user, pool) {
   if (includesAny(q, ["support", "contact", "complaint", "dispute", "problem", "issue"])) {
     return { intent: "support", answer: "You can contact the WORKHUB team through Help and Support in your dashboard. Create a ticket with a clear subject, explain what happened, and include the related task submission if relevant. Do not include your password or one-time verification code." };
   }
-  return { intent: "unknown", answer: "I don't have a verified rule for that question yet, so I don't want to guess. Try asking about your earnings, available tasks, rejected submissions, withdrawals, referrals, daily rewards, Academy, social campaigns or account access. You can also contact Help and Support." };
+  return { intent: "unknown", answer: "I don't have a verified rule for that question yet, so I don't want to guess. Please email the WORKHUB support team at support@workhub.co.ke and include your question. The team can help you directly." };
 }
 
 async function answerAdmin(message, pool) {
@@ -139,7 +139,7 @@ async function answerAdmin(message, pool) {
     `);
     return { intent: "admin_risk", answer: "The existing submission risk review currently identifies " + r.rows[0].flagged + " pending submission(s) with repeated-content or repeated-evidence signals. These are review prompts, not proof of fraud. An authorised administrator must inspect the evidence; HUB IQ never auto-rejects work, suspends accounts or changes balances." };
   }
-  return { intent: "admin_help", answer: "I can provide read-only WORKHUB reports about members, tasks, pending submissions, reward funding and existing risk-review signals. Try asking: 'How many members joined today?', 'How many submissions are pending?', 'Show reward funding totals' or 'Are there duplicate submission signals?' I cannot approve work, change balances or alter account permissions." };
+  return { intent: "unknown", answer: "I can provide read-only WORKHUB reports about members, tasks, pending submissions, reward funding and existing risk-review signals. I cannot answer that particular question reliably. Please email support@workhub.co.ke with your question so the WORKHUB team can assist." };
 }
 
 function registerHubIq(app, deps) {
