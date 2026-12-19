@@ -20,6 +20,7 @@ function isWithdrawalConfigurationReady(env = process.env) {
 }
 
 async function ensureFinanceSchema(pool) {
+  await pool.query("ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS workhub_fee bigint NOT NULL DEFAULT 0 CHECK(workhub_fee>=0), ADD COLUMN IF NOT EXISTS palpluss_fee bigint NOT NULL DEFAULT 0 CHECK(palpluss_fee>=0), ADD COLUMN IF NOT EXISTS total_debit bigint NOT NULL DEFAULT 0 CHECK(total_debit>=0)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS workhub_finance_settings (
       singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton = true),
