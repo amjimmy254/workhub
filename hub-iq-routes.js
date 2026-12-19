@@ -188,6 +188,50 @@ function registerHubIq(app, deps) {
       return json(res, { error: "HUB IQ could not complete that request. Please try again or contact WORKHUB support." }, 503);
     }
   });
+
+  app.post("/api/hub-iq/submission-check", auth, async (req, res) => {
+    try {
+      const taskId = String(req.body?.taskId || "").trim();
+      const content = String(req.body?.content || "");
+      const evidence = String(req.body?.evidenceUrl || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(taskId)) return json(res, { error: "Choose a valid active task before checking your submission." }, 400);
+      if (content.length > 20000 || evidence.length > 2000) return json(res, { error: "Your submission or evidence link is too long." }, 400);
+      const limit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
+      const saved = await deps.tx(async c => {
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [req.user.id]);
+        const usage = await c.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id]);
+        const used = Number(usage.rows[0]?.used || 0);
+        if (used >= limit) {
+          const error = new Error("You've reached today's HUB IQ message limit (" + limit + ").");
+          error.status = 429; error.used = used; error.limit = limit; throw error;
+        }
+        const task = await c.query("SELECT t.title,t.instructions FROM task_participations p JOIN tasks t ON t.id=p.task_id WHERE p.task_id=$1 AND p.member_id=$2 AND p.status='active' AND t.status='published' LIMIT 1", [taskId, req.user.id]);
+        if (!task.rowCount) {
+          const error = new Error("I couldn't find an active published task for your account. Open My Work and refresh your assignments.");
+          error.status = 404; throw error;
+        }
+        const contentOk = content.trim().length >= 20;
+        const evidenceOk = !evidence || /^https:\/\/[^\s]+$/i.test(evidence);
+        const checks = [
+          (contentOk ? "✓" : "✗") + " Submission text: " + content.trim().length + " characters (minimum 20).",
+          (evidenceOk ? "✓" : "✗") + " Evidence link: " + (evidence ? (evidenceOk ? "HTTPS format detected." : "Use a valid HTTPS link.") : "No evidence link supplied; check whether the task requires one.")
+        ];
+        const criteria = task.rows[0].instructions?.acceptanceCriteria;
+        const answer = "HUB IQ pre-submission check — " + task.rows[0].title + "\n\n" + checks.join("\n") + "\n\n" + (criteria ? "Published acceptance criteria to review: " + criteria + "\n\n" : "") + "Before submitting, compare your work with the full task brief and make sure the deliverable is complete and original. This is a formatting and completeness check only; it does not approve work or guarantee a reward.";
+        const prompt = "Check my draft submission for task: " + task.rows[0].title;
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'user',$2,'submission_check')", [req.user.id, prompt]);
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'assistant',$2,'submission_check')", [req.user.id, answer]);
+        return { answer, ready: contentOk && evidenceOk, used: used + 1 };
+      });
+      return json(res, { answer: saved.answer, ready: saved.ready, used: saved.used, remaining: Math.max(0, limit - saved.used), limit });
+    } catch (e) {
+      if (e?.status === 429) return json(res, { error: e.message, used: e.used, remaining: 0, limit: e.limit }, 429);
+      if (e?.status === 404) return json(res, { error: e.message }, 404);
+      console.error("HUB_IQ_SUBMISSION_CHECK_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "HUB IQ could not check this draft. Please try again." }, 503);
+    }
+  });
+
 }
 
 module.exports = { ensureHubIqSchema, registerHubIq, answerMember, answerAdmin, normalise, DEFAULT_MEMBER_DAILY_LIMIT, DEFAULT_ADMIN_DAILY_LIMIT };
