@@ -2027,3 +2027,60 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* WORKHUB: tighten Social Promotion spacing and keep member identity visible on every section. */
+(()=>{
+ const s=document.createElement("style");
+ s.textContent=`
+ /* Keep the shared account header visible when a member opens any section. */
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+  grid-template-rows:68px minmax(0,1fr)!important;
+  grid-template-areas:"head head" "nav content"!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  grid-area:head!important;min-height:68px!important;height:auto!important;
+  padding:8px 16px 8px 66px!important;margin:0!important;overflow:visible!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head>.wh-brand-block{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head #whGreeting,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head #whVerificationStatus{
+  display:block!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head>.wh-header-actions{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ /* Start Social Promotion directly beneath its page heading, like the wallet page. */
+ body.wh-authenticated main.wrap>#memberArea>#whShell #wh-social.active{
+  display:block!important;position:relative!important;align-self:start!important;
+  margin:0!important;padding:0!important;min-height:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell:has(#wh-social.active)>.wh-content{
+  display:block!important;align-self:start!important;justify-self:stretch!important;
+  padding-top:0!important;margin-top:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell:has(#wh-social.active)>.wh-content>.wh-page-context{
+  margin:0!important;padding:0!important;border:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell #wh-social.active>:first-child{
+  margin-top:0!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:60px minmax(0,1fr)!important;
+   grid-template-areas:"head" "content"!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-head{
+   min-height:60px!important;padding:7px 10px 7px 58px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open>.wh-content{
+   padding-top:0!important;
+  }
+ }
+ `;
+ document.head.appendChild(s);
+})();
