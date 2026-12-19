@@ -346,5 +346,5 @@ async function loadWallet(){try{const [d,e]=await Promise.all([api("/api/wallet"
 $("#withdrawForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]"),f=Object.fromEntries(new FormData(form));button.disabled=true;button.textContent="Submitting request…";try{const d=await api("/api/wallet/withdraw",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({amount:Number(f.amount),payoutMethodId:f.payoutMethodId})});$("#withdrawStatus").textContent=d.message+" Reference: "+d.reference;await loadWallet();}catch(err){$("#withdrawStatus").textContent=err.message;}finally{button.disabled=false;button.textContent="Request withdrawal";}};
 const resetFromUrl=new URLSearchParams(window.location.search).get("resetPassword");if(resetFromUrl){showResetPassword(resetFromUrl);}else if(initialAuthPage==="login"||initialAuthPage==="register"){showAuth(initialAuthPage);}
 </script>
-<script src="/workspace-ui.js?v=20261219-reset-section-scroll"></script>
+<script src="/workspace-ui.js?v=20261219-earning-sections-layout"></script>
 </body></html>
