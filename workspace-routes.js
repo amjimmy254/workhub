@@ -24,6 +24,8 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE academy_certificates DROP CONSTRAINT IF EXISTS academy_certificates_member_id_key");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS academy_certificates_member_course_key ON academy_certificates(member_id,course_key)");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_reward_pools(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),course_key text NOT NULL UNIQUE,course_title text NOT NULL,reward_amount numeric(12,2) NOT NULL CHECK(reward_amount>0),max_awards integer NOT NULL CHECK(max_awards>0),awarded_count integer NOT NULL DEFAULT 0 CHECK(awarded_count>=0),funding_id uuid NOT NULL REFERENCES business_funds(id) ON DELETE RESTRICT,reserved_remaining numeric(12,2) NOT NULL CHECK(reserved_remaining>=0),active boolean NOT NULL DEFAULT true,created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,created_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("ALTER TABLE academy_reward_pools DROP CONSTRAINT IF EXISTS academy_reward_pools_course_key_key");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS academy_reward_pools_one_active_course_key ON academy_reward_pools(course_key) WHERE active=true");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_reward_awards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),pool_id uuid NOT NULL REFERENCES academy_reward_pools(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,course_key text NOT NULL,certificate_number text NOT NULL UNIQUE,amount numeric(12,2) NOT NULL CHECK(amount>0),created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,course_key))");
   await pool.query("ALTER TABLE wallet_transactions DROP CONSTRAINT IF EXISTS wallet_transactions_transaction_type_check");
   await pool.query("ALTER TABLE wallet_transactions ADD CONSTRAINT wallet_transactions_transaction_type_check CHECK (transaction_type IN ('deposit','task_fee','task_reward','withdrawal','refund','referral_reward','adjustment','daily_checkin_reward','academy_reward'))");
@@ -186,11 +188,12 @@ function registerWorkspace(app, deps) {
   app.post("/api/admin/academy/rewards",auth,admin,async(req,res)=>{
     try{
       const course=academyCourses[String(req.body.courseKey||"")];
-      const amount=Number(req.body.rewardAmount),recipients=Number(req.body.maxRecipients),fundingId=String(req.body.fundingId||"");
+      const amount=Number(req.body.rewardAmount),budget=Number(req.body.budgetAmount),fundingId=String(req.body.fundingId||"");
       if(!course)throw Error("Choose a valid Academy course.");
-      if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(recipients)||recipients<1||recipients>10000||!fundingId)throw Error("Enter a whole-KSh reward, a recipient limit and a verified business-revenue fund.");
+      if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(budget)||budget<amount||!fundingId)throw Error("Enter a whole-KSh reward, a funding budget at least as large as one reward, and a verified business-revenue fund.");
+      const recipients=Math.floor(budget/amount);
       const total=amount*recipients;
-      if(!Number.isSafeInteger(total))throw Error("The total reward budget is too large.");
+      if(!Number.isSafeInteger(total)||recipients<1||recipients>2147483647)throw Error("The funded reward budget is too large.");
       await tx(async c=>{
         const old=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key=$1 AND active=true FOR UPDATE",[course.key])).rows[0];
         if(old&&Number(old.reserved_remaining)>0){
@@ -202,9 +205,9 @@ function registerWorkspace(app, deps) {
         if(!fund||Number(fund.available_amount)<total)throw Error("The selected business-revenue fund does not have enough available money for the full Academy reward budget.");
         await c.query("UPDATE business_funds SET available_amount=available_amount-$1,reserved_amount=reserved_amount+$1 WHERE id=$2",[total,fund.id]);
         const created=await c.query("INSERT INTO academy_reward_pools(course_key,course_title,reward_amount,max_awards,funding_id,reserved_remaining,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[course.key,course.title,amount,recipients,fund.id,total,req.user.id]);
-        await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_reward_pool_funded','academy_reward_pool',$2,$3::jsonb)",[req.user.id,created.rows[0].id,JSON.stringify({courseKey:course.key,rewardAmount:amount,maxRecipients:recipients,totalReserved:total,fundingId:fund.id})]);
+        await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_reward_pool_funded','academy_reward_pool',$2,$3::jsonb)",[req.user.id,created.rows[0].id,JSON.stringify({courseKey:course.key,rewardAmount:amount,fundedAwards:recipients,totalReserved:total,fundingId:fund.id})]);
       });
-      return json(res,{message:"Academy cash reward pool funded. The complete budget is reserved before members can earn the reward.",reservedTotal:total});
+      return json(res,{message:"Academy reward budget reserved. Every eligible member can earn once per course while funded rewards remain.",reservedTotal:total,fundedAwards:recipients,rewardAmount:amount});
     }catch(e){return json(res,{error:e.message||"The Academy reward pool could not be funded."},400);}
   });
   app.get("/api/academy/certificates/:number",async(req,res)=>{const r=await pool.query("SELECT c.certificate_number,c.course_title,c.score,c.issued_at,m.full_name FROM academy_certificates c JOIN members m ON m.id=c.member_id WHERE c.certificate_number=$1",[String(req.params.number||"").toUpperCase()]);if(!r.rowCount)return json(res,{valid:false},404);return json(res,{valid:true,certificate:r.rows[0]});});
