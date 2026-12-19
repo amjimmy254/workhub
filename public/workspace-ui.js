@@ -2089,6 +2089,16 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
   body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context h1{
    margin-top:0!important;
   }
+  /* Zero the final title-to-card gap on the three requested earning pages only. */
+  body.wh-authenticated main.wrap>#memberArea>#whShell:has(#wh-providers.active)>.wh-content>.wh-page-context h1,
+  body.wh-authenticated main.wrap>#memberArea>#whShell:has(#wh-social.active)>.wh-content>.wh-page-context h1{
+   margin-bottom:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-providers.active>.wh-card:first-child,
+  body.wh-authenticated main.wrap>#memberArea>#whShell #wh-social.active>.wh-card:first-child{
+   margin-top:0!important;
+   margin-block-start:0!important;
+  }
  `;
  document.head.appendChild(style);
 })();
