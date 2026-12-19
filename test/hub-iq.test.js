@@ -191,3 +191,9 @@ test("HUB IQ history displays each question before its answer when transaction t
   assert.equal(res.data.messages[0].message, "My question?");
   assert.equal(res.data.messages[1].message, "Here is the answer.");
 });
+
+test("HUB IQ recognises common misspellings and alternative task wording", () => {
+  assert.match(normalise("I need to know my earnngs and widrawal"), /earnings.*withdrawal/);
+  assert.match(normalise("show me available gigs"), /task/);
+  assert.match(normalise("I cannot log in"), /login/);
+});
