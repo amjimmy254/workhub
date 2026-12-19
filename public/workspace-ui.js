@@ -978,6 +978,32 @@ document.head.appendChild(visualStyle);
     #whShell .wh-iq-launcher{right:14px!important;bottom:14px!important;padding:12px 16px!important}
     #whShell .wh-iq-dialog{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:14px!important;border:0!important;border-radius:0!important;overflow-y:auto!important}
     #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-chat{max-height:48dvh!important}
+   /* Desktop: a polished, spacious support panel with a clear conversation hierarchy. */
+   @media(min-width:761px){
+    #whShell .wh-iq-launcher{right:30px!important;bottom:26px!important;padding:14px 20px!important;border-radius:16px!important;background:linear-gradient(135deg,#183b69,#245b9b)!important;box-shadow:0 12px 34px rgba(17,48,83,.25),0 2px 8px rgba(17,48,83,.12)!important;letter-spacing:.01em}
+    #whShell .wh-iq-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(17,48,83,.3)!important}
+    #whShell .wh-iq-dialog{right:30px!important;bottom:94px!important;width:520px!important;max-width:calc(100vw - 64px)!important;max-height:min(760px,calc(100dvh - 132px))!important;padding:14px!important;border:1px solid #d9e3ee!important;border-radius:22px!important;background:#f7f9fc!important;box-shadow:0 28px 90px rgba(14,34,58,.28),0 5px 18px rgba(14,34,58,.08)!important}
+    #whShell .wh-iq-dialog #wh-hub-iq>.wh-card{padding:10px!important;background:transparent!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-shell{gap:14px!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro{padding:18px 54px 17px 17px!important;border:1px solid #dce7f2!important;border-radius:16px!important;background:linear-gradient(125deg,#edf4ff 0%,#f3f8fc 58%,#edf8f6 100%)!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-logo{width:48px!important;height:48px!important;flex-basis:48px!important;border-radius:15px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro h2{font-size:22px!important;letter-spacing:-.035em!important;color:#183653!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro .wh-muted{font-size:12px!important;line-height:1.5!important;color:#5e7185!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-meta{padding:0 3px!important;font-size:10px!important;color:#718197!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-chat{height:360px!important;min-height:260px!important;max-height:44vh!important;padding:16px!important;gap:13px!important;border:1px solid #e0e8f0!important;border-radius:16px!important;background:linear-gradient(180deg,#f1f5fa,#f7f9fc)!important;scrollbar-width:thin}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message{max-width:88%!important;padding:12px 15px!important;font-size:13px!important;line-height:1.6!important;border-radius:15px!important;box-shadow:0 2px 6px rgba(27,48,70,.045)!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message.assistant{border-color:#e0e8f0!important;border-top-left-radius:5px!important;background:#fff!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message.user{background:linear-gradient(135deg,#2864c8,#1d4f9d)!important;border-top-right-radius:5px!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts{gap:7px!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts button{border:1px solid #d8e3ee!important;border-radius:10px!important;background:#fff!important;color:#355675!important;padding:8px 11px!important;font-size:11px!important;font-weight:700!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts button:hover{background:#edf4fb!important;border-color:#b9cee2!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose{gap:10px!important;align-items:stretch!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose textarea{min-height:52px!important;max-height:110px!important;padding:13px 14px!important;border:1px solid #d7e1eb!important;border-radius:13px!important;background:#fff!important;font-size:13px!important;box-shadow:0 2px 7px rgba(25,48,70,.035)!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose textarea:focus{outline:3px solid rgba(54,112,177,.13)!important;border-color:#7da5ce!important}
+    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose button{min-height:52px!important;padding:0 18px!important;border-radius:13px!important;background:#24578f!important;box-shadow:none!important;font-weight:750!important}
+    #whShell .wh-iq-dialog #wh-hub-iq #whIqStatus{margin:0!important;padding:10px 12px!important;border-radius:10px!important;background:#eef3f8!important;color:#65778a!important;font-size:10px!important;line-height:1.5!important}
+    #whShell .wh-iq-dialog .wh-iq-close{position:absolute!important;top:20px!important;right:20px!important;float:none!important;width:32px!important;height:32px!important;border-color:#d5e0eb!important;background:rgba(255,255,255,.9)!important;color:#39536d!important}
+   }
    }
   `;
   document.head.appendChild(iqStyle);
