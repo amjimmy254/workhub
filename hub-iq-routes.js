@@ -113,8 +113,13 @@ function registerHubIq(app, deps) {
   const { pool, auth, json } = deps;
   app.get("/api/hub-iq/history", auth, async (req, res) => {
     try {
-      const r = await pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC LIMIT 40", [req.user.id]);
-      return json(res, { messages: r.rows.reverse(), dailyLimit: req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT });
+      const [r, usage] = await Promise.all([
+        pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC LIMIT 40", [req.user.id]),
+        pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id])
+      ]);
+      const dailyLimit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
+      const used = Number(usage.rows[0]?.used || 0);
+      return json(res, { messages: r.rows.reverse(), dailyLimit, used, remaining: Math.max(0, dailyLimit - used) });
     } catch (e) {
       console.error("HUB_IQ_HISTORY_FAILED", { code: e?.code || "UNKNOWN" });
       return json(res, { error: "HUB IQ history is temporarily unavailable." }, 503);
@@ -142,4 +147,4 @@ function registerHubIq(app, deps) {
   });
 }
 
-module.exports = { ensureHubIqSchema, registerHubIq };
+module.exports = { ensureHubIqSchema, registerHubIq, answerMember, answerAdmin, normalise, DEFAULT_MEMBER_DAILY_LIMIT, DEFAULT_ADMIN_DAILY_LIMIT };
