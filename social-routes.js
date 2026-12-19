@@ -143,13 +143,13 @@ async function ensureSocialSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS idx_social_submission_status ON social_submissions(status,submitted_at)");
 }
 
-function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
-  const platforms=['Instagram','TikTok','YouTube','LinkedIn','Facebook','X / Twitter','WhatsApp'];
+function registerSocial(app,{pool,auth,admin,tx,json,ledger,verifyTikTokSubmission}) {
+  const platforms=['TikTok'];
   const secureUrl=(v)=>{const s=String(v||'').trim();let u;try{u=new URL(s);}catch{throw Error('Enter a valid HTTPS link.');}if(u.protocol!=='https:'||u.username||u.password)throw Error('Links must use HTTPS.');return u.toString();};
 
   app.get('/api/my/social-campaigns',auth,async(req,res)=>{
     const [c,s]=await Promise.all([
-      pool.query("SELECT c.id,c.title,c.platform,c.image_url,c.instructions,c.required_views,c.reward_kes,c.capacity,c.claimed_count,c.caption,c.hashtags,c.created_at,c.media_upload_id,mu.content_type AS media_content_type,CASE WHEN c.media_upload_id IS NOT NULL THEN '/api/my/social-campaigns/'||c.id||'/media' ELSE c.image_url END AS media_url FROM social_campaigns c LEFT JOIN social_campaign_media_uploads mu ON mu.id=c.media_upload_id WHERE c.status='published' AND c.claimed_count<c.capacity AND NOT EXISTS(SELECT 1 FROM social_submissions x WHERE x.campaign_id=c.id AND x.member_id=$1) ORDER BY c.created_at DESC",[req.user.id]),
+      pool.query("SELECT c.id,c.title,c.platform,c.image_url,c.instructions,c.required_views,c.reward_kes,c.capacity,c.claimed_count,c.caption,c.hashtags,c.created_at,c.media_upload_id,mu.content_type AS media_content_type,CASE WHEN c.media_upload_id IS NOT NULL THEN '/api/my/social-campaigns/'||c.id||'/media' ELSE c.image_url END AS media_url FROM social_campaigns c LEFT JOIN social_campaign_media_uploads mu ON mu.id=c.media_upload_id WHERE c.platform='TikTok' AND c.status='published' AND c.claimed_count<c.capacity AND NOT EXISTS(SELECT 1 FROM social_submissions x WHERE x.campaign_id=c.id AND x.member_id=$1) ORDER BY c.created_at DESC",[req.user.id]),
       pool.query("SELECT s.id,s.status,s.reported_views,s.review_note,s.reward_paid,s.submitted_at,s.review_after,s.review_by,s.screenshot_upload_id,c.title,c.platform,c.reward_kes FROM social_submissions s JOIN social_campaigns c ON c.id=s.campaign_id WHERE s.member_id=$1 ORDER BY s.submitted_at DESC LIMIT 100",[req.user.id])
     ]);
     const stats=await pool.query("SELECT COALESCE(SUM(reward_paid),0) AS earned,COUNT(*)::int AS submissions FROM social_submissions WHERE member_id=$1 AND status='approved'",[req.user.id]);
@@ -326,6 +326,12 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       const decision=String(req.body.decision||''),note=String(req.body.note||'').trim(),postStillPublic=req.body.postStillPublic===true;
       if(!['approved','rejected'].includes(decision))throw Error('Choose approve or reject.');
       if(decision==='approved'&&!postStillPublic)throw Error('Confirm that you rechecked the public post after the 24-hour waiting period.');
+      if(decision==='approved'){
+        const check=(await pool.query("SELECT s.id,s.member_id,s.post_url,s.tiktok_video_id,c.required_views FROM social_submissions s JOIN social_campaigns c ON c.id=s.campaign_id WHERE s.id=$1 AND s.status='pending' AND c.platform='TikTok'",[req.params.id])).rows[0];
+        if(!check||!check.tiktok_video_id)throw Error('TikTok submissions must be connected and verified through the official TikTok account before approval.');
+        if(typeof verifyTikTokSubmission!=='function')throw Error('TikTok verification is temporarily unavailable.');
+        await verifyTikTokSubmission(check);
+      }
       if(decision==='rejected'&&note.length<15)throw Error('A clear rejection reason of at least 15 characters is required.');
       if(note.length>2000)throw Error('Review note must be 2,000 characters or fewer.');
       await tx(async db=>{
