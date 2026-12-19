@@ -1964,3 +1964,61 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Restore the member identity in the header while the drawer is open, and keep
+   the drawer below the complete header so it never covers the WORKHUB identity. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+  position:relative!important;z-index:4010!important;isolation:isolate!important;
+  min-height:68px!important;overflow:visible!important;
+  background:#fff!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  flex-direction:column!important;align-items:flex-start!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting{
+  display:block!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus{
+  display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-header-actions{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{
+  top:calc(env(safe-area-inset-top) + 68px)!important;
+  z-index:3990!important;
+  max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-menu-toggle{
+  z-index:4020!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+   min-height:68px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{
+   max-width:calc(100% - 100px)!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting{
+   max-width:100%!important;font-size:14px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus{
+   max-width:100%!important;font-size:9px!important;white-space:nowrap!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav,
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{
+   top:calc(env(safe-area-inset-top) + 68px)!important;
+   max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  }
+ }
+ `;
+ document.head.appendChild(style);
+})();
