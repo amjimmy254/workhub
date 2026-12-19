@@ -20,6 +20,9 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS idx_member_memberships_member_expiry ON member_memberships(member_id,expires_at DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_lesson_progress(member_id uuid NOT NULL REFERENCES members(id) ON DELETE CASCADE,lesson_id text NOT NULL,completed_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(member_id,lesson_id))");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_certificates(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),member_id uuid NOT NULL UNIQUE REFERENCES members(id) ON DELETE RESTRICT,certificate_number text NOT NULL UNIQUE,course_title text NOT NULL,score integer NOT NULL,issued_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("ALTER TABLE academy_certificates ADD COLUMN IF NOT EXISTS course_key text NOT NULL DEFAULT 'work-ready'");
+  await pool.query("ALTER TABLE academy_certificates DROP CONSTRAINT IF EXISTS academy_certificates_member_id_key");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS academy_certificates_member_course_key ON academy_certificates(member_id,course_key)");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_reward_pools(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),course_key text NOT NULL UNIQUE,course_title text NOT NULL,reward_amount numeric(12,2) NOT NULL CHECK(reward_amount>0),max_awards integer NOT NULL CHECK(max_awards>0),awarded_count integer NOT NULL DEFAULT 0 CHECK(awarded_count>=0),funding_id uuid NOT NULL REFERENCES business_funds(id) ON DELETE RESTRICT,reserved_remaining numeric(12,2) NOT NULL CHECK(reserved_remaining>=0),active boolean NOT NULL DEFAULT true,created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("CREATE TABLE IF NOT EXISTS academy_reward_awards(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),pool_id uuid NOT NULL REFERENCES academy_reward_pools(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,course_key text NOT NULL,certificate_number text NOT NULL UNIQUE,amount numeric(12,2) NOT NULL CHECK(amount>0),created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(member_id,course_key))");
   await pool.query("ALTER TABLE wallet_transactions DROP CONSTRAINT IF EXISTS wallet_transactions_transaction_type_check");
@@ -54,23 +57,156 @@ async function ensureWorkspaceSchema(pool) {
 function registerWorkspace(app, deps) {
   const {pool,auth,admin,tx,json,bcrypt,ledger} = deps;
 
-  const academyLessons=[
-    {id:"getting-started",title:"Getting started with WORKHUB",minutes:5,body:"WORKHUB connects members with clearly described digital assignments. Registration and task participation are free. Browse the signed-in Tasks area and only begin assignments that are published and available. Read the reward, deadline, deliverable and acceptance criteria before joining."},
-    {id:"task-instructions",title:"Understanding task instructions",minutes:6,body:"Every task should explain its purpose, steps, required deliverable, deadline and acceptance criteria. Follow the instructions in order. If anything is unclear, ask WORKHUB support before submitting. Never invent results or claim work you did not complete."},
-    {id:"quality-and-evidence",title:"Quality, accuracy and evidence",minutes:7,body:"Submit original, accurate work that meets every stated requirement. Check spelling, formatting, links and evidence before sending. Use only permitted methods and truthful evidence. Do not copy another member's work, use fake accounts, automate prohibited activity or manipulate results."},
-    {id:"submissions-and-review",title:"Submitting work and review",minutes:5,body:"Submit your completed deliverable through the task page before its deadline. Your submission remains pending until reviewed. A reward is credited only after approval. Rejected work does not earn the advertised reward; read the feedback and contact support if you need clarification."},
-    {id:"account-safety-and-earnings",title:"Account safety and earnings",minutes:5,body:"Keep your password private and use your own account. Never pay anyone to unlock a task or promise a guaranteed income. Pending earnings are not withdrawable until approved. Available earnings, membership withdrawal thresholds and payment-provider availability determine when a payout can be requested."},
-    {id:"professional-communication",title:"Professional communication",minutes:5,body:"Communicate respectfully with task owners and support. Keep messages clear, factual and related to the assignment. Never share another member’s private information or make claims you cannot verify. Ask for clarification early when requirements are unclear."},
-    {id:"time-management",title:"Planning and meeting deadlines",minutes:6,body:"Check the deadline before joining. Break the work into small steps, allow time to review your deliverable and submit before the deadline. If you cannot complete an assignment, contact support rather than submitting incomplete or misleading work."},
-    {id:"digital-literacy",title:"Digital work and file handling",minutes:6,body:"Use common document and spreadsheet tools carefully. Name files clearly, check that links open, use accepted file formats and remove unrelated personal information from evidence. Keep a copy of your work until the review is complete."},
-    {id:"quality-control",title:"Quality checks before submission",minutes:5,body:"Compare your finished work with every acceptance criterion. Check facts, spelling, calculations, formatting and evidence. Make sure the submission is your own work and that any sources or assets are permitted by the task instructions."},
-    {id:"fair-work-practices",title:"Fair work and platform rules",minutes:5,body:"Use one genuine account and follow the provider’s rules. Do not use bots, fake engagement, duplicate accounts, copied work or fabricated screenshots. Violations may lead to rejected submissions or account review. Report suspicious tasks to WORKHUB support."}
-  ];
-  app.get("/api/academy",auth,async(req,res)=>{const [p,c,r,a]=await Promise.all([pool.query("SELECT lesson_id FROM academy_lesson_progress WHERE member_id=$1",[req.user.id]),pool.query("SELECT certificate_number,course_title,score,issued_at FROM academy_certificates WHERE member_id=$1",[req.user.id]),pool.query("SELECT reward_amount,max_awards-awarded_count AS remaining_awards,reserved_remaining FROM academy_reward_pools WHERE course_key='work-ready' AND active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount ORDER BY created_at DESC LIMIT 1"),pool.query("SELECT amount,created_at FROM academy_reward_awards WHERE member_id=$1 AND course_key='work-ready' LIMIT 1",[req.user.id])]);const reward=r.rows[0]||null;return json(res,{courseTitle:"WORKHUB Academy: Work Ready",lessons:academyLessons,completed:p.rows.map(x=>x.lesson_id),certificate:c.rows[0]||null,passMark:80,cashReward:reward?{available:true,amount:Number(reward.reward_amount),remainingAwards:Number(reward.remaining_awards)}:{available:false},cashAward:a.rows[0]?{amount:Number(a.rows[0].amount),createdAt:a.rows[0].created_at}:null});});
-  app.post("/api/academy/lessons/:id/complete",auth,async(req,res)=>{const lesson=academyLessons.find(x=>x.id===req.params.id);if(!lesson)return json(res,{error:"Academy lesson not found."},404);await pool.query("INSERT INTO academy_lesson_progress(member_id,lesson_id) VALUES($1,$2) ON CONFLICT(member_id,lesson_id) DO NOTHING",[req.user.id,lesson.id]);return json(res,{message:"Lesson marked complete."});});
-  app.post("/api/academy/exam",auth,async(req,res)=>{try{const answers=req.body.answers;if(!Array.isArray(answers)||answers.length!==5)return json(res,{error:"Complete all five assessment questions."},400);const completed=await pool.query("SELECT lesson_id FROM academy_lesson_progress WHERE member_id=$1",[req.user.id]);if(academyLessons.some(x=>!completed.rows.some(y=>y.lesson_id===x.id)))return json(res,{error:"Complete every Academy lesson before taking the assessment."},400);const key=[1,2,0,1,0],score=Math.round(answers.reduce((n,a,i)=>n+(Number(a)===key[i]?1:0),0)/5*100);if(score<80)return json(res,{passed:false,score,message:"You need at least 80% to earn your certificate. Review the lessons and try again."});const result=await tx(async c=>{await c.query("SELECT id FROM members WHERE id=$1 FOR UPDATE",[req.user.id]);const existing=await c.query("SELECT certificate_number,course_title,score,issued_at FROM academy_certificates WHERE member_id=$1",[req.user.id]);if(existing.rowCount){const award=await c.query("SELECT amount FROM academy_reward_awards WHERE member_id=$1 AND course_key='work-ready'",[req.user.id]);return{certificate:existing.rows[0],award:award.rows[0]||null,already:true};}const poolRow=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key='work-ready' AND active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount ORDER BY created_at DESC LIMIT 1 FOR UPDATE")).rows[0];if(!poolRow)throw Error("The cash reward for this course is not funded right now. You can continue learning; the final assessment will open once a verified reward budget is reserved.");const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[poolRow.funding_id])).rows[0];if(!fund||Number(fund.reserved_amount)<Number(poolRow.reward_amount))throw Error("The Academy reward reserve could not be verified. Please contact support.");const wallet=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];if(!wallet)throw Error("Your earnings wallet is unavailable. Please contact support.");const number="WH-A-"+crypto.randomBytes(5).toString("hex").toUpperCase(),cert=(await c.query("INSERT INTO academy_certificates(member_id,certificate_number,course_title,score) VALUES($1,$2,$3,$4) RETURNING certificate_number,course_title,score,issued_at",[req.user.id,number,"WORKHUB Academy: Work Ready",score])).rows[0],amount=Number(poolRow.reward_amount),next=Number(wallet.earnings_balance)+amount;await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);await c.query("UPDATE business_funds SET reserved_amount=reserved_amount-$1 WHERE id=$2",[amount,fund.id]);await c.query("UPDATE academy_reward_pools SET awarded_count=awarded_count+1,reserved_remaining=reserved_remaining-$1,active=CASE WHEN awarded_count+1>=max_awards THEN false ELSE active END WHERE id=$2",[amount,poolRow.id]);await c.query("INSERT INTO academy_reward_awards(pool_id,member_id,course_key,certificate_number,amount) VALUES($1,$2,'work-ready',$3,$4)",[poolRow.id,req.user.id,number,amount]);await ledger(c,{memberId:req.user.id,walletId:wallet.id,bucket:"earnings",type:"academy_reward",amount,balance:next,reference:"academy-reward:"+number,description:"WORKHUB Academy course completion reward"});await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'WORKHUB Academy reward credited',$2,'academy_reward')",[req.user.id,"Congratulations! Your course is complete and KSh "+amount.toLocaleString("en-KE")+" has been credited to your WORKHUB earnings balance."]);await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_cash_reward_credited','academy_reward',$2,$3::jsonb)",[req.user.id,poolRow.id,JSON.stringify({memberId:req.user.id,amount,courseKey:"work-ready",fundingId:fund.id,certificateNumber:number})]);return{certificate:cert,award:{amount},already:false};});return json(res,{passed:true,score,certificate:result.certificate,cashAward:result.award?{amount:Number(result.award.amount)}:null,message:result.award?"Congratulations! You earned your WORKHUB Academy certificate and KSh "+Number(result.award.amount).toLocaleString("en-KE")+" has been credited to your earnings balance.":"You already hold this Academy certificate."});}catch(e){return json(res,{error:e.message||"The assessment could not be processed."},400);}});
-  app.get("/api/admin/academy/reward",auth,admin,async(req,res)=>{const [p,f]=await Promise.all([pool.query("SELECT p.*,b.source_name,b.external_reference FROM academy_reward_pools p JOIN business_funds b ON b.id=p.funding_id WHERE p.course_key='work-ready' ORDER BY p.created_at DESC LIMIT 1"),pool.query("SELECT id,source_name,external_reference,available_amount,reserved_amount FROM business_funds WHERE available_amount>0 OR id IN (SELECT funding_id FROM academy_reward_pools WHERE course_key='work-ready' AND active=true) ORDER BY created_at ASC")]);const x=p.rows[0]||null;return json(res,{pool:x?{id:x.id,courseTitle:x.course_title,rewardAmount:Number(x.reward_amount),maxAwards:x.max_awards,awardedCount:x.awarded_count,remainingAwards:x.max_awards-x.awarded_count,reservedRemaining:Number(x.reserved_remaining),active:x.active,fundName:x.source_name,fundReference:x.external_reference}:null,funds:f.rows});});
-  app.post("/api/admin/academy/reward",auth,admin,async(req,res)=>{try{const amount=Number(req.body.rewardAmount),recipients=Number(req.body.maxRecipients),fundingId=String(req.body.fundingId||"");if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(recipients)||recipients<1||recipients>10000||!fundingId)throw Error("Enter a whole-KSh reward, a recipient limit and a verified business-revenue fund.");const total=amount*recipients;if(!Number.isSafeInteger(total))throw Error("The total reward budget is too large.");await tx(async c=>{const old=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key='work-ready' AND active=true FOR UPDATE")).rows[0];if(old&&Number(old.reserved_remaining)>0){const released=await c.query("UPDATE business_funds SET available_amount=available_amount+$1,reserved_amount=reserved_amount-$1 WHERE id=$2 AND reserved_amount >= $1",[old.reserved_remaining,old.funding_id]);if(!released.rowCount)throw Error("The previous Academy reserve could not be reconciled. No new reward pool was created.");}if(old)await c.query("UPDATE academy_reward_pools SET active=false WHERE id=$1",[old.id]);const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[fundingId])).rows[0];if(!fund||Number(fund.available_amount)<total)throw Error("The selected business-revenue fund does not have enough available money for the full Academy reward budget.");await c.query("UPDATE business_funds SET available_amount=available_amount-$1,reserved_amount=reserved_amount+$1 WHERE id=$2",[total,fund.id]);const created=await c.query("INSERT INTO academy_reward_pools(course_key,course_title,reward_amount,max_awards,funding_id,reserved_remaining,created_by) VALUES('work-ready','WORKHUB Academy: Work Ready',$1,$2,$3,$4,$5) RETURNING id",[amount,recipients,fund.id,total,req.user.id]);await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_reward_pool_funded','academy_reward_pool',$2,$3::jsonb)",[req.user.id,created.rows[0].id,JSON.stringify({courseKey:"work-ready",rewardAmount:amount,maxRecipients:recipients,totalReserved:total,fundingId:fund.id})]);});return json(res,{message:"Academy cash reward pool funded. The complete budget is reserved before members can earn the reward.",reservedTotal:total});}catch(e){return json(res,{error:e.message||"The Academy reward pool could not be funded."},400);}});
+  const academyCourses = {
+    "digital-skills": {
+      key:"digital-skills", title:"Digital Skills & Online Work", category:"Digital Skills",
+      description:"Build the core skills needed to work safely and professionally online.", durationMinutes:35,
+      lessons:[
+        {id:"online-work-basics",title:"Understanding online work",minutes:8,body:"Learn the difference between genuine remote work, freelance services, surveys and misleading income promises. Check who is offering the work, what the deliverable is, how payment is earned and what evidence is required. Never pay a fee to unlock a job."},
+        {id:"digital-professionalism",title:"Digital professionalism",minutes:8,body:"Use a clear professional name, a concise skills summary and respectful communication. Keep your account details accurate, protect passwords and one-time codes, and never impersonate another person or create fake accounts."},
+        {id:"research-and-communication",title:"Research and communication",minutes:9,body:"Follow instructions carefully, use reliable sources, record where information came from and write concise updates. If a task is unclear, ask a specific question before starting rather than guessing or inventing facts."},
+        {id:"practical-profile",title:"Practical: prepare your online-work profile",minutes:10,body:"Prepare a short profile summary describing your real skills, tools you can use and the type of digital work you can complete. Include one example of a task you could perform and explain how you would check its quality. Do not include passwords or private identity documents."}
+      ],
+      questions:[
+        {q:"What is the safest way to judge an online work opportunity?",o:["Pay an activation fee first","Check the organisation, task requirements and payment terms","Trust any guaranteed-income claim"],a:1},
+        {q:"What belongs in a professional skills profile?",o:["Only skills and experience you genuinely have","Invented certificates","Another person's work history"],a:0},
+        {q:"What should you do when task instructions are unclear?",o:["Guess and submit","Copy another worker","Ask the task owner for clarification"],a:2},
+        {q:"How should you protect your WORKHUB account?",o:["Share your one-time code","Keep credentials private and use a strong password","Reuse a public password"],a:1},
+        {q:"What makes a work sample trustworthy?",o:["It is your own work and accurately described","It is copied without permission","It claims results you did not achieve"],a:0}
+      ]
+    },
+    "data-entry": {
+      key:"data-entry", title:"Data Entry & Spreadsheet Skills", category:"Data Operations",
+      description:"Practise accurate data entry, spreadsheet organisation and basic quality checks.", durationMinutes:40,
+      lessons:[
+        {id:"data-entry-principles",title:"Accurate data entry",minutes:9,body:"Enter information exactly as supplied. Preserve spelling, dates, reference numbers and required formats. Do not guess missing values. Use a consistent method and flag unclear or conflicting records for review."},
+        {id:"spreadsheet-structure",title:"Spreadsheet structure",minutes:10,body:"Use one clear header row, keep each record on its own row and place one type of information in each column. Avoid merged cells in working datasets. Use consistent date, currency and number formats."},
+        {id:"sorting-and-validation",title:"Sorting, filters and validation",minutes:10,body:"Sort complete tables rather than isolated columns. Use filters to inspect subsets, validation to reduce entry mistakes and formulas only when you understand their effect. Keep an untouched source copy before making major changes."},
+        {id:"practical-data-check",title:"Practical: clean a small dataset",minutes:11,body:"Create a small sample table with columns for name, date, category and amount. Check for blank fields, duplicate rows and inconsistent formats. Describe the corrections you would make and how you would preserve the original data. Use fictional sample information only."}
+      ],
+      questions:[
+        {q:"What should you do when a source record has a missing value?",o:["Invent a value","Leave it blank or flag it according to the instructions","Copy a value from another row"],a:1},
+        {q:"How should a basic spreadsheet dataset be organised?",o:["One record per row with clear column headers","All information in one cell","Different headers on every page"],a:0},
+        {q:"Before sorting a spreadsheet, what should you select?",o:["Only the first column","A random group of cells","The full table or dataset"],a:2},
+        {q:"Why keep an untouched source copy?",o:["To hide errors","To recover and compare the original information","To duplicate payment records"],a:1},
+        {q:"What is a duplicate check used for?",o:["Finding repeated records that may need review","Increasing the number of rows","Changing values at random"],a:0}
+      ]
+    },
+    "online-research": {
+      key:"online-research", title:"Online Research & Verification", category:"Research",
+      description:"Learn to find, compare and verify information using reliable online sources.", durationMinutes:40,
+      lessons:[
+        {id:"research-question",title:"Defining a research question",minutes:8,body:"Turn a broad request into a clear question. Identify the exact facts needed, the intended audience, the time period and any location or source requirements. Keep the research focused on the requested scope."},
+        {id:"reliable-sources",title:"Finding reliable sources",minutes:10,body:"Prefer original records, official websites, recognised institutions and sources that explain their evidence. Check who published the information, when it was updated and whether the source directly supports the claim."},
+        {id:"cross-checking-facts",title:"Cross-checking and recording findings",minutes:10,body:"Compare important facts against more than one independent reliable source where possible. Distinguish confirmed facts from estimates or opinions. Record source titles, URLs and access dates so another person can verify your work."},
+        {id:"practical-research-brief",title:"Practical: prepare a research brief",minutes:12,body:"Choose a simple public-interest topic, write one focused research question and list three reliable sources you would consult. Explain what each source can verify and how you would resolve conflicting information. Do not collect private personal data."}
+      ],
+      questions:[
+        {q:"What makes a research question useful?",o:["It is specific about the facts needed","It asks for everything on the internet","It has no defined scope"],a:0},
+        {q:"Which source is usually strongest for an official policy?",o:["An anonymous social post","The official organisation's published policy","An unsourced comment"],a:1},
+        {q:"How should conflicting information be handled?",o:["Choose the most dramatic claim","Hide the conflict","Check dates, original sources and independent evidence"],a:2},
+        {q:"What should a research brief include?",o:["Only a personal opinion","Findings and traceable source details","Private data unrelated to the question"],a:1},
+        {q:"What is the difference between a fact and an estimate?",o:["An estimate includes uncertainty or assumptions","They are always identical","A fact never needs evidence"],a:0}
+      ]
+    }
+  };
+  const academyCourseList = Object.values(academyCourses);
+  app.get("/api/academy",auth,async(req,res)=>{
+    const [progress,certificates,pools,awards]=await Promise.all([
+      pool.query("SELECT lesson_id FROM academy_lesson_progress WHERE member_id=$1",[req.user.id]),
+      pool.query("SELECT course_key,certificate_number,course_title,score,issued_at FROM academy_certificates WHERE member_id=$1",[req.user.id]),
+      pool.query("SELECT course_key,reward_amount,max_awards-awarded_count AS remaining_awards,reserved_remaining FROM academy_reward_pools WHERE active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount"),
+      pool.query("SELECT course_key,amount,created_at FROM academy_reward_awards WHERE member_id=$1",[req.user.id])
+    ]);
+    const completed=new Set(progress.rows.map(x=>x.lesson_id));
+    const certificatesByCourse=new Map(certificates.rows.map(x=>[x.course_key,x]));
+    const rewardsByCourse=new Map(pools.rows.map(x=>[x.course_key,x]));
+    const awardsByCourse=new Map(awards.rows.map(x=>[x.course_key,x]));
+    const courses=academyCourseList.map(course=>{
+      const prefix=course.key+":";
+      const completedLessonIds=course.lessons.filter(l=>completed.has(prefix+l.id)).map(l=>l.id);
+      const reward=rewardsByCourse.get(course.key)||null;
+      const award=awardsByCourse.get(course.key)||null;
+      return {key:course.key,title:course.title,category:course.category,description:course.description,durationMinutes:course.durationMinutes,lessons:course.lessons,completedLessonIds,certificate:certificatesByCourse.get(course.key)||null,cashReward:reward?{available:true,amount:Number(reward.reward_amount),remainingAwards:Number(reward.remaining_awards)}:{available:false},cashAward:award?{amount:Number(award.amount),createdAt:award.created_at}:null};
+    });
+    return json(res,{courses,passMark:80});
+  });
+  app.post("/api/academy/:courseKey/lessons/:id/complete",auth,async(req,res)=>{
+    const course=academyCourses[String(req.params.courseKey||"")];
+    const lesson=course?.lessons.find(x=>x.id===req.params.id);
+    if(!lesson)return json(res,{error:"Academy lesson not found."},404);
+    await pool.query("INSERT INTO academy_lesson_progress(member_id,lesson_id) VALUES($1,$2) ON CONFLICT(member_id,lesson_id) DO NOTHING",[req.user.id,course.key+":"+lesson.id]);
+    return json(res,{message:"Lesson marked complete."});
+  });
+  app.post("/api/academy/:courseKey/exam",auth,async(req,res)=>{
+    try{
+      const course=academyCourses[String(req.params.courseKey||"")];
+      if(!course)return json(res,{error:"Academy course not found."},404);
+      const answers=req.body.answers;
+      if(!Array.isArray(answers)||answers.length!==course.questions.length)return json(res,{error:"Complete all five assessment questions."},400);
+      const completed=await pool.query("SELECT lesson_id FROM academy_lesson_progress WHERE member_id=$1",[req.user.id]);
+      if(course.lessons.some(x=>!completed.rows.some(y=>y.lesson_id===course.key+":"+x.id)))return json(res,{error:"Complete every lesson in this course before taking its assessment."},400);
+      const score=Math.round(answers.reduce((n,a,i)=>n+(Number(a)===course.questions[i].a?1:0),0)/course.questions.length*100);
+      if(score<80)return json(res,{passed:false,score,message:"You need at least 80% to earn your certificate. Review the lessons and try again."});
+      const result=await tx(async c=>{
+        await c.query("SELECT id FROM members WHERE id=$1 FOR UPDATE",[req.user.id]);
+        const existing=await c.query("SELECT certificate_number,course_title,score,issued_at FROM academy_certificates WHERE member_id=$1 AND course_key=$2",[req.user.id,course.key]);
+        if(existing.rowCount){
+          const award=await c.query("SELECT amount FROM academy_reward_awards WHERE member_id=$1 AND course_key=$2",[req.user.id,course.key]);
+          return{certificate:existing.rows[0],award:award.rows[0]||null,already:true};
+        }
+        const poolRow=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key=$1 AND active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[course.key])).rows[0];
+        if(!poolRow)throw Error("The cash reward for this course is not funded yet. Your lessons are free; the final assessment and cash award open when WORKHUB reserves the full verified reward budget.");
+        const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[poolRow.funding_id])).rows[0];
+        if(!fund||Number(fund.reserved_amount)<Number(poolRow.reward_amount))throw Error("The Academy reward reserve could not be verified. Please contact support.");
+        const wallet=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
+        if(!wallet)throw Error("Your earnings wallet is unavailable. Please contact support.");
+        const number="WH-A-"+course.key.slice(0,3).toUpperCase()+"-"+crypto.randomBytes(5).toString("hex").toUpperCase();
+        const cert=(await c.query("INSERT INTO academy_certificates(member_id,course_key,certificate_number,course_title,score) VALUES($1,$2,$3,$4,$5) RETURNING certificate_number,course_title,score,issued_at",[req.user.id,course.key,number,course.title,score])).rows[0];
+        const amount=Number(poolRow.reward_amount),next=Number(wallet.earnings_balance)+amount;
+        await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);
+        await c.query("UPDATE business_funds SET reserved_amount=reserved_amount-$1 WHERE id=$2",[amount,fund.id]);
+        await c.query("UPDATE academy_reward_pools SET awarded_count=awarded_count+1,reserved_remaining=reserved_remaining-$1,active=CASE WHEN awarded_count+1>=max_awards THEN false ELSE active END WHERE id=$2",[amount,poolRow.id]);
+        await c.query("INSERT INTO academy_reward_awards(pool_id,member_id,course_key,certificate_number,amount) VALUES($1,$2,$3,$4,$5)",[poolRow.id,req.user.id,course.key,number,amount]);
+        await ledger(c,{memberId:req.user.id,walletId:wallet.id,bucket:"earnings",type:"academy_reward",amount,balance:next,reference:"academy-reward:"+number,description:course.title+" completion reward"});
+        await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'WORKHUB Academy reward credited',$2,'academy_reward')",[req.user.id,"Congratulations! You completed "+course.title+" and KSh "+amount.toLocaleString("en-KE")+" has been credited to your WORKHUB earnings balance."]);
+        await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_cash_reward_credited','academy_reward',$2,$3::jsonb)",[req.user.id,poolRow.id,JSON.stringify({memberId:req.user.id,amount,courseKey:course.key,fundingId:fund.id,certificateNumber:number})]);
+        return{certificate:cert,award:{amount},already:false};
+      });
+      return json(res,{passed:true,score,certificate:result.certificate,cashAward:result.award?{amount:Number(result.award.amount)}:null,message:result.award?"Congratulations! You earned your WORKHUB Academy certificate and KSh "+Number(result.award.amount).toLocaleString("en-KE")+" has been credited to your earnings balance.":"You already hold this Academy certificate."});
+    }catch(e){return json(res,{error:e.message||"The assessment could not be processed."},400);}
+  });
+  app.get("/api/admin/academy/rewards",auth,admin,async(req,res)=>{
+    const [pools,funds]=await Promise.all([
+      pool.query("SELECT p.*,b.source_name,b.external_reference FROM academy_reward_pools p JOIN business_funds b ON b.id=p.funding_id WHERE p.course_key=ANY($1::text[]) ORDER BY p.course_key,p.created_at DESC",[academyCourseList.map(x=>x.key)]),
+      pool.query("SELECT id,source_name,external_reference,available_amount,reserved_amount FROM business_funds WHERE available_amount>0 OR id IN (SELECT funding_id FROM academy_reward_pools WHERE active=true) ORDER BY created_at ASC")
+    ]);
+    return json(res,{pools:pools.rows.map(x=>({id:x.id,courseKey:x.course_key,courseTitle:x.course_title,rewardAmount:Number(x.reward_amount),maxAwards:x.max_awards,awardedCount:x.awarded_count,remainingAwards:x.max_awards-x.awarded_count,reservedRemaining:Number(x.reserved_remaining),active:x.active,fundName:x.source_name,fundReference:x.external_reference})),funds:funds.rows});
+  });
+  app.post("/api/admin/academy/rewards",auth,admin,async(req,res)=>{
+    try{
+      const course=academyCourses[String(req.body.courseKey||"")];
+      const amount=Number(req.body.rewardAmount),recipients=Number(req.body.maxRecipients),fundingId=String(req.body.fundingId||"");
+      if(!course)throw Error("Choose a valid Academy course.");
+      if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(recipients)||recipients<1||recipients>10000||!fundingId)throw Error("Enter a whole-KSh reward, a recipient limit and a verified business-revenue fund.");
+      const total=amount*recipients;
+      if(!Number.isSafeInteger(total))throw Error("The total reward budget is too large.");
+      await tx(async c=>{
+        const old=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key=$1 AND active=true FOR UPDATE",[course.key])).rows[0];
+        if(old&&Number(old.reserved_remaining)>0){
+          const released=await c.query("UPDATE business_funds SET available_amount=available_amount+$1,reserved_amount=reserved_amount-$1 WHERE id=$2 AND reserved_amount >= $1",[old.reserved_remaining,old.funding_id]);
+          if(!released.rowCount)throw Error("The previous Academy reserve could not be reconciled. No new reward pool was created.");
+        }
+        if(old)await c.query("UPDATE academy_reward_pools SET active=false WHERE id=$1",[old.id]);
+        const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[fundingId])).rows[0];
+        if(!fund||Number(fund.available_amount)<total)throw Error("The selected business-revenue fund does not have enough available money for the full Academy reward budget.");
+        await c.query("UPDATE business_funds SET available_amount=available_amount-$1,reserved_amount=reserved_amount+$1 WHERE id=$2",[total,fund.id]);
+        const created=await c.query("INSERT INTO academy_reward_pools(course_key,course_title,reward_amount,max_awards,funding_id,reserved_remaining,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[course.key,course.title,amount,recipients,fund.id,total,req.user.id]);
+        await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_reward_pool_funded','academy_reward_pool',$2,$3::jsonb)",[req.user.id,created.rows[0].id,JSON.stringify({courseKey:course.key,rewardAmount:amount,maxRecipients:recipients,totalReserved:total,fundingId:fund.id})]);
+      });
+      return json(res,{message:"Academy cash reward pool funded. The complete budget is reserved before members can earn the reward.",reservedTotal:total});
+    }catch(e){return json(res,{error:e.message||"The Academy reward pool could not be funded."},400);}
+  });
   app.get("/api/academy/certificates/:number",async(req,res)=>{const r=await pool.query("SELECT c.certificate_number,c.course_title,c.score,c.issued_at,m.full_name FROM academy_certificates c JOIN members m ON m.id=c.member_id WHERE c.certificate_number=$1",[String(req.params.number||"").toUpperCase()]);if(!r.rowCount)return json(res,{valid:false},404);return json(res,{valid:true,certificate:r.rows[0]});});
   const membershipPlans=[
     {code:"basic",name:"BASIC",price:130,days:30,videoLimitPerDay:20,jobApplicationsPerMonth:0,description:"An entry package for members who want more earning activities.",features:["Watch and earn","Product promotion","20 videos per day","No job applications","Earnings dashboard","Application status tracking"]},
