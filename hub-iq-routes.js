@@ -38,8 +38,14 @@ async function answerMember(message, user, pool) {
     const lifetime = Number(user.lifetime_earned || 0).toLocaleString("en-KE");
     return { intent: "earnings", answer: "Here is the earnings information currently available on your WORKHUB account:\n\n• Available earnings: KSh " + available + "\n• Pending earnings: KSh " + pending + "\n• Lifetime approved task and Academy rewards: KSh " + lifetime + "\n\nYour wallet page shows the full transaction history. HUB IQ cannot edit your balance." };
   }
+  if (includesAny(q, ["earn more", "increase my earnings", "how to earn", "improve my earnings", "make more money", "earnings tips"])) {
+    const r = await pool.query("SELECT COUNT(*) FILTER (WHERE status='approved')::int AS approved, COUNT(*) FILTER (WHERE status IN ('pending','under_review'))::int AS awaiting_review, COUNT(*)::int AS total FROM task_submissions WHERE member_id=$1", [user.id]);
+    const approved = Number(r.rows[0]?.approved || 0), awaiting = Number(r.rows[0]?.awaiting_review || 0), total = Number(r.rows[0]?.total || 0);
+    const rate = total ? Math.round(approved / total * 100) : null;
+    return { intent: "earnings_coach", answer: "Here is a practical WORKHUB earnings plan based on your account activity:\n\n• Approved submissions: " + approved + "\n• Awaiting review: " + awaiting + (rate === null ? "" : "\n• Approval rate so far: " + rate + "%") + "\n\n1. Choose assignments whose instructions and difficulty match your skills.\n2. Read the deliverable and acceptance criteria before starting.\n3. Submit original, complete work with the requested evidence.\n4. Check Find Jobs for funded assignments with available places.\n\nWORKHUB rewards are not guaranteed; only eligible work approved under the task rules earns the advertised reward." };
+  }
   if (includesAny(q, ["find task", "available task", "recommend task", "what task", "jobs available", "tasks can i do", "show me tasks"])) {
-    const result = await pool.query("SELECT id,title,department,difficulty,reward_amount,capacity,claimed_count FROM tasks WHERE status='published' AND claimed_count<capacity ORDER BY reward_amount DESC,generated_at DESC LIMIT 5");
+    const result = await pool.query("SELECT t.id,t.title,t.department,t.difficulty,t.reward_amount,t.capacity,t.claimed_count,CASE WHEN EXISTS (SELECT 1 FROM task_participations p JOIN tasks prior ON prior.id=p.task_id JOIN task_submissions s ON s.participation_id=p.id WHERE p.member_id=$1 AND prior.department=t.department AND s.status='approved') THEN 1 ELSE 0 END AS member_fit FROM tasks t WHERE t.status='published' AND t.claimed_count<t.capacity ORDER BY member_fit DESC,t.reward_amount DESC,t.generated_at DESC LIMIT 5", [user.id]);
     if (!result.rowCount) return { intent: "task_finder", answer: "There are no open WORKHUB-managed assignments available at the moment. Check Find Jobs again later. Only published, funded assignments appear there." };
     const list = result.rows.map((t, i) => (i + 1) + ". " + t.title + " — " + t.department + ", " + t.difficulty + ", reward KSh " + Number(t.reward_amount).toLocaleString("en-KE") + ", " + Math.max(0, Number(t.capacity) - Number(t.claimed_count)) + " places left").join("\n");
     return { intent: "task_finder", answer: "Here are some currently open, funded WORKHUB assignments:\n\n" + list + "\n\nOpen Find Jobs in your dashboard to read the full instructions and join. Joining is free. Rewards are credited only after valid work is approved." };
@@ -91,8 +97,19 @@ async function answerAdmin(message, pool) {
     const r = await pool.query("SELECT COUNT(*) FILTER (WHERE role IN ('worker','member') AND account_status='active')::int AS active_members, COUNT(*) FILTER (WHERE role IN ('worker','member') AND created_at >= date_trunc('day', now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')::int AS joined_today FROM members");
     return { intent: "admin_members", answer: "WORKHUB member snapshot:\n• Active members: " + r.rows[0].active_members + "\n• Members registered today (Kenya time): " + r.rows[0].joined_today + "\n\nThis is a read-only report." };
   }
-  if (includesAny(q, ["create task", "write task", "task template", "generate task"])) {
-    return { intent: "admin_task_creation", answer: "I can help prepare a task draft. A complete template should include: a clear title, business purpose, measurable deliverable, instructions, free resources, objective acceptance criteria, difficulty, reward and capacity. The admin must verify the business purpose and ensure the full reward budget is backed by collected business revenue before publishing. HUB IQ will not publish or fund a task." };
+  if (includesAny(q, ["create task", "write task", "task template", "generate task"]) || (includesAny(q, ["create", "generate", "draft", "build"]) && includesAny(q, ["task", "assignment"]))) {
+    const department = includesAny(q, ["data entry", "spreadsheet", "records", "data operations"]) ? "Data Operations"
+      : includesAny(q, ["research", "directory", "verify information"]) ? "Research"
+      : includesAny(q, ["write", "article", "caption", "content"]) ? "Content"
+      : includesAny(q, ["test", "website", "app", "bug"]) ? "Digital Testing"
+      : includesAny(q, ["design", "creative", "graphic"]) ? "Creative" : "Quality Assurance";
+    const difficulty = ["expert", "advanced", "intermediate", "basic", "easy"].find(level => q.includes(level)) || "basic";
+    const title = department === "Data Operations" ? "Structured data-entry and accuracy check"
+      : department === "Research" ? "Public information research and verification"
+      : department === "Content" ? "Original content preparation"
+      : department === "Digital Testing" ? "Website or app usability test"
+      : department === "Creative" ? "Creative asset preparation" : "Quality review assignment";
+    return { intent: "admin_task_creation", answer: "HUB IQ TASK DRAFT — NOT SAVED\n\nSuggested title: " + title + "\nDepartment: " + department + "\nSuggested difficulty: " + difficulty + "\nBusiness purpose: [Explain the real business need and who will use the result.]\nDescription: [Describe the work in plain language.]\nDeliverable: [State the exact file, link, report or result to submit.]\nFree resources: [List the resources WORKHUB will provide.]\nAcceptance criteria: [Add measurable checks a reviewer can verify.]\nReward per approved worker: [Admin must set this.]\nCapacity: [Admin must set this.]\n\nNext: review and complete the existing Create Task Template form. Verify the business purpose and fund the full reward reserve from collected business revenue before publishing. HUB IQ has not created, saved, funded or published anything." };
   }
   if (includesAny(q, ["task", "assignment", "pending", "review", "submission", "queue"])) {
     const r = await pool.query("SELECT (SELECT COUNT(*)::int FROM tasks WHERE status='draft') AS draft_tasks, (SELECT COUNT(*)::int FROM tasks WHERE status='published') AS published_tasks, (SELECT COUNT(*)::int FROM task_submissions WHERE status IN ('pending','under_review')) AS pending_submissions");
@@ -171,6 +188,50 @@ function registerHubIq(app, deps) {
       return json(res, { error: "HUB IQ could not complete that request. Please try again or contact WORKHUB support." }, 503);
     }
   });
+
+  app.post("/api/hub-iq/submission-check", auth, async (req, res) => {
+    try {
+      const taskId = String(req.body?.taskId || "").trim();
+      const content = String(req.body?.content || "");
+      const evidence = String(req.body?.evidenceUrl || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(taskId)) return json(res, { error: "Choose a valid active task before checking your submission." }, 400);
+      if (content.length > 20000 || evidence.length > 2000) return json(res, { error: "Your submission or evidence link is too long." }, 400);
+      const limit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
+      const saved = await deps.tx(async c => {
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [req.user.id]);
+        const usage = await c.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id]);
+        const used = Number(usage.rows[0]?.used || 0);
+        if (used >= limit) {
+          const error = new Error("You've reached today's HUB IQ message limit (" + limit + ").");
+          error.status = 429; error.used = used; error.limit = limit; throw error;
+        }
+        const task = await c.query("SELECT t.title,t.instructions FROM task_participations p JOIN tasks t ON t.id=p.task_id WHERE p.task_id=$1 AND p.member_id=$2 AND p.status='active' AND t.status='published' LIMIT 1", [taskId, req.user.id]);
+        if (!task.rowCount) {
+          const error = new Error("I couldn't find an active published task for your account. Open My Work and refresh your assignments.");
+          error.status = 404; throw error;
+        }
+        const contentOk = content.trim().length >= 20;
+        const evidenceOk = !evidence || /^https:\/\/[^\s]+$/i.test(evidence);
+        const checks = [
+          (contentOk ? "✓" : "✗") + " Submission text: " + content.trim().length + " characters (minimum 20).",
+          (evidenceOk ? "✓" : "✗") + " Evidence link: " + (evidence ? (evidenceOk ? "HTTPS format detected." : "Use a valid HTTPS link.") : "No evidence link supplied; check whether the task requires one.")
+        ];
+        const criteria = task.rows[0].instructions?.acceptanceCriteria;
+        const answer = "HUB IQ pre-submission check — " + task.rows[0].title + "\n\n" + checks.join("\n") + "\n\n" + (criteria ? "Published acceptance criteria to review: " + criteria + "\n\n" : "") + "Before submitting, compare your work with the full task brief and make sure the deliverable is complete and original. This is a formatting and completeness check only; it does not approve work or guarantee a reward.";
+        const prompt = "Check my draft submission for task: " + task.rows[0].title;
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'user',$2,'submission_check')", [req.user.id, prompt]);
+        await c.query("INSERT INTO hub_iq_messages(member_id,role,message,intent) VALUES($1,'assistant',$2,'submission_check')", [req.user.id, answer]);
+        return { answer, ready: contentOk && evidenceOk, used: used + 1 };
+      });
+      return json(res, { answer: saved.answer, ready: saved.ready, used: saved.used, remaining: Math.max(0, limit - saved.used), limit });
+    } catch (e) {
+      if (e?.status === 429) return json(res, { error: e.message, used: e.used, remaining: 0, limit: e.limit }, 429);
+      if (e?.status === 404) return json(res, { error: e.message }, 404);
+      console.error("HUB_IQ_SUBMISSION_CHECK_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "HUB IQ could not check this draft. Please try again." }, 503);
+    }
+  });
+
 }
 
 module.exports = { ensureHubIqSchema, registerHubIq, answerMember, answerAdmin, normalise, DEFAULT_MEMBER_DAILY_LIMIT, DEFAULT_ADMIN_DAILY_LIMIT };

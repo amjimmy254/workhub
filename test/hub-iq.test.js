@@ -112,3 +112,51 @@ test("HUB IQ rejects messages after the member daily limit without saving them",
   assert.equal(res.data.remaining, 0);
   assert.equal(statements.filter(sql => sql.includes("INSERT INTO hub_iq_messages")).length, 0);
 });
+
+
+test("HUB IQ earnings coach uses the signed-in member's submission statistics", async () => {
+  const pool = { query: async () => ({ rows: [{ approved: 4, awaiting_review: 1, total: 5 }] }) };
+  const result = await answerMember("How can I earn more?", { id: "member-1" }, pool);
+  assert.equal(result.intent, "earnings_coach");
+  assert.match(result.answer, /Approval rate so far: 80%/);
+  assert.match(result.answer, /rewards are not guaranteed/i);
+});
+
+test("HUB IQ prepares an unsaved task draft using the requested category and difficulty", async () => {
+  const result = await answerAdmin("Create an intermediate data entry task", { query: async () => ({ rows: [] }) });
+  assert.equal(result.intent, "admin_task_creation");
+  assert.match(result.answer, /NOT SAVED/);
+  assert.match(result.answer, /Department: Data Operations/);
+  assert.match(result.answer, /Suggested difficulty: intermediate/);
+  assert.match(result.answer, /Reward per approved worker: \[Admin must set this.\]/);
+});
+
+test("HUB IQ submission check validates only formatting and records the exchange", async () => {
+  const routes = {};
+  const app = {
+    get: (path, ...handlers) => { routes["GET " + path] = handlers[handlers.length - 1]; },
+    post: (path, ...handlers) => { routes["POST " + path] = handlers[handlers.length - 1]; }
+  };
+  const statements = [];
+  const client = { query: async (sql) => {
+    statements.push(sql);
+    if (sql.includes("COUNT(*)::int AS used")) return { rows: [{ used: 0 }] };
+    if (sql.includes("SELECT t.title,t.instructions")) return { rowCount: 1, rows: [{ title: "Research task", instructions: { acceptanceCriteria: "Use two reliable sources." } }] };
+    return { rows: [] };
+  } };
+  registerHubIq(app, {
+    pool: { query: async () => ({ rows: [] }) },
+    auth: (_req, _res, next) => next(),
+    json: (res, data, status = 200) => res.status(status).json(data),
+    tx: async fn => fn(client)
+  });
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await routes["POST /api/hub-iq/submission-check"]({
+    body: { taskId: "123e4567-e89b-12d3-a456-426614174000", content: "This is a complete example submission.", evidenceUrl: "https://example.com/proof" },
+    user: { id: "member-1", role: "member" }
+  }, res);
+  assert.equal(res.code, 200);
+  assert.equal(res.data.ready, true);
+  assert.match(res.data.answer, /formatting and completeness check only/i);
+  assert.equal(statements.filter(sql => sql.includes("INSERT INTO hub_iq_messages")).length, 2);
+});
