@@ -32,7 +32,7 @@ test("HUB IQ reads only the signed-in member's supplied earnings snapshot", asyn
 });
 
 test("HUB IQ recommends only tasks returned as open by the database", async () => {
-  const pool = { query: async () => ({ rows: [
+  const pool = { query: async () => ({ rowCount: 1, rows: [
     { id: "task-1", title: "Verify a public directory", department: "Research", difficulty: "Basic", reward_amount: "50", capacity: 5, claimed_count: 2 }
   ] }) };
   const result = await answerMember("What tasks can I do?", { id: "member-1" }, pool);
@@ -52,7 +52,7 @@ test("HUB IQ admin reports are read-only", async () => {
   const result = await answerAdmin("How many submissions are pending?", pool);
   assert.equal(result.intent, "admin_tasks");
   assert.match(result.answer, /read-only/i);
-  assert.match(result.answer, /pending submissions: 3/i);
+  assert.match(result.answer, /submissions awaiting review: 3/i);
 });
 
 test("HUB IQ daily limits are finite and role-specific", () => {
