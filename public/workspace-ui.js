@@ -1187,7 +1187,7 @@ async function loadSettings(){const host=$("#whSettingsSummary");if(!host)return
 async function loadTasks(){
  const host=$("#whTaskList"),msg=$("#whTaskMsg"),search=$("#whTaskSearch"),sort=$("#whTaskSort"),categoryHost=$("#whTaskCategories"),count=$("#whTaskCount");
  if(!host)return;
- host.innerHTML='<div class="wh-empty">Loading available assignments…</div>';
+ host.innerHTML='<div class="wh-empty">Opening the published assignment board…</div>';
  if(msg)msg.textContent="";
  const departments=[
   {name:"Data Operations",icon:"▦",description:"Data entry, spreadsheet organisation and data validation."},
@@ -1222,13 +1222,13 @@ async function loadTasks(){
    const resources=x.resource_description||x.instructions?.resourceDescription||"Use the resources described in the task brief.";
    const isJoined=joined.has(x.id);
    return '<article class="wh-task-list-card"><div class="wh-task-card-top"><span class="wh-task-category-icon" aria-hidden="true">'+department.icon+'</span><span class="wh-task-category">'+esc(x.department||"General")+'</span><span class="wh-task-level">'+esc(difficulty)+'</span></div><div class="wh-task-card-main"><h3>'+esc(x.title)+'</h3><p class="wh-task-description">'+esc(x.description)+'</p></div><div class="wh-task-reward-row"><div><small>Task reward</small><strong>'+cash(x.reward_amount)+'</strong></div><span class="wh-task-free-tag">Free to join</span></div><div class="wh-task-meta"><span><b>'+remaining+'</b> places left</span>'+(x.closes_at?'<span>Closes '+esc(new Date(x.closes_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}))+'</span>':'<span>Open until filled</span>')+'</div><details class="wh-task-details"><summary>View task brief and requirements</summary><div class="wh-task-detail-body"><p><b>Purpose</b>'+esc(purpose)+'</p><p><b>What to deliver</b>'+esc(deliverable)+'</p><p><b>Resources</b>'+esc(resources)+'</p><p><b>Acceptance criteria</b>'+esc(criteria)+'</p></div></details><div class="wh-task-card-footer">'+(isJoined?'<span class="wh-task-joined">✓ Already joined · Find it in My Tasks</span>':'<button type="button" class="wh-action wh-task-join" data-join-task="'+esc(x.id)+'">View and join task <span aria-hidden="true">→</span></button>')+'</div></article>';
-  }).join("")+'</div>':'<div class="wh-task-empty"><b>'+(tasks.length?"No matching assignments":"No published assignments yet")+'</b><p>'+(tasks.length?"Try another category or search term.":"New assignments appear here after they are reviewed, approved and fully funded. Check back for genuine opportunities.")+'</p>'+(tasks.length?'<button type="button" class="wh-secondary" id="whTaskClear">Clear filters</button>':"")+'</div>';
+  }).join("")+'</div>':'<div class="wh-task-empty"><b>'+(tasks.length?"No matching assignments":"No published assignments yet")+'</b><p>'+(tasks.length?"Try another category or search term.":"New assignments appear here after they are reviewed, approved and fully funded. Check back for genuine opportunities.")+'</p>'+(tasks.length?'<button type="button" class="wh-secondary" id="whTaskClear">Clear filters</button>':'<button type="button" class="wh-secondary" id="whTaskRefresh">Refresh assignments</button>')+'</div>';
   host.querySelectorAll("[data-join-task]").forEach(button=>button.onclick=async()=>{
    button.disabled=true;button.textContent="Joining…";
    try{const result=await api("/api/tasks/"+encodeURIComponent(button.dataset.joinTask)+"/join",{method:"POST",body:"{}"});if(msg)msg.textContent=result.message;await loadTasks();}
    catch(error){if(msg)msg.textContent=error.message;button.disabled=false;button.innerHTML='View and join task <span aria-hidden="true">→</span>';}
   });
-  const clear=$("#whTaskClear");if(clear)clear.onclick=()=>{if(search)search.value="";selectedCategory="All categories";if(sort)sort.value="recommended";render();renderCategories();};
+  const clear=$("#whTaskClear");if(clear)clear.onclick=()=>{if(search)search.value="";selectedCategory="All categories";if(sort)sort.value="recommended";render();renderCategories();};const refresh=$("#whTaskRefresh");if(refresh)refresh.onclick=()=>loadTasks();
  };
  const renderCategories=()=>{
   if(!categoryHost)return;
