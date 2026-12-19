@@ -28,10 +28,37 @@ function campaignMediaType(buffer) {
   if(buffer.length>=4 && buffer.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))) return "video/webm";
   return null;
 }
-function r2Client() {
+function storageClient() {
+  const { B2_ENDPOINT, B2_REGION, B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME } = process.env;
+  const hasB2Config = [B2_ENDPOINT, B2_REGION, B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME].some(Boolean);
+  if (hasB2Config) {
+    if (!B2_ENDPOINT || !B2_REGION || !B2_KEY_ID || !B2_APPLICATION_KEY || !B2_BUCKET_NAME) {
+      throw Error("Backblaze B2 storage is not fully configured yet. Please try again later.");
+    }
+    const endpoint = B2_ENDPOINT.startsWith("http") ? B2_ENDPOINT : "https://" + B2_ENDPOINT;
+    return {
+      client: new S3Client({
+        region: B2_REGION,
+        endpoint,
+        credentials: { accessKeyId: B2_KEY_ID, secretAccessKey: B2_APPLICATION_KEY }
+      }),
+      bucket: B2_BUCKET_NAME
+    };
+  }
+
+  // Keep existing R2 configuration working until B2 credentials are added and verified.
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) throw Error("Private screenshot storage is not configured yet. Please try again later.");
-  return { client: new S3Client({ region: "auto", endpoint: "https://" + R2_ACCOUNT_ID + ".r2.cloudflarestorage.com", credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } }), bucket: R2_BUCKET_NAME };
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
+    throw Error("Private media storage is not configured yet. Please try again later.");
+  }
+  return {
+    client: new S3Client({
+      region: "auto",
+      endpoint: "https://" + R2_ACCOUNT_ID + ".r2.cloudflarestorage.com",
+      credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY }
+    }),
+    bucket: R2_BUCKET_NAME
+  };
 }
 function imageType(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
@@ -135,7 +162,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       if(!req.file)throw Error("Choose a campaign photo or video first.");
       const detected=campaignMediaType(req.file.buffer);
       if(!detected||detected!==req.file.mimetype)throw Error("The selected file does not match a supported image or video format.");
-      storage=r2Client();
+      storage=storageClient();
       const ext=detected==="image/jpeg"?"jpg":detected==="image/png"?"png":detected==="image/webp"?"webp":detected==="video/mp4"?"mp4":"webm";
       objectKey="social-campaign-media/"+req.user.id+"/"+crypto.randomUUID()+"."+ext;
       await storage.client.send(new PutObjectCommand({Bucket:storage.bucket,Key:objectKey,Body:req.file.buffer,ContentType:detected,CacheControl:"private, no-store",Metadata:{admin:String(req.user.id)}}));
@@ -154,7 +181,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
         :"SELECT mu.object_key,mu.content_type FROM social_campaigns c JOIN social_campaign_media_uploads mu ON mu.id=c.media_upload_id WHERE c.id=$1 AND c.status='published'";
       const row=(await pool.query(sql,[req.params.id])).rows[0];
       if(!row)return json(res,{error:"Campaign media not found."},404);
-      const storage=r2Client(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.object_key}));
+      const storage=storageClient(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.object_key}));
       const bytes=await obj.Body.transformToByteArray();
       res.set("Content-Type",row.content_type).set("Content-Length",String(bytes.length)).set("Content-Disposition",'inline; filename="workhub-campaign-media"').set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff");
       return res.status(200).end(Buffer.from(bytes));
@@ -171,14 +198,14 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       if (!detected || detected!==req.file.mimetype) throw Error("The selected file is not a supported image.");
       const campaign=await pool.query("SELECT c.id FROM social_campaigns c WHERE c.id=$1 AND c.status='published' AND c.claimed_count<c.capacity AND NOT EXISTS(SELECT 1 FROM social_submissions s WHERE s.campaign_id=c.id AND s.member_id=$2)",[req.params.id,req.user.id]);
       if(!campaign.rowCount)throw Error("This campaign is no longer available.");
-      const storage=r2Client();client=storage.client;
+      const storage=storageClient();client=storage.client;
       const ext=detected==="image/jpeg"?"jpg":detected==="image/png"?"png":"webp";
       objectKey="social-evidence/"+req.user.id+"/"+crypto.randomUUID()+"."+ext;
       await client.send(new PutObjectCommand({Bucket:storage.bucket,Key:objectKey,Body:req.file.buffer,ContentType:detected,CacheControl:"private, no-store",Metadata:{member: String(req.user.id),campaign: String(req.params.id)}}));
       const saved=await pool.query("INSERT INTO social_evidence_uploads(campaign_id,member_id,object_key,content_type,file_size) VALUES($1,$2,$3,$4,$5) RETURNING id",[req.params.id,req.user.id,objectKey,detected,req.file.size]);
       return json(res,{uploadId:saved.rows[0].id,message:"Screenshot uploaded securely."},201);
     } catch(e) {
-      if(client&&objectKey){try{const storage=r2Client();await client.send(new DeleteObjectCommand({Bucket:storage.bucket,Key:objectKey}));}catch{}}
+      if(client&&objectKey){try{const storage=storageClient();await client.send(new DeleteObjectCommand({Bucket:storage.bucket,Key:objectKey}));}catch{}}
       return json(res,{error:e.message||"Screenshot upload failed."},400);
     }
   });
@@ -285,7 +312,7 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
       const row=(await pool.query("SELECT s.screenshot_url,s.screenshot_upload_id,e.object_key,e.content_type FROM social_submissions s LEFT JOIN social_evidence_uploads e ON e.id=s.screenshot_upload_id WHERE "+where,args)).rows[0];
       if(!row)return json(res,{error:"Evidence not found."},404);
       if(!row.screenshot_upload_id){if(row.screenshot_url)return res.redirect(302,row.screenshot_url);return json(res,{error:"Evidence not found."},404);}
-      const storage=r2Client(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.object_key}));
+      const storage=storageClient(),obj=await storage.client.send(new GetObjectCommand({Bucket:storage.bucket,Key:row.object_key}));
       const bytes=await obj.Body.transformToByteArray();
       res.set("Content-Type",row.content_type).set("Content-Length",String(bytes.length)).set("Content-Disposition",'inline; filename="workhub-social-evidence"').set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff");
       return res.status(200).end(Buffer.from(bytes));
