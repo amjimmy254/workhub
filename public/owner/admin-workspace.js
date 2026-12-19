@@ -90,19 +90,27 @@ async function loadFinanceOps(){
 }
 
 async function loadAcademyRewards(){
+ const courses=[
+  {key:"digital-skills",title:"Digital Skills & Online Work"},
+  {key:"data-entry",title:"Data Entry & Spreadsheet Skills"},
+  {key:"online-research",title:"Online Research & Verification"}
+ ];
  try{
-  const d=await get("/api/admin/academy/reward"),p=d.pool,funds=d.funds||[],host=$("#awAcademyRewards");
-  const poolHtml=p?'<article style="padding:12px;border:1px solid #dce8df;border-radius:10px;margin:10px 0"><b>Current Work Ready reward pool</b><p>'+kes(p.rewardAmount)+' per graduate · '+Number(p.awardedCount)+' awarded · '+Number(p.remainingAwards)+' places remaining</p><p>Reserved balance: '+kes(p.reservedRemaining)+' · Fund: '+esc(p.fundName)+' · '+esc(p.fundReference)+'</p><p>Status: '+(p.active?'Active':'Fully allocated / inactive')+'</p></article>':'<p class="muted">No Academy cash reward pool is funded yet. Members can study for free, but the final assessment stays locked until a full reward budget is reserved.</p>';
-  host.innerHTML=poolHtml+'<form id="awAcademyRewardForm" style="padding:13px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><h4>Fund / replace reward pool</h4><label>Cash reward per successful graduate (KES)</label><input name="rewardAmount" type="number" min="1" step="1" required><label>Maximum number of graduates</label><input name="maxRecipients" type="number" min="1" max="10000" step="1" required><label>Verified business-revenue fund</label><select name="fundingId" required><option value="">Select available fund</option>'+funds.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · '+kes(f.available_amount)+' available · '+esc(f.external_reference)+'</option>').join('')+'</select><p class="muted">Full reserve required = reward per graduate × maximum graduates. Any unused amount in the previous active pool is released back to its original business fund when replaced.</p><button type="submit" '+(funds.length?'':'disabled')+'>Reserve budget &amp; activate cash rewards</button><p id="awAcademyRewardMsg" class="muted"></p></form>';
-  const form=$("#awAcademyRewardForm");if(!form)return;
-  form.onsubmit=async e=>{
-   e.preventDefault();const raw=Object.fromEntries(new FormData(form)),rewardAmount=Number(raw.rewardAmount),maxRecipients=Number(raw.maxRecipients),total=rewardAmount*maxRecipients;
-   if(!Number.isSafeInteger(rewardAmount)||rewardAmount<1||!Number.isSafeInteger(maxRecipients)||maxRecipients<1||maxRecipients>10000||!Number.isSafeInteger(total)){ $("#awAcademyRewardMsg").textContent="Enter valid whole-KSh amounts and recipient limit.";return;}
-   if(!confirm("Reserve KSh "+total.toLocaleString("en-KE")+" from this verified business-revenue fund for WORKHUB Academy cash rewards?"))return;
+  const d=await get("/api/admin/academy/rewards"),pools=d.pools||[],funds=d.funds||[],host=$("#awAcademyRewards");
+  const cards=courses.map(course=>{
+   const p=pools.find(x=>x.courseKey===course.key);
+   return '<article style="padding:12px;border:1px solid #dce8df;border-radius:10px;margin:10px 0"><b>'+esc(course.title)+'</b><p>'+(p?kes(p.rewardAmount)+' per graduate · '+Number(p.awardedCount)+' awarded · '+Number(p.remainingAwards)+' places remaining':'No cash reward pool funded')+'</p>'+(p?'<p>Reserved: '+kes(p.reservedRemaining)+' · Fund: '+esc(p.fundName)+' · '+esc(p.fundReference)+' · '+(p.active?'Active':'Inactive / fully allocated')+'</p>':'<p class="muted">Members can study for free. The final assessment unlocks only after the complete reward budget is reserved.</p>')+'</article>';
+  }).join("");
+  host.innerHTML=cards+courses.map(course=>'<form class="awAcademyRewardForm" data-course="'+course.key+'" style="padding:13px;border:1px solid #dce8df;border-radius:12px;margin:10px 0"><h4>Fund '+esc(course.title)+'</h4><label>Cash reward per successful graduate (KES)</label><input name="rewardAmount" type="number" min="1" step="1" required><label>Maximum number of graduates</label><input name="maxRecipients" type="number" min="1" max="10000" step="1" required><label>Verified business-revenue fund</label><select name="fundingId" required><option value="">Select available fund</option>'+funds.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.source_name)+' · '+kes(f.available_amount)+' available · '+esc(f.external_reference)+'</option>').join("")+'</select><p class="muted">Full reserve required = reward per graduate × maximum graduates. Replacing a pool releases its unused reserve to its original fund.</p><button type="submit" '+(funds.length?'':'disabled')+'>Reserve and activate this course reward</button><p class="muted" role="status"></p></form>').join("");
+  host.querySelectorAll(".awAcademyRewardForm").forEach(form=>form.onsubmit=async e=>{
+   e.preventDefault();
+   const raw=Object.fromEntries(new FormData(form)),rewardAmount=Number(raw.rewardAmount),maxRecipients=Number(raw.maxRecipients),total=rewardAmount*maxRecipients;
+   if(!Number.isSafeInteger(rewardAmount)||rewardAmount<1||!Number.isSafeInteger(maxRecipients)||maxRecipients<1||maxRecipients>10000||!Number.isSafeInteger(total)){form.querySelector("[role=status]").textContent="Enter valid whole-KSh amounts and recipient limit.";return;}
+   if(!confirm("Reserve KSh "+total.toLocaleString("en-KE")+" from this verified business-revenue fund for "+form.dataset.course+" Academy rewards?"))return;
    const button=form.querySelector("button[type=submit]");button.disabled=true;
-   try{const x=await post("/api/admin/academy/reward",{rewardAmount,maxRecipients,fundingId:raw.fundingId});$("#awAcademyRewardMsg").textContent=x.message+" Reserved: "+kes(x.reservedTotal);loadAcademyRewards();loadFinanceOps();}
-   catch(error){$("#awAcademyRewardMsg").textContent=error.message;button.disabled=false;}
-  };
+   try{const x=await post("/api/admin/academy/rewards",{courseKey:form.dataset.course,rewardAmount,maxRecipients,fundingId:raw.fundingId});form.querySelector("[role=status]").textContent=x.message+" Reserved: "+kes(x.reservedTotal);loadAcademyRewards();loadFinanceOps();}
+   catch(error){form.querySelector("[role=status]").textContent=error.message;button.disabled=false;}
+  });
  }catch(error){$("#awAcademyRewards").textContent=error.message;}
 }
 async function loadCashRewards(){
