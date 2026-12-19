@@ -200,6 +200,36 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
     return json(res, {message: "Minimum withdrawal account-balance threshold saved.", minimumBalance: value === null ? null : Number(value)});
   });
 
+  app.post("/api/admin/business-funds", auth, admin, async (req, res) => {
+    try {
+      const sourceName=String(req.body.sourceName||"Owner direct funding").trim();
+      const reference=String(req.body.externalReference||"").trim();
+      const amount=Number(req.body.amountKes);
+      const note=String(req.body.evidenceNote||"").trim();
+      if(sourceName.length<3||sourceName.length>100||reference.length<4||reference.length>180||
+         !Number.isSafeInteger(amount)||amount<1||note.length<10||req.body.confirmedReceived!==true) {
+        throw Error("Enter a valid source, unique payment reference, whole-KSh amount and evidence, and confirm the money has actually been received.");
+      }
+      const fundId=crypto.randomUUID();
+      await tx(async c=>{
+        await c.query("SELECT pg_advisory_xact_lock(hashtext($1))",["workhub-business-fund:"+reference]);
+        const duplicate=await c.query("SELECT id FROM business_funds WHERE external_reference=$1 LIMIT 1",[reference]);
+        if(duplicate.rowCount)throw Error("That funding reference has already been recorded.");
+        const inserted=await c.query(
+          "INSERT INTO business_funds(id,source_name,external_reference,gross_amount,available_amount,reserved_amount,evidence_note,recorded_by) VALUES($1,$2,$3,$4,$4,0,$5,$6) RETURNING id",
+          [fundId,sourceName,reference,amount,note,req.user.id]
+        );
+        await c.query(
+          "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'owner_business_funding_recorded','business_fund',$2,$3::jsonb)",
+          [req.user.id,inserted.rows[0].id,JSON.stringify({sourceName,externalReference:reference,amountKes:amount,evidenceNote:note})]
+        );
+      });
+      return json(res,{message:"Received business funding recorded. It is now available for funded WORKHUB rewards and tasks.",fundId,availableAmount:amount},201);
+    } catch(e) {
+      return json(res,{error:e.message||"Business funding could not be recorded."},400);
+    }
+  });
+
   app.post("/api/admin/provider-settlements", auth, admin, async (req, res) => {
     try {
       const provider = String(req.body.providerName || "").trim();
