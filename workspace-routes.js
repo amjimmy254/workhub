@@ -127,7 +127,7 @@ function registerWorkspace(app, deps) {
       const completedLessonIds=course.lessons.filter(l=>completed.has(prefix+l.id)).map(l=>l.id);
       const reward=rewardsByCourse.get(course.key)||null;
       const award=awardsByCourse.get(course.key)||null;
-      return {key:course.key,title:course.title,category:course.category,description:course.description,durationMinutes:course.durationMinutes,lessons:course.lessons,completedLessonIds,certificate:certificatesByCourse.get(course.key)||null,cashReward:reward?{available:true,amount:Number(reward.reward_amount),remainingAwards:Number(reward.remaining_awards)}:{available:false},cashAward:award?{amount:Number(award.amount),createdAt:award.created_at}:null};
+      return {key:course.key,title:course.title,category:course.category,description:course.description,durationMinutes:course.durationMinutes,lessons:course.lessons,completedLessonIds,certificate:certificatesByCourse.get(course.key)||null,targetRewardAmount:50,cashReward:reward?{available:true,amount:Number(reward.reward_amount),remainingAwards:Number(reward.remaining_awards)}:{available:false,targetAmount:50},cashAward:award?{amount:Number(award.amount),createdAt:award.created_at}:null};
     });
     return json(res,{courses,passMark:80});
   });
