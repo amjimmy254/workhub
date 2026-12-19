@@ -914,16 +914,16 @@ document.head.appendChild(visualStyle);
  #wh-hub-iq .wh-iq-prompts button{padding:8px 11px;font-size:11px;border-radius:999px}
  #wh-hub-iq .wh-iq-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}
  #wh-hub-iq .wh-iq-compose textarea{min-height:48px;max-height:130px;resize:vertical;margin:0}
- #wh-hub-iq .wh-iq-compose button{min-height:46px}
+ #wh-hub-iq .wh-iq-compose button{min-height:46px;width:46px;padding:0;display:grid;place-items:center;border-radius:13px;font-size:0}#wh-hub-iq .wh-iq-compose button svg{width:20px;height:20px;display:block}#wh-hub-iq .wh-iq-compose button:disabled{opacity:.65}
  #wh-hub-iq .wh-iq-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:#647991}
- @media(max-width:520px){#wh-hub-iq .wh-iq-compose{grid-template-columns:1fr}#wh-hub-iq .wh-iq-compose button{width:100%}#wh-hub-iq .wh-iq-chat{max-height:52vh}}
+ @media(max-width:520px){#wh-hub-iq .wh-iq-compose{grid-template-columns:minmax(0,1fr) 46px}#wh-hub-iq .wh-iq-compose button{width:46px}#wh-hub-iq .wh-iq-chat{max-height:52vh}}
  </style>
  <div class="wh-card wh-iq-shell">
   <div class="wh-iq-intro"><div class="wh-iq-logo" aria-hidden="true">🤖</div><div><span class="wh-kicker">YOUR WORKHUB COMPANION</span><h2 style="margin:2px 0">HUB IQ</h2><p class="wh-muted" style="margin:0">Ask about tasks, earnings, referrals, withdrawals and your account.</p></div></div>
   <div class="wh-iq-meta"><span>Free rule-based assistant · No paid AI API</span><span id="whIqUsage">Loading daily message allowance…</span></div>
   <div id="whIqChat" class="wh-iq-chat" role="log" aria-live="polite" aria-label="HUB IQ conversation"><div class="wh-empty">Hello! I'm HUB IQ 🤖. Ask me a WORKHUB question or choose a suggestion below.</div></div>
   <div class="wh-iq-prompts" aria-label="Suggested questions"><button type="button" class="wh-secondary" data-hub-iq-prompt="How much have I earned?">My earnings</button><button type="button" class="wh-secondary" data-hub-iq-prompt="What tasks can I do?">Find tasks</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do withdrawals work?">Withdrawals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do referrals work?">Referrals</button></div>
-  <form id="whIqForm" class="wh-iq-compose"><label class="sr-only" for="whIqInput">Ask HUB IQ a question</label><textarea id="whIqInput" maxlength="800" rows="2" placeholder="Type your question…" required></textarea><button id="whIqSend" type="submit">Send message</button></form>
+  <form id="whIqForm" class="wh-iq-compose"><label class="sr-only" for="whIqInput">Ask HUB IQ a question</label><textarea id="whIqInput" maxlength="800" rows="2" placeholder="Type your question…" required></textarea><button id="whIqSend" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-4.5 16-3.2-6.8L4 12Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m12.3 13.2 7.7-9.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></form>
   <p id="whIqStatus" class="wh-muted" role="status">HUB IQ uses verified WORKHUB rules and account records. It cannot change your balance, approve tasks or make payments.</p>
  </div>
 </section>
@@ -1194,7 +1194,7 @@ async function loadHubIq(){
   form.addEventListener("submit",async e=>{
    e.preventDefault();
    const message=input.value.trim();if(!message)return;
-   send.disabled=true;send.textContent="Thinking…";status.textContent="HUB IQ is checking its WORKHUB rules…";
+   send.disabled=true;status.textContent="HUB IQ is checking its WORKHUB rules…";
    try{
     const d=await api("/api/hub-iq/chat",{method:"POST",body:JSON.stringify({message})});
     input.value="";
@@ -1203,7 +1203,7 @@ async function loadHubIq(){
     status.textContent="HUB IQ answered using the "+String(d.intent||"general").replace(/_/g," ")+" rule.";
    }catch(error){
     status.textContent=error.message||"HUB IQ could not answer. Please try again.";
-   }finally{send.disabled=false;send.textContent="Send message";}
+   }finally{send.disabled=false;}
   });
   chat.closest(".wh-iq-shell")?.querySelectorAll("[data-hub-iq-prompt]").forEach(button=>button.addEventListener("click",()=>{input.value=button.dataset.hubIqPrompt||"";input.focus();}));
  }
