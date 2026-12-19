@@ -1925,3 +1925,42 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Keep the same account header visible on every in-workspace destination. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  grid-area:head!important;min-width:0!important;width:100%!important;
+  box-sizing:border-box!important;z-index:2010!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-menu-toggle{
+  display:inline-flex!important;visibility:visible!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-notifications,
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head .wh-header-profile{
+  display:inline-flex!important;visibility:visible!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+  grid-template-areas:"head head" "nav content"!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-section-open{
+   grid-template-columns:minmax(0,1fr)!important;
+   grid-template-areas:"head" "content"!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+   min-height:60px!important;
+  }
+ }
+ `;
+ document.head.appendChild(style);
+})();
