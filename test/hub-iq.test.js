@@ -160,3 +160,34 @@ test("HUB IQ submission check validates only formatting and records the exchange
   assert.match(res.data.answer, /formatting and completeness check only/i);
   assert.equal(statements.filter(sql => sql.includes("INSERT INTO hub_iq_messages")).length, 2);
 });
+
+
+test("HUB IQ history displays each question before its answer when transaction timestamps match", async () => {
+  const routes = {};
+  const app = {
+    get: (path, ...handlers) => { routes["GET " + path] = handlers[handlers.length - 1]; },
+    post: () => {}
+  };
+  let historySql = "";
+  registerHubIq(app, {
+    pool: { query: async sql => {
+      if (sql.includes("SELECT role,message,intent,created_at")) {
+        historySql = sql;
+        return { rows: [
+          { role: "assistant", message: "Here is the answer.", intent: "general" },
+          { role: "user", message: "My question?", intent: "general" }
+        ] };
+      }
+      return { rows: [{ used: 1 }] };
+    } },
+    auth: (_req, _res, next) => next(),
+    json: (res, data, status = 200) => res.status(status).json(data),
+    tx: async fn => fn({ query: async () => ({ rows: [] }) })
+  });
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await routes["GET /api/hub-iq/history"]({ user: { id: "member-1", role: "member" } }, res);
+  assert.match(historySql, /ORDER BY created_at DESC, CASE role WHEN 'assistant' THEN 1 ELSE 0 END DESC/);
+  assert.deepEqual(res.data.messages.map(message => message.role), ["user", "assistant"]);
+  assert.equal(res.data.messages[0].message, "My question?");
+  assert.equal(res.data.messages[1].message, "Here is the answer.");
+});

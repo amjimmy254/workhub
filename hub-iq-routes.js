@@ -147,7 +147,7 @@ function registerHubIq(app, deps) {
   app.get("/api/hub-iq/history", auth, async (req, res) => {
     try {
       const [r, usage] = await Promise.all([
-        pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC LIMIT 40", [req.user.id]),
+        pool.query("SELECT role,message,intent,created_at FROM hub_iq_messages WHERE member_id=$1 ORDER BY created_at DESC, CASE role WHEN 'assistant' THEN 1 ELSE 0 END DESC LIMIT 40", [req.user.id]),
         pool.query("SELECT COUNT(*)::int AS used FROM hub_iq_messages WHERE member_id=$1 AND role='user' AND (created_at AT TIME ZONE 'Africa/Nairobi')::date=(now() AT TIME ZONE 'Africa/Nairobi')::date", [req.user.id])
       ]);
       const dailyLimit = req.user.role === "admin" ? DEFAULT_ADMIN_DAILY_LIMIT : DEFAULT_MEMBER_DAILY_LIMIT;
