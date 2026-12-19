@@ -70,7 +70,7 @@ label{color:#52685b!important}
 .nav-links a:hover{background:#f2f8f4!important}
 @media(max-width:760px){.hero{padding-top:38px}.menu-toggle{background:#f0f6f2!important;color:#315642!important;border:1px solid #dce9e0!important}}
 </style>
-<link rel="stylesheet" href="/brand-system.css">
+<link rel="stylesheet" href="/brand-system.css?v=20261219-section-spacing-final">
 <style>.auth-phone-row{display:grid;grid-template-columns:minmax(135px,.8fr) minmax(0,1.2fr);gap:8px}.auth-phone-row select{min-width:0}@media(max-width:420px){.auth-phone-row{grid-template-columns:1fr}}
 /* Earth-led first impression and trust credentials */
 .earth-hero{position:relative;isolation:isolate;overflow:hidden;min-height:500px;padding:78px 42px 66px;border-radius:26px;margin-top:24px;background:linear-gradient(90deg,rgba(7,20,34,.78) 0%,rgba(7,20,34,.54) 52%,rgba(7,20,34,.36) 100%),linear-gradient(0deg,rgba(5,18,30,.30),rgba(5,18,30,.20)),url('https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=2200&q=85') center 42%/cover no-repeat;box-shadow:0 18px 54px rgba(20,52,40,.16)}
@@ -346,5 +346,5 @@ async function loadWallet(){try{const [d,e]=await Promise.all([api("/api/wallet"
 $("#withdrawForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]"),f=Object.fromEntries(new FormData(form));button.disabled=true;button.textContent="Submitting request…";try{const d=await api("/api/wallet/withdraw",{method:"POST",headers:{"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({amount:Number(f.amount),payoutMethodId:f.payoutMethodId})});$("#withdrawStatus").textContent=d.message+" Reference: "+d.reference;await loadWallet();}catch(err){$("#withdrawStatus").textContent=err.message;}finally{button.disabled=false;button.textContent="Request withdrawal";}};
 const resetFromUrl=new URLSearchParams(window.location.search).get("resetPassword");if(resetFromUrl){showResetPassword(resetFromUrl);}else if(initialAuthPage==="login"||initialAuthPage==="register"){showAuth(initialAuthPage);}
 </script>
-<script src="/workspace-ui.js?v=20261218-independent-cash-claim"></script>
+<script src="/workspace-ui.js?v=20261219-section-spacing-final"></script>
 </body></html>
