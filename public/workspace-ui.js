@@ -1114,7 +1114,7 @@ function mountPayoutMethods(walletPane){
   summary.innerHTML='<div><span class="wh-withdraw-balance-label">Available balance</span><strong class="wh-withdraw-balance" id="whWithdrawAvailable">KSh 0.00</strong></div><div class="wh-withdraw-limits"><span class="wh-withdraw-limit">Maximum per request <strong>KSh 100,000</strong></span></div>';
   form.insertBefore(summary,form.firstChild);
   const amount=form.querySelector('input[name="amount"]');
-  if(amount){amount.min="1";amount.max="100000";}
+  if(amount){amount.min="800";amount.max="100000";}
  }
 
  const mount=host.querySelector("#whWalletMount");
