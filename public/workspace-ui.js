@@ -1358,9 +1358,20 @@ async function loadSocial(){
    const d=await api("/api/my/social-campaigns"),campaigns=d.campaigns||[],subs=d.submissions||[];
    $("#whSocialStats").innerHTML=[["Approved earnings",cash(d.stats?.earned)],["Campaigns available",campaigns.length],["Submissions",subs.length]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
    host.innerHTML=campaigns.map(c=>{
-    const media=c.media_content_type&&c.media_content_type.startsWith("video/")?'<video controls playsinline preload="metadata" src="'+esc(c.media_url)+'" style="width:100%;max-height:320px;border-radius:12px;background:#101b29"></video>':'<img src="'+esc(c.media_url||c.image_url)+'" alt="Campaign content" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#f2f5f8">';
+    const media='<div data-social-media="'+esc(c.id)+'" class="wh-social-media">Loading campaign media…</div>';
     return '<article class="wh-card"><span class="wh-pill">'+esc(c.platform)+'</span><h3>'+esc(c.title)+'</h3>'+media+(c.caption?'<p><b>Suggested caption</b><br>'+esc(c.caption)+'</p>':'')+(c.hashtags?'<p><b>Hashtags</b><br>'+esc(c.hashtags)+'</p>':'')+'<p>'+esc(c.instructions)+'</p><p><b>'+Number(c.required_views).toLocaleString()+' views required</b> · <b>'+cash(c.reward_kes)+'</b> after approval</p><p class="wh-muted">'+Math.max(0,Number(c.capacity)-Number(c.claimed_count))+' places remaining</p><form class="wh-form wh-social-submit" data-campaign="'+esc(c.id)+'"><label>Public post URL<input name="postUrl" type="url" placeholder="https://" required></label><label>Screenshot showing your post and views<input name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Views shown on the post<input name="reportedViews" type="number" min="'+Number(c.required_views)+'" step="1" required></label><button type="submit">Submit post for verification</button></form></article>';
    }).join("")||'<div class="wh-empty"><b>No funded campaigns are available right now.</b><p>New campaigns appear here after the WORKHUB team publishes them with a fully reserved reward budget.</p></div>';
+   host.querySelectorAll("[data-social-media]").forEach(async el=>{
+    const campaign=campaigns.find(x=>String(x.id)===String(el.dataset.socialMedia));if(!campaign)return;
+    if(!campaign.media_upload_id){el.innerHTML='<img src="'+esc(campaign.media_url||campaign.image_url)+'" alt="Campaign content" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#f2f5f8">';return;}
+    try{
+     const response=await fetch(campaign.media_url,{headers:{Authorization:"Bearer "+token}});
+     if(!response.ok)throw Error("Campaign media unavailable.");
+     const blob=await response.blob(),url=URL.createObjectURL(blob);
+     el.innerHTML=blob.type.startsWith("video/")?'<video controls playsinline preload="metadata" style="width:100%;max-height:320px;border-radius:12px;background:#101b29"></video>':'<img alt="Campaign content" style="width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#f2f5f8">';
+     const mediaEl=el.querySelector("video,img");mediaEl.src=url;
+    }catch(error){el.textContent=error.message;}
+   });
    history.innerHTML=subs.map(s=>{
     const eligible=s.review_after?new Date(s.review_after):null;
     return '<article class="wh-card"><b>'+esc(s.title)+' · '+esc(s.platform)+'</b><p>'+esc(s.status)+' · '+Number(s.reported_views||0).toLocaleString()+' views · Reward '+cash(s.reward_paid||s.reward_kes||0)+'</p>'+(s.status==="pending"?'<p class="wh-muted">Public-post recheck: '+(eligible?eligible.toLocaleString("en-KE"):"after 24 hours")+'. Expected review window: 24–48 hours from submission.</p>':'')+(s.screenshot_upload_id?'<button class="wh-action wh-secondary" type="button" data-social-evidence="'+esc(s.id)+'">View my screenshot</button>':"")+(s.review_note?'<p class="wh-muted">'+esc(s.review_note)+'</p>':"")+'</article>';
