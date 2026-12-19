@@ -879,7 +879,7 @@ document.head.appendChild(visualStyle);
  `;
  document.head.appendChild(accountIdentityStyle);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
- shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><img class="wh-header-brand-logo" src="/workhub-logo.svg" alt="WORKHUB" width="120" height="24"><h2 id="whGreeting">Member</h2><span id="whVerificationStatus" class="wh-verification-status" aria-live="polite">Checking account status…</span></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span><b id="whHeaderNotificationCount" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile" aria-label="My Profile" title="My Profile"><span class="wh-header-avatar"><img id="whHeaderAvatarImage" alt="" hidden><span id="whHeaderAvatarFallback">M</span></span></button></div></div>
+ shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><h2 id="whGreeting">Member</h2><span id="whVerificationStatus" class="wh-verification-status" aria-live="polite">Checking account status…</span></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span><b id="whHeaderNotificationCount" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile" aria-label="My Profile" title="My Profile"><span class="wh-header-avatar"><img id="whHeaderAvatarImage" alt="" hidden><span id="whHeaderAvatarFallback">M</span></span></button></div></div>
  <nav class="wh-nav wh-nav-organized" id="whNavigation" aria-label="Member navigation">
   <div class="wh-nav-group"><div class="wh-nav-heading">OVERVIEW</div><button data-wh="overview" class="active"><span class="wh-nav-icon">⌂</span><span>Overview</span></button></div>
   <div class="wh-nav-group"><div class="wh-nav-heading">EARNING ACTIVITIES</div><button data-wh="providers"><span class="wh-nav-icon">◈</span><span>Earning Activities</span></button><button data-wh="watch"><span class="wh-nav-icon">▶</span><span>Watch and Earn</span></button><button data-wh="social"><span class="wh-nav-icon">📣</span><span>Social Promotion</span></button></div>
@@ -2022,26 +2022,6 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{
    top:calc(env(safe-area-inset-top) + 68px)!important;
    max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
-  }
- }
- `;
- document.head.appendChild(style);
-})();
-
-
-/* Use the official WORKHUB brand asset in the authenticated member header. */
-(()=>{
- const style=document.createElement("style");
- style.textContent=`
- body.wh-authenticated #whShell .wh-head .wh-header-brand-logo{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  width:116px!important;height:auto!important;max-height:24px!important;
-  object-fit:contain!important;object-position:left center!important;
-  margin:0 0 2px!important;flex:0 0 auto!important;
- }
- @media(max-width:760px){
-  body.wh-authenticated #whShell .wh-head .wh-header-brand-logo{
-   width:100px!important;max-height:21px!important;
   }
  }
  `;
