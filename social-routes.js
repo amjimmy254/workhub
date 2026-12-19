@@ -16,7 +16,7 @@ const parseSocialUpload = (req, res, next) => socialUpload.single("screenshot")(
 const campaignMediaUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, cb) => cb(null, ["image/jpeg","image/png","image/webp","video/mp4","video/webm"].includes(file.mimetype))
+  fileFilter: (_req, file, cb) => cb(null, ["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"].includes(file.mimetype))
 });
 const parseCampaignMedia = (req,res,next) => campaignMediaUpload.single("media")(req,res,err => {
   if(err) return res.status(err.code==="LIMIT_FILE_SIZE"?413:400).json({error:err.code==="LIMIT_FILE_SIZE"?"Campaign media must be 50 MB or smaller.":"Choose JPG, PNG, WEBP, MP4 or WEBM media."});
@@ -24,7 +24,7 @@ const parseCampaignMedia = (req,res,next) => campaignMediaUpload.single("media")
 });
 function campaignMediaType(buffer) {
   const img=imageType(buffer); if(img) return img;
-  if(buffer.length>=12 && buffer.toString("ascii",4,8)==="ftyp") return "video/mp4";
+  if(buffer.length>=12 && buffer.toString("ascii",4,8)==="ftyp") return buffer.toString("ascii",8,12)==="qt  "?"video/quicktime":"video/mp4";
   if(buffer.length>=4 && buffer.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))) return "video/webm";
   return null;
 }
@@ -97,7 +97,7 @@ async function ensureSocialSchema(pool) {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       admin_member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
       object_key text NOT NULL UNIQUE,
-      content_type text NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp','video/mp4','video/webm')),
+      content_type text NOT NULL CHECK(content_type IN ('image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime')),
       file_size integer NOT NULL CHECK(file_size > 0 AND file_size <= 52428800),
       original_name text NOT NULL,
       consumed_at timestamptz,
