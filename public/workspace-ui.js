@@ -910,14 +910,14 @@ document.head.appendChild(visualStyle);
  <div class="wh-card wh-how-earn"><h3>How partner activities work</h3><ol><li>Choose an available offer and read its requirements.</li><li>Open it through WORKHUB so the provider can track your activity.</li><li>Complete the provider's instructions honestly.</li><li>Wait for provider confirmation and WORKHUB review before rewards enter your available earnings.</li></ol></div>
 </section>
  <section class="wh-page" id="wh-watch">
- <div class="wh-section-intro"><span class="wh-kicker">VIDEO EARNING ACTIVITIES</span><h2>Watch eligible videos and complete video tasks</h2><p class="wh-muted">This page is reserved for genuine video-viewing opportunities. Only offers explicitly identified by an approved partner as video or watch tasks will appear here. General surveys and app offers stay under Earning Activities.</p></div>
+ <div class="wh-section-intro" data-wh-keep-intro><span class="wh-kicker">VIDEO EARNING ACTIVITIES</span><h2>Watch eligible videos and complete video tasks</h2><p class="wh-muted">This page is reserved for genuine video-viewing opportunities. Only offers explicitly identified by an approved partner as video or watch tasks will appear here. General surveys and app offers stay under Earning Activities.</p></div>
  <div id="whWatchStats" class="wh-grid"><div class="wh-stat"><small>Video offers available</small><strong>Checking…</strong></div><div class="wh-stat"><small>Tracking</small><strong>Partner verified</strong></div><div class="wh-stat"><small>Reward status</small><strong>After approval</strong></div></div>
  <div class="wh-card"><h3>Available video activities</h3><div id="whWatchOffers"><div class="wh-empty">Checking approved video inventory…</div></div></div>
  <div class="wh-card"><h3>Before you start</h3><ol><li>Open video offers only from this page.</li><li>Follow the partner's viewing and completion instructions.</li><li>Do not use bots, auto-refresh tools or multiple accounts.</li><li>Rewards are added only after the partner verifies completion and WORKHUB approves it.</li></ol></div>
  <p id="whWatchMsg" class="wh-muted" aria-live="polite"></p>
 </section>
  <section class="wh-page" id="wh-social">
- <div class="wh-section-intro"><span class="wh-kicker">SOCIAL MEDIA PRODUCT PROMOTION</span><h2>Promote approved campaigns</h2><p class="wh-muted">Choose a published WORKHUB campaign, share it on the specified platform and submit your public post link with screenshot evidence. Each campaign displays its own view target and funded reward.</p></div>
+ <div class="wh-section-intro" data-wh-keep-intro><span class="wh-kicker">SOCIAL MEDIA PRODUCT PROMOTION</span><h2>Promote approved campaigns</h2><p class="wh-muted">Choose a published WORKHUB campaign, share it on the specified platform and submit your public post link with screenshot evidence. Each campaign displays its own view target and funded reward.</p></div>
  <div id="whSocialStats" class="wh-grid"><div class="wh-stat"><small>Approved earnings</small><strong>Loading…</strong></div><div class="wh-stat"><small>Available campaigns</small><strong>Loading…</strong></div><div class="wh-stat"><small>Your submissions</small><strong>Loading…</strong></div></div>
  <div class="wh-card"><div class="wh-row"><div><h3>Available campaigns</h3><p class="wh-muted">Only campaigns approved and published by WORKHUB appear here.</p></div><span class="wh-pill">Funded campaigns only</span></div><div id="whSocialCampaigns"><div class="wh-empty">Loading campaigns…</div></div></div>
  <div class="wh-card"><h3>My promotion submissions</h3><p class="wh-muted">Track evidence review, approval and any feedback from the WORKHUB team.</p><div id="whSocialHistory"><div class="wh-empty">No submissions yet.</div></div></div>
@@ -1299,7 +1299,7 @@ async function loadProviders(){
   if(noApproved)noApproved.hidden=anyApproved;
   [["whMonlixCard","monlix"],["whPubScaleCard","pubscale"],["whBitLabsCard","bitlabs"],["whTimeWallCard","timewall"]].forEach(([id,key])=>{const el=$("#"+id);if(el)el.hidden=!approved[key];});
   const earningSummary=$("#whEarningSummary");
-  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Available offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
+  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Monlix offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
   const labels={monlix:"Monlix",pubscale:"PubScale",bitlabs:"BitLabs",timewall:"TimeWall"};
   if(statusHost)statusHost.innerHTML=Object.entries(labels).filter(([key])=>approved[key]).map(([key,label])=>{
    const p=providers[key]||{};
@@ -1625,6 +1625,24 @@ body.wh-authenticated #whShell #whHeaderAvatarFallback{display:grid;place-items:
  }
  `;
  document.head.appendChild(style);
+ const earningLayoutStyle=document.createElement("style");
+ earningLayoutStyle.textContent=`
+ body.wh-authenticated #whShell .wh-section-intro{margin:0 0 16px;padding:2px 0 8px}
+ body.wh-authenticated #whShell .wh-section-intro h2{margin:0 0 7px;font-size:clamp(21px,2.6vw,28px);line-height:1.2;letter-spacing:-.025em;color:#f3f6fb}
+ body.wh-authenticated #whShell .wh-section-intro p{max-width:850px;margin:0;color:#aebed0;line-height:1.55}
+ body.wh-authenticated #whShell #whEarningSummary,
+ body.wh-authenticated #whShell #whWatchStats,
+ body.wh-authenticated #whShell #whSocialStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+ body.wh-authenticated #whShell .wh-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+ body.wh-authenticated #whShell .wh-provider-grid>.wh-card{margin:0}
+ body.wh-authenticated #whShell .wh-how-earn{margin-top:16px}
+ body.wh-authenticated #whShell .wh-how-earn ol,
+ body.wh-authenticated #whShell #wh-watch ol{padding-left:22px;color:#b9c7d7}
+ body.wh-authenticated #whShell .wh-watch-icon{display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;border-radius:14px;background:#1b3450;color:#f0c982;font-size:25px}
+ body.wh-authenticated #whShell .wh-watch-offer{margin:10px 0}
+ @media(max-width:620px){body.wh-authenticated #whShell .wh-provider-grid{grid-template-columns:1fr}body.wh-authenticated #whShell #whEarningSummary,body.wh-authenticated #whShell #whWatchStats,body.wh-authenticated #whShell #whSocialStats{grid-template-columns:1fr 1fr}}
+ `;
+ document.head.appendChild(earningLayoutStyle);
 })();
 
 /* Professional task marketplace: structured categories, clear rewards and responsive task cards. */
