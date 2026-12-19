@@ -38,6 +38,12 @@ async function answerMember(message, user, pool) {
     const lifetime = Number(user.lifetime_earned || 0).toLocaleString("en-KE");
     return { intent: "earnings", answer: "Here is the earnings information currently available on your WORKHUB account:\n\n• Available earnings: KSh " + available + "\n• Pending earnings: KSh " + pending + "\n• Lifetime approved task and Academy rewards: KSh " + lifetime + "\n\nYour wallet page shows the full transaction history. HUB IQ cannot edit your balance." };
   }
+  if (includesAny(q, ["earn more", "increase my earnings", "how to earn", "improve my earnings", "make more money", "earnings tips"])) {
+    const r = await pool.query("SELECT COUNT(*) FILTER (WHERE status='approved')::int AS approved, COUNT(*) FILTER (WHERE status IN ('pending','under_review'))::int AS awaiting_review, COUNT(*)::int AS total FROM task_submissions WHERE member_id=$1", [user.id]);
+    const approved = Number(r.rows[0]?.approved || 0), awaiting = Number(r.rows[0]?.awaiting_review || 0), total = Number(r.rows[0]?.total || 0);
+    const rate = total ? Math.round(approved / total * 100) : null;
+    return { intent: "earnings_coach", answer: "Here is a practical WORKHUB earnings plan based on your account activity:\n\n• Approved submissions: " + approved + "\n• Awaiting review: " + awaiting + (rate === null ? "" : "\n• Approval rate so far: " + rate + "%") + "\n\n1. Choose assignments whose instructions and difficulty match your skills.\n2. Read the deliverable and acceptance criteria before starting.\n3. Submit original, complete work with the requested evidence.\n4. Check Find Jobs for funded assignments with available places.\n\nWORKHUB rewards are not guaranteed; only eligible work approved under the task rules earns the advertised reward." };
+  }
   if (includesAny(q, ["find task", "available task", "recommend task", "what task", "jobs available", "tasks can i do", "show me tasks"])) {
     const result = await pool.query("SELECT id,title,department,difficulty,reward_amount,capacity,claimed_count FROM tasks WHERE status='published' AND claimed_count<capacity ORDER BY reward_amount DESC,generated_at DESC LIMIT 5");
     if (!result.rowCount) return { intent: "task_finder", answer: "There are no open WORKHUB-managed assignments available at the moment. Check Find Jobs again later. Only published, funded assignments appear there." };
