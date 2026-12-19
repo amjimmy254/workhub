@@ -2027,3 +2027,73 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Definitive member header/menu fix: the drawer starts below the header and
+   never hides the signed-in identity while navigation is open. */
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ body.wh-authenticated main.wrap>#memberArea>#whShell{
+  position:relative!important;isolation:isolate!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head{
+  position:relative!important;z-index:4010!important;isolation:isolate!important;
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  min-height:72px!important;overflow:visible!important;background:#fff!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block,
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block #whGreeting,
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block #whVerificationStatus{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block{
+  flex-direction:column!important;align-items:flex-start!important;
+  justify-content:center!important;min-width:0!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block #whGreeting{
+  display:block!important;max-width:100%!important;margin:0!important;
+  color:#172b45!important;font-size:15px!important;font-weight:850!important;
+  line-height:1.2!important;white-space:nowrap!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block #whVerificationStatus{
+  display:inline-flex!important;max-width:100%!important;
+  font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-header-actions{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+ }
+ body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{
+  position:absolute!important;top:72px!important;left:0!important;right:auto!important;
+  bottom:0!important;z-index:3990!important;
+  width:min(330px,88vw)!important;height:auto!important;
+  max-height:calc(100% - 72px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+ }
+ @media(max-width:760px){
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head,
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head{
+   min-height:72px!important;padding:8px 10px 8px 58px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block,
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head>.wh-brand-block{
+   max-width:calc(100% - 92px)!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav,
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-nav{
+   top:72px!important;max-height:calc(100% - 72px)!important;
+   width:min(330px,88vw)!important;
+  }
+ }
+ `;
+ document.head.appendChild(style);
+})();
