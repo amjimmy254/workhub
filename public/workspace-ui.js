@@ -1097,6 +1097,38 @@ function applyMemberPhoto(photoUrl,img,fallback,seed="member"){
  fallback.textContent=avatar.emoji;fallback.style.background=avatar.bg;fallback.style.color=avatar.color;fallback.hidden=false;
 }
 async function loadHeaderAccount(){try{const d=await api("/api/my/profile");const p=d.profile||{};const name=p.username?("@"+p.username):(p.full_name||"Member");const greeting=$("#whGreeting");if(greeting)greeting.textContent=name;const status=$("#whVerificationStatus");if(status){const verified=!!p.email_verified_at;status.textContent=verified?"✓ Email verified":"! Email not verified";status.classList.toggle("is-verified",verified);status.classList.toggle("is-unverified",!verified);}const fallback=$("#whHeaderAvatarFallback");applyMemberPhoto(p.photo_url,$("#whHeaderAvatarImage"),fallback,p.username||p.full_name||"member");}catch(e){const greeting=$("#whGreeting");if(greeting)greeting.textContent="Member";const status=$("#whVerificationStatus");if(status)status.textContent="Account status unavailable";}}
+async function loadHomeEngagement(){
+ const streak=$("#whHomeEngagementStreak"),earned=$("#whHomeEngagementPoints"),balance=$("#whHomeCashBalance"),week=$("#whHomeRewardWeek"),message=$("#whHomeEngagementMessage"),button=$("#whHomeDailyCheckin");
+ if(!button)return;
+ const refresh=async()=>{
+  const d=await api("/api/my/engagement"),cashInfo=d.cashRewards||{};
+  if(streak)streak.textContent=Number(d.streak||0)+" days";
+  if(earned)earned.textContent=cash(Number(cashInfo.total||0));
+  if(balance)balance.textContent=cash(Number(cashInfo.balance||0));
+  if(week)week.textContent="Weekday check-ins: "+Number(cashInfo.weekCheckins||0)+" of 5"+(cashInfo.weeklyBonusEligible?" · Friday bonus unlocked":"");
+  const weekday=new Date(String(d.today)+"T00:00:00Z").getUTCDay();
+  const expected=weekday>=1&&weekday<=4?5:weekday===5?(Number(cashInfo.weekCheckins||0)>=4?20:0):0;
+  if(message)message.textContent=d.checkedInToday?"Today's check-in is complete.":expected===20?"Complete today's check-in to receive the KSh 20 Friday bonus.":expected===5?"Your KSh 5 daily cash reward is ready to claim.":"Check in today to record your activity. No cash reward is scheduled for today.";
+  button.disabled=!!d.checkedInToday;
+  button.textContent=d.checkedInToday?"Completed today": "Claim daily reward";
+  return d;
+ };
+ try{await refresh();}catch(e){if(message)message.textContent=e.message||"Daily rewards are temporarily unavailable.";button.disabled=false;}
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  button.disabled=true;button.textContent="Saving…";
+  if(message)message.textContent="Recording your daily check-in…";
+  try{
+   const result=await api("/api/my/engagement/check-in",{method:"POST",body:"{}"});
+   if(message)message.textContent=result.message||"Your check-in was saved.";
+   if(balance&&Number.isFinite(Number(result.cashBalance)))balance.textContent=cash(Number(result.cashBalance));
+   await refresh();
+  }catch(e){
+   if(message)message.textContent=e.message||"Your check-in could not be saved. Please try again.";
+   button.disabled=false;button.textContent="Retry daily reward";
+  }
+ };
+}
 async function loadOverview(){if(!token)return;try{const [d,m]=await Promise.all([api("/api/my/overview"),api("/api/me")]);document.body.classList.add("wh-authenticated");const x=d.stats||{},user=m.user||{},activity=Array.isArray(d.activity)?d.activity:[];const homeTitle=$("#whHomeTitle");if(homeTitle)homeTitle.textContent="Welcome back, "+(user.name||"member");$("#whHomeAvailable").textContent=cash(user.earnings_balance);$("#whHomePending").textContent=cash(user.pending_earnings);$("#whStats").innerHTML=[["Tasks joined",x.joined||0],["Approved submissions",x.approved||0],["Lifetime approved rewards",cash(x.lifetime_earned)]].map(([a,b])=>'<div class="wh-stat"><small>'+a+'</small><strong>'+b+'</strong></div>').join("");renderMemberChart(activity);loadHomeEngagement();$("#whActivity").innerHTML=activity.length?activity.slice(0,5).map(a=>'<p>'+esc(a.created_at)+' · '+esc(a.description||a.transaction_type)+' · '+cash((a.direction==="debit"?-1:1)*Number(a.amount))+' · '+esc(a.status)+'</p>').join(""):'<div class="wh-empty">Your approved rewards and wallet activity will appear here.</div>';}catch(e){const host=$("#whStats");if(host)host.innerHTML='<div class="wh-empty">Your dashboard could not load. Please refresh and try again.</div>';}}
 function renderMemberChart(rows){const el=$("#whTrend");if(!el)return;const items=rows.slice(0,6).reverse();if(!items.length){el.innerHTML="<div class=wh-empty>No recent transactions to chart.</div>";return;}const vals=items.map(x=>Number(x.amount||0)*(x.direction==="debit"?-1:1));const max=Math.max(1,...vals.map(Math.abs));const w=640,h=150,base=72,gap=18,bw=Math.min(54,(w-40)/items.length-gap);let x=28;const bars=items.map((it,i)=>{const v=vals[i],height=Math.max(3,Math.abs(v)/max*54),y=v>=0?base-height:base;const rect="<rect x=\""+x+"\" y=\""+y+"\" width=\""+bw+"\" height=\""+height+"\" rx=\"5\" fill=\""+(v>=0?"#d7ad68":"#6f91b8")+"\"/>";const label="<text x=\""+(x+bw/2)+"\" y=\"139\" text-anchor=\"middle\" fill=\"#91a6bd\" font-size=\"10\">"+esc(new Date(it.created_at).toLocaleDateString("en-KE",{day:"2-digit",month:"short"}))+"</text>";x+=bw+gap;return rect+label;}).join("");el.innerHTML="<div class=wh-chart-head><span>Credits and debits</span><span>Last "+items.length+" transactions</span></div><svg viewBox=\"0 0 "+w+" "+h+"\" role=\"img\" aria-label=\"Recent wallet transactions chart\"><line x1=\"12\" y1=\""+base+"\" x2=\""+(w-12)+"\" y2=\""+base+"\" stroke=\"#344a63\"/>"+bars+"</svg><div class=wh-chart-legend><span><i class=credit></i>Credit</span><span><i class=debit></i>Debit</span></div>";}
 let updatesRefreshBusy=false;
