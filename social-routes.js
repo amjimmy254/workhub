@@ -294,8 +294,9 @@ function registerSocial(app,{pool,auth,admin,tx,json,ledger}) {
 
   app.post('/api/admin/social-submissions/:id/review',auth,admin,async(req,res)=>{
     try{
-      const decision=String(req.body.decision||''),note=String(req.body.note||'').trim();
+      const decision=String(req.body.decision||''),note=String(req.body.note||'').trim(),postStillPublic=req.body.postStillPublic===true;
       if(!['approved','rejected'].includes(decision))throw Error('Choose approve or reject.');
+      if(decision==='approved'&&!postStillPublic)throw Error('Confirm that you rechecked the public post after the 24-hour waiting period.');
       if(decision==='rejected'&&note.length<15)throw Error('A clear rejection reason of at least 15 characters is required.');
       if(note.length>2000)throw Error('Review note must be 2,000 characters or fewer.');
       await tx(async db=>{
