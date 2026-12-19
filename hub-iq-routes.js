@@ -17,10 +17,10 @@ async function ensureHubIqSchema(pool) {
 }
 
 function normalise(value) {
-  let q = String(value || "").toLowerCase().replace(/[^a-z0-9@.\\s'-]/g, " ").replace(/\\s+/g, " ").trim();
+  let q = String(value || "").toLowerCase().replace(/[^a-z0-9@.\s'-]/g, " ").replace(/\s+/g, " ").trim();
   const corrections = { earnngs: "earnings", earnins: "earnings", withdrwal: "withdrawal", withdral: "withdrawal", widrawal: "withdrawal", widraw: "withdraw", referal: "referral", submision: "submission", acount: "account", balnce: "balance", loggin: "login", pasword: "password", avaiable: "available", taskes: "tasks" };
-  q = q.replace(/\\b[a-z]+\\b/g, word => corrections[word] || word);
-  q = q.replace(/\\b(jobs?|gigs?|assignments?)\\b/g, " task").replace(/\\b(cash ?out|cashout|payouts?)\\b/g, " withdrawal").replace(/\\b(signing in|sign-in|log ?in)\\b/g, " login");
+  q = q.replace(/\b[a-z]+\b/g, word => corrections[word] || word);
+  q = q.replace(/\b(jobs?|gigs?|assignments?)\b/g, " task").replace(/\b(cash ?out|cashout|payouts?)\b/g, " withdrawal").replace(/\b(signing in|sign-in|log ?in)\b/g, " login");
   return q;
 }
 
