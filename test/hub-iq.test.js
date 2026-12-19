@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   answerMember,
   answerAdmin,
+  registerHubIq,
   normalise,
   DEFAULT_MEMBER_DAILY_LIMIT,
   DEFAULT_ADMIN_DAILY_LIMIT
@@ -58,4 +59,56 @@ test("HUB IQ admin reports are read-only", async () => {
 test("HUB IQ daily limits are finite and role-specific", () => {
   assert.equal(DEFAULT_MEMBER_DAILY_LIMIT, 20);
   assert.equal(DEFAULT_ADMIN_DAILY_LIMIT, 100);
+});
+
+
+test("HUB IQ chat stores a successful exchange and returns the remaining allowance", async () => {
+  const routes = {};
+  const app = {
+    get: (path, ...handlers) => { routes["GET " + path] = handlers[handlers.length - 1]; },
+    post: (path, ...handlers) => { routes["POST " + path] = handlers[handlers.length - 1]; }
+  };
+  const statements = [];
+  const client = { query: async (sql) => {
+    statements.push(sql);
+    if (sql.includes("COUNT(*)::int AS used")) return { rows: [{ used: 0 }] };
+    return { rows: [] };
+  } };
+  registerHubIq(app, {
+    pool: { query: async () => ({ rows: [] }) },
+    auth: (_req, _res, next) => next(),
+    json: (res, data, status = 200) => res.status(status).json(data),
+    tx: async fn => fn(client)
+  });
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await routes["POST /api/hub-iq/chat"]({ body: { message: "hello" }, user: { id: "member-1", role: "member" } }, res);
+  assert.equal(res.code, 200);
+  assert.equal(res.data.remaining, 19);
+  assert.equal(statements.filter(sql => sql.includes("INSERT INTO hub_iq_messages")).length, 2);
+  assert.ok(statements.some(sql => sql.includes("pg_advisory_xact_lock")));
+});
+
+test("HUB IQ rejects messages after the member daily limit without saving them", async () => {
+  const routes = {};
+  const app = {
+    get: (path, ...handlers) => { routes["GET " + path] = handlers[handlers.length - 1]; },
+    post: (path, ...handlers) => { routes["POST " + path] = handlers[handlers.length - 1]; }
+  };
+  const statements = [];
+  const client = { query: async sql => {
+    statements.push(sql);
+    if (sql.includes("COUNT(*)::int AS used")) return { rows: [{ used: 20 }] };
+    return { rows: [] };
+  } };
+  registerHubIq(app, {
+    pool: { query: async () => ({ rows: [] }) },
+    auth: (_req, _res, next) => next(),
+    json: (res, data, status = 200) => res.status(status).json(data),
+    tx: async fn => fn(client)
+  });
+  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  await routes["POST /api/hub-iq/chat"]({ body: { message: "hello" }, user: { id: "member-1", role: "member" } }, res);
+  assert.equal(res.code, 429);
+  assert.equal(res.data.remaining, 0);
+  assert.equal(statements.filter(sql => sql.includes("INSERT INTO hub_iq_messages")).length, 0);
 });
