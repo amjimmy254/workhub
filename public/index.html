@@ -384,7 +384,7 @@ async function loadProviderOffers(){
      const note=popup.document.createElement("p");note.textContent="Offer eligibility and completion are controlled by CPAGrip. WORKHUB rewards remain subject to provider confirmation and settlement checks.";
      popup.document.body.append(heading,note);
      const script=popup.document.createElement("script");script.type="text/javascript";script.src=target.toString();script.async=true;
-     popup.document.body.append(script);
+     popup.document.head.append(script);
      if(cpStatus)cpStatus.textContent="CPAGrip offer wall opened in a new tab.";
     }).catch(error=>{popup.close();if(cpStatus)cpStatus.textContent=error.message||"Unable to open CPAGrip right now.";}).finally(()=>{cpButton.disabled=false;});
    };
