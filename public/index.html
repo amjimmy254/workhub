@@ -370,7 +370,7 @@ async function loadCpagripWall(){
    button.disabled=true;status.textContent="Opening CPAGrip offers…";
    try{
     const wall=await api("/api/my/cpagrip-wall",{method:"POST",body:"{}"});
-    popup.location.href=wall.url;status.textContent="CPAGrip opened. Completion is subject to provider confirmation and WORKHUB review.";
+    popup.location.href=new URL(wall.url,window.location.origin).toString();status.textContent="CPAGrip opened. Completion is subject to provider confirmation and WORKHUB review.";
    }catch(e){popup.close();status.textContent=e.message||"The offer wall could not be opened.";}
    finally{button.disabled=false;}
   };
