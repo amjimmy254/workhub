@@ -35,7 +35,25 @@ function verifyTheoremReachUrl(req, secret, publicUrl = process.env.WORKHUB_PUBL
     safeEqual(base64url, supplied);
 }
 
-function registerTheoremReach(app, { pool, tx }) {
+
+function verifyTheoremReachEvent(req, secret, env = process.env) {
+  if (!secret) return false;
+  const configuredUrl = String(env.THEOREMREACH_EVENT_URL || "").trim();
+  const publicUrl = String(env.WORKHUB_PUBLIC_URL || "").replace(/\\/+$/, "");
+  const registeredUrl = configuredUrl || (publicUrl ? publicUrl + "/api/providers/theoremreach/events" : "");
+  if (!registeredUrl) return false;
+  const params = new URLSearchParams(String(req.originalUrl || "").split("?", 2)[1] || "");
+  const supplied = params.get(String(env.THEOREMREACH_EVENT_HASH_PARAM || "enc"));
+  if (!supplied || supplied.length > 256) return false;
+  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from("");
+  if (!Buffer.isBuffer(req.body)) return false;
+  const algorithm = String(env.THEOREMREACH_URL_ENCRYPTION || "SHA3-256").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  const digestName = ({ "SHA3-256": "sha3-256", "SHA2-256": "sha256", "SHA1": "sha1" })[algorithm];
+  if (!digestName) return false;
+  const expected = crypto.createHash(digestName).update(registeredUrl, "utf8").update(rawBody).update(secret, "utf8").digest("hex");
+  return safeEqual(expected.toLowerCase(), supplied.toLowerCase());
+}
+\nfunction registerTheoremReach(app, { pool, tx }) {
   const rewardCallback = async (req, res) => {
     try {
       const secret = callbackSecret();
@@ -149,4 +167,4 @@ function registerTheoremReach(app, { pool, tx }) {
   app.post("/api/providers/theoremreach/events", eventWebhook);
 }
 
-module.exports = { registerTheoremReach, verifyTheoremReachUrl };
+module.exports = { registerTheoremReach, verifyTheoremReachUrl, verifyTheoremReachEvent };
