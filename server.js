@@ -7,6 +7,7 @@ const app=express();
 const {ensureWorkspaceSchema,registerWorkspace}=require("./workspace-routes");
 const {ensureFinanceSchema,registerFinance,isWithdrawalConfigurationReady}=require("./finance-routes");
 const {ensureProviderSchema,registerProviders}=require("./provider-routes");
+const {registerTheoremReach}=require("./theoremreach-routes");
 const {ensureSocialSchema,registerSocial}=require("./social-routes");
 const {ensureTikTokSchema,registerTikTok}=require("./tiktok-routes");
 const {registerGrowth}=require("./growth-routes");
@@ -122,6 +123,7 @@ app.get("/api/admin/queue",auth,admin,async(req,res)=>{const [d,s,f]=await Promi
 registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt,ledger});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
+registerTheoremReach(app,{pool,tx});
 const {verifyTikTokSubmission}=registerTikTok(app,{pool,auth,json});
 registerSocial(app,{pool,auth,admin,tx,json,ledger,verifyTikTokSubmission});
 registerGrowth(app,{pool,auth,admin,json});
