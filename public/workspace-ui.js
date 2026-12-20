@@ -1207,17 +1207,12 @@ async function loadCpagrip(){
     button.disabled=true;
     button.textContent="Opening CPAGrip…";
     try{
+     const popup=window.open("about:blank","_blank","noopener,noreferrer");
+     if(!popup)throw Error("Allow pop-ups for WORKHUB, then try again.");
      const launch=await api("/api/my/cpagrip-wall",{method:"POST",body:"{}"});
-     if(!launch.scriptUrl||!/^https:\/\/quartzfiles\.com\/script_include\.php\?/.test(launch.scriptUrl))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
-     document.querySelectorAll('script[data-wh-cpagrip="1"]').forEach(old=>old.remove());
-     const script=document.createElement("script");
-     script.async=true;
-     script.dataset.whCpagrip="1";
-     script.src=launch.scriptUrl;
-     script.onload=()=>{status.textContent="CPAGrip offer wall loaded. Follow the provider’s instructions to complete an eligible offer.";};
-     script.onerror=()=>{status.textContent="CPAGrip could not load the offer wall. Please try again later.";button.disabled=false;button.textContent="Retry CPAGrip offers";};
-     document.head.appendChild(script);
-     button.textContent="CPAGrip offers loading…";
+     if(!launch.url||!/^\/cpagrip\/wall\/[a-f0-9]{48}$/i.test(launch.url))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
+     popup.location.replace(launch.url);
+     status.textContent="CPAGrip offer wall opened in a new tab.";
     }catch(e){
      status.textContent=e.message||"CPAGrip could not be opened.";
      button.disabled=false;
