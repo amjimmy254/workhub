@@ -11,13 +11,11 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
   assert.equal(cpagripConfig({}).ready, false);
   const pending = cpagripConfig({
     CPAGRIP_SCRIPT_ID: "1924649",
-    CPAGRIP_POSTBACK_PASSWORD: "a".repeat(32),
     WORKHUB_CPAGRIP_ENABLED: "true"
   });
   assert.equal(pending.ready, false);
   const ready = cpagripConfig({
     CPAGRIP_SCRIPT_ID: "1924649",
-    CPAGRIP_POSTBACK_PASSWORD: "a".repeat(32),
     WORKHUB_CPAGRIP_ENABLED: "true",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
@@ -29,7 +27,6 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
 test("CPAGrip approvals and password allow simulator callbacks before wall launch is enabled", () => {
   const config = cpagripConfig({
     CPAGRIP_SCRIPT_ID: "1924649",
-    CPAGRIP_POSTBACK_PASSWORD: "a".repeat(32),
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
@@ -38,15 +35,15 @@ test("CPAGrip approvals and password allow simulator callbacks before wall launc
   assert.equal(config.ready, false);
 });
 
-test("CPAGrip rejects weak passwords and invalid script IDs", () => {
+test("CPAGrip does not require the optional postback password and rejects invalid script IDs", () => {
   const common = {
     WORKHUB_CPAGRIP_ENABLED: "true",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   };
-  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649",CPAGRIP_POSTBACK_PASSWORD:"short"}).ready, false);
-  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"<script>",CPAGRIP_POSTBACK_PASSWORD:"a".repeat(32)}).ready, false);
+  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649"}).ready, true);
+  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"<script>"}).ready, false);
 });
 
 test("CPAGrip retry key is stable and scoped to wall session, offer and payout", () => {
@@ -58,7 +55,7 @@ test("CPAGrip retry key is stable and scoped to wall session, offer and payout",
   assert.match(first, /^cpagrip:[a-f0-9]{64}$/);
 });
 
-test("CPAGrip postback password must match", () => {
+test("CPAGrip postback password comparison remains available when a password is configured", () => {
   assert.equal(verifyCpagripPostback("secret-value","secret-value"), true);
   assert.equal(verifyCpagripPostback("secret-value","wrong-value"), false);
   assert.equal(verifyCpagripPostback("",""), false);
