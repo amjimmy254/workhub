@@ -247,7 +247,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       if (!verifyCpagripPostback(config.password,p.password) ||
           !/^[a-f0-9]{48}$/i.test(trackingId) ||
           !/^[A-Za-z0-9._-]{1,120}$/.test(offerId) ||
-          !/^\d+(?:\\.\d{1,6})?$/.test(payoutRaw) ||
+          !/^\d+(?:\.\d{1,6})?$/.test(payoutRaw) ||
           !Number.isFinite(payout) || payout <= 0 || payout > 1000000) {
         return res.status(403).type("text").send("invalid callback");
       }
