@@ -1372,20 +1372,27 @@ async function loadTasks(){
   categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
+  // Render the three built-in starter previews immediately. The full lesson
+  // content is hydrated from /api/academy as soon as that endpoint responds.
+  academyCourses=[
+   {key:"digital-skills",title:"Digital Skills & Online Work",category:"Digital Skills",description:"Build the core skills needed to work safely and professionally online.",durationMinutes:35,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null},
+   {key:"data-entry",title:"Data Entry & Spreadsheet Skills",category:"Data Operations",description:"Practise accurate data entry, spreadsheet organisation and basic quality checks.",durationMinutes:40,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null},
+   {key:"online-research",title:"Online Research & Verification",category:"Research",description:"Learn to find, compare and verify information using reliable online sources.",durationMinutes:40,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null}
+  ];
+  renderCategories();render();
   const timeoutApi=(path)=>{
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),12000);
    return api(path,{signal:controller.signal}).finally(()=>clearTimeout(timer));
   };
-  // Load Academy starters independently so a slow or failed work-board request
-  // cannot leave the whole Available assignments area stuck on its loader.
+  // Hydrate the starter previews independently so a slow or failed work-board
+  // request cannot leave the whole Available assignments area stuck on its loader.
   try{
    const academyData=await timeoutApi("/api/academy");
-   academyCourses=Array.isArray(academyData.courses)?academyData.courses:[];
+   academyCourses=Array.isArray(academyData.courses)?academyData.courses:academyCourses;
    renderCategories();render();
   }catch(academyError){
-   academyCourses=[];
-   if(msg)msg.textContent="WORKHUB Academy starter tasks could not load. Please refresh to retry.";
+   if(msg)msg.textContent="Live Academy details could not refresh. Starter task previews remain visible; refresh to retry.";
   }
   const [taskResult,participationResult,submissionResult]=await Promise.allSettled([
    timeoutApi("/api/tasks"),
