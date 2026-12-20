@@ -53,7 +53,7 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
   const expected = crypto.createHash(digestName).update(registeredUrl, "utf8").update(rawBody).update(secret, "utf8").digest("hex");
   return safeEqual(expected.toLowerCase(), supplied.toLowerCase());
 }
-\nfunction registerTheoremReach(app, { pool, tx }) {
+function registerTheoremReach(app, { pool, tx }) {
   const rewardCallback = async (req, res) => {
     try {
       const secret = callbackSecret();
@@ -135,8 +135,10 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
     try {
       const secret = callbackSecret();
       if (!secret) return res.status(503).type("text").send("provider not configured");
-      if (!verifyTheoremReachUrl(req, secret)) return res.status(403).type("text").send("invalid signature");
-      const body = req.body && typeof req.body === "object" ? req.body : {};
+      if (!verifyTheoremReachEvent(req, secret)) return res.status(403).type("text").send("invalid signature");
+      let body;
+      try { body = JSON.parse(req.body.toString("utf8")); } catch { return res.status(400).type("text").send("invalid event body"); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return res.status(400).type("text").send("invalid event body");
       const eventType = String(body.event_type || "").toLowerCase();
       const reversed = Array.isArray(body.reversed_transactions) ? body.reversed_transactions : [];
       if (!["reversal", "ban"].includes(eventType)) return res.status(200).type("text").send("ignored");
