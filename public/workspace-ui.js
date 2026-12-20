@@ -1372,11 +1372,40 @@ async function loadTasks(){
   categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
-  const [taskData,participationData,submissionData,academyData]=await Promise.all([api("/api/tasks"),api("/api/my/participations"),api("/api/my/submissions"),api("/api/academy")]);
-  tasks=taskData.tasks||[];
-  academyCourses=academyData.courses||[];
-  const participations=participationData.participations||[];
-  joined=new Set([...participations.map(x=>x.task_id),...(submissionData.submissions||[]).map(x=>x.task_id)]);
+  // Render the three built-in starter previews immediately. The full lesson
+  // content is hydrated from /api/academy as soon as that endpoint responds.
+  academyCourses=[
+   {key:"digital-skills",title:"Digital Skills & Online Work",category:"Digital Skills",description:"Build the core skills needed to work safely and professionally online.",durationMinutes:35,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null},
+   {key:"data-entry",title:"Data Entry & Spreadsheet Skills",category:"Data Operations",description:"Practise accurate data entry, spreadsheet organisation and basic quality checks.",durationMinutes:40,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null},
+   {key:"online-research",title:"Online Research & Verification",category:"Research",description:"Learn to find, compare and verify information using reliable online sources.",durationMinutes:40,lessons:[{},{},{},{}],cashReward:{available:false,targetAmount:50},cashAward:null}
+  ];
+  renderCategories();render();
+  const timeoutApi=(path)=>{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),12000);
+   return api(path,{signal:controller.signal}).finally(()=>clearTimeout(timer));
+  };
+  // Hydrate the starter previews independently so a slow or failed work-board
+  // request cannot leave the whole Available assignments area stuck on its loader.
+  try{
+   const academyData=await timeoutApi("/api/academy");
+   academyCourses=Array.isArray(academyData.courses)?academyData.courses:academyCourses;
+   renderCategories();render();
+  }catch(academyError){
+   if(msg)msg.textContent="Live Academy details could not refresh. Starter task previews remain visible; refresh to retry.";
+  }
+  const [taskResult,participationResult,submissionResult]=await Promise.allSettled([
+   timeoutApi("/api/tasks"),
+   timeoutApi("/api/my/participations"),
+   timeoutApi("/api/my/submissions")
+  ]);
+  tasks=taskResult.status==="fulfilled"&&Array.isArray(taskResult.value.tasks)?taskResult.value.tasks:[];
+  const participations=participationResult.status==="fulfilled"&&Array.isArray(participationResult.value.participations)?participationResult.value.participations:[];
+  const submissions=submissionResult.status==="fulfilled"&&Array.isArray(submissionResult.value.submissions)?submissionResult.value.submissions:[];
+  joined=new Set([...participations.map(x=>x.task_id),...submissions.map(x=>x.task_id)]);
+  if(taskResult.status!=="fulfilled"&&msg)msg.textContent="Published assignments could not refresh. Your Academy starter tasks remain available; try refreshing the assignment list.";
+  if(participationResult.status!=="fulfilled"&&msg)msg.textContent="Your joined-task status could not refresh. Available starter tasks are still shown.";
+  if(submissionResult.status!=="fulfilled"&&msg)msg.textContent="Your submission history could not refresh. Available starter tasks are still shown.";
   const taskDepartments=new Map(tasks.map(task=>[task.id,task.department]));
   interestCounts=participations.reduce((counts,item)=>{const department=item.department||taskDepartments.get(item.task_id);if(department)counts[department]=(counts[department]||0)+1;return counts;},{});
   renderCategories();render();
