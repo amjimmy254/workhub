@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { verifyTheoremReachUrl } = require("../theoremreach-routes");
+const { verifyTheoremReachUrl, verifyTheoremReachEvent } = require("../theoremreach-routes");
 
 const secret = "theoremreach-test-secret";
 const publicUrl = "https://workhub.co.ke";
@@ -29,4 +29,16 @@ test("rejects a modified callback URL", () => {
 test("rejects a missing signature or secret", () => {
   assert.equal(verifyTheoremReachUrl({ originalUrl: path }, secret, publicUrl), false);
   assert.equal(verifyTheoremReachUrl(request(digest.toString("hex")), "", publicUrl), false);
+});
+
+test("verifies event webhook using registered URL, raw body and configured digest", () => {
+  const eventUrl = publicUrl + "/api/providers/theoremreach/events";
+  const raw = Buffer.from(JSON.stringify({ event_type: "reversal", reversed_transactions: ["txn-1"] }));
+  const secretKey = secret;
+  const signature = crypto.createHash("sha3-256").update(eventUrl).update(raw).update(secretKey).digest("hex");
+  const req = { originalUrl: "/api/providers/theoremreach/events?enc=" + signature, body: raw };
+  const env = { WORKHUB_PUBLIC_URL: publicUrl, THEOREMREACH_URL_ENCRYPTION: "SHA3-256" };
+  assert.equal(verifyTheoremReachEvent(req, secretKey, env), true);
+  assert.equal(verifyTheoremReachEvent({ ...req, body: Buffer.from(raw.toString() + " ") }, secretKey, env), false);
+  assert.equal(verifyTheoremReachEvent(req, secretKey, { ...env, THEOREMREACH_URL_ENCRYPTION: "UNSUPPORTED" }), false);
 });
