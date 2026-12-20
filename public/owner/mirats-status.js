@@ -25,25 +25,14 @@
       status.textContent = "Checking Mirats configuration…";
       details.textContent = "";
       try {
+        const sessionToken = typeof token !== "undefined" ? token : "";
+        if (!sessionToken) throw new Error("Admin sign-in is required.");
         const response = await fetch("/api/admin/mirats-status", {
-          headers: { Authorization: "Bearer " + (window.workhubToken || "") },
+          headers: { Authorization: "Bearer " + sessionToken },
           cache: "no-store"
         });
-        // The admin console's token is a top-level lexical variable in index.html.
-        // Read it through the same page scope without copying or persisting credentials.
-        if (typeof token !== "undefined") {
-          // Re-issue with the current in-memory admin session.
-          const retry = await fetch("/api/admin/mirats-status", {
-            headers: { Authorization: "Bearer " + token },
-            cache: "no-store"
-          });
-          const data = await retry.json().catch(() => ({}));
-          if (!retry.ok) throw new Error(data.error || "Could not read provider status.");
-          render(data);
-          return;
-        }
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Admin sign-in is required.");
+        if (!response.ok) throw new Error(data.error || "Could not read provider status.");
         render(data);
       } catch (error) {
         status.textContent = error.message || "Mirats status is temporarily unavailable.";
