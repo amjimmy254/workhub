@@ -64,13 +64,13 @@ function registerTheoremReach(app, { pool, tx }) {
       if (String(q.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("debug ignored");
 
       const memberId = String(q.user_id || "").trim();
-      const transactionId = String(q.tx_id || "").trim();
+      const transactionId = String(q.transaction_id || q.tx_id || "").trim();
       const rewardRaw = String(q.reward ?? "").trim();
       const payoutRaw = String(q.currency ?? q.reward_amount_in_dollars ?? q.payout ?? "").trim();
       const reward = Number(rewardRaw);
       const payoutUsd = Number(payoutRaw);
       const reversal = String(q.reversal || "").toLowerCase() === "true";
-      const offerId = String(q.offer_id || q.campaign_id || "theoremreach-survey").slice(0, 180);
+      const offerId = String(q.offer_id || q.campaign_id || q.partner_id || "theoremreach-survey").slice(0, 180);
       const offerName = String(q.offer_name || (String(q.offer || "").toLowerCase() === "true" ? "TheoremReach offer" : "TheoremReach survey")).slice(0, 180);
       const event = {
         user_id: memberId, tx_id: transactionId, reward: rewardRaw,
