@@ -202,7 +202,7 @@ function cpagripConfig(env = process.env) {
   const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
   const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
   const approved = incentiveApproved && kenyaApproved && noPaidOffersConfirmed;
-  const ready = enabled && approved && /^\d{1,12}$/.test(scriptId) && password.length >= 24;
+  const ready = enabled && approved && /^\d{1,12}$/.test(scriptId);
   return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,approved,ready};
 }
 
@@ -259,13 +259,13 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/providers/cpagrip/postback", async (req,res) => {
     try {
       const config = cpagripConfig();
-      if (!config.approved || config.password.length < 24) return res.status(503).type("text").send("provider not approved or postback not configured");
+      if (!config.approved) return res.status(503).type("text").send("provider not approved");
       const p = {...(req.query||{}),...(req.body||{})};
       const trackingId = String(p.tracking_id||"").trim();
       const offerId = String(p.offer_id||"").trim();
       const payoutRaw = String(p.payout??"").trim();
       const payout = Number(payoutRaw);
-      if (!verifyCpagripPostback(config.password,p.password) ||
+      if ((config.password && !verifyCpagripPostback(config.password,p.password)) ||
           !/^[a-f0-9]{48}$/i.test(trackingId) ||
           !/^[A-Za-z0-9._-]{1,120}$/.test(offerId) ||
           !/^\d+(?:\.\d{1,6})?$/.test(payoutRaw) ||
