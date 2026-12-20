@@ -524,6 +524,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const offers = await fetchMonlixOffers();
       return json(res, {
         provider:"Monlix",
+        cpagrip: providerConnectionStatus().cpagrip,
         offers:offers.map(o=>({
           id:String(o.id),
           name:String(o.name || "Partner assignment").slice(0,180),
