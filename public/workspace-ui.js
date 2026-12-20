@@ -2408,3 +2408,86 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+/* Final header alignment: keep member identity truly centred between the menu
+   control and the right-side notification/profile actions on every viewport. */
+(()=>{
+ const style=document.createElement("style");
+ style.id="wh-centred-member-identity";
+ style.textContent=`
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+   position:relative!important;
+   display:flex!important;
+   align-items:center!important;
+   justify-content:space-between!important;
+   gap:12px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-menu-toggle{
+   position:relative!important;
+   z-index:2!important;
+   flex:0 0 42px!important;
+   margin:0!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{
+   position:absolute!important;
+   left:50%!important;
+   top:50%!important;
+   transform:translate(-50%,-50%)!important;
+   display:flex!important;
+   flex-direction:column!important;
+   align-items:center!important;
+   justify-content:center!important;
+   width:max-content!important;
+   max-width:calc(100% - 190px)!important;
+   min-width:0!important;
+   margin:0!important;
+   text-align:center!important;
+   pointer-events:none!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting{
+   width:100%!important;
+   margin:0!important;
+   text-align:center!important;
+   overflow:hidden!important;
+   text-overflow:ellipsis!important;
+   white-space:nowrap!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus{
+   justify-content:center!important;
+   width:100%!important;
+   margin:0!important;
+   text-align:center!important;
+   white-space:nowrap!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions{
+   position:relative!important;
+   z-index:2!important;
+   display:flex!important;
+   flex:0 0 auto!important;
+   align-items:center!important;
+   justify-content:flex-end!important;
+   gap:8px!important;
+   margin-left:auto!important;
+  }
+  @media(max-width:600px){
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head{
+    min-height:68px!important;
+    padding-left:9px!important;
+    padding-right:9px!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block{
+    max-width:calc(100% - 150px)!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whGreeting{
+    font-size:13px!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-brand-block #whVerificationStatus{
+    font-size:9px!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-head>.wh-header-actions{
+    gap:5px!important;
+   }
+  }
+ `;
+ document.head.appendChild(style);
+})();
