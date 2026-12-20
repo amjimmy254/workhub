@@ -139,10 +139,18 @@ function registerTheoremReach(app, { pool, tx }) {
       let body;
       try { body = JSON.parse(req.body.toString("utf8")); } catch { return res.status(400).type("text").send("invalid event body"); }
       if (!body || typeof body !== "object" || Array.isArray(body)) return res.status(400).type("text").send("invalid event body");
-      const eventType = String(body.event_type || "").toLowerCase();
-      const reversed = Array.isArray(body.reversed_transactions) ? body.reversed_transactions : [];
-      if (!["reversal", "ban"].includes(eventType)) return res.status(200).type("text").send("ignored");
-      const txIds = [...new Set(reversed.map(item => typeof item === "string" ? item : String(item?.tx_id || item?.transaction_id || item?.id || "")).filter(x => x && x.length <= 200))];
+      // The publisher Event Webhook uses a { data: {...} } envelope.
+      // Its reversal entries identify the original transaction by transaction_id.
+      const data = body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : body;
+      const eventType = String(data.event_type || "").toLowerCase();
+      const reversed = Array.isArray(data.reversed_transactions) ? data.reversed_transactions : [];
+      if (eventType === "ban") {
+        // A ban notification is not a transaction reversal. Record/acknowledge it,
+        // but do not automatically suspend a WORKHUB account or alter wallet funds.
+        return res.status(200).type("text").send("ok");
+      }
+      if (eventType !== "reversal") return res.status(200).type("text").send("ignored");
+      const txIds = [...new Set(reversed.map(item => typeof item === "string" ? item : String(item?.transaction_id || "")).filter(x => x && x.length <= 200))];
       if (!txIds.length) return res.status(200).type("text").send("ok");
 
       await tx(async db => {
@@ -153,7 +161,7 @@ function registerTheoremReach(app, { pool, tx }) {
           const nextStatus = ["paid", "reversal_after_payment"].includes(prior.status) ? "reversal_after_payment" : "provider_reversed";
           await db.query(
             "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
-            [nextStatus, JSON.stringify({ theoremreach_event_type: eventType, event_verified: true }), prior.id]
+            [nextStatus, JSON.stringify({ theoremreach_event_type: eventType, event_verified: true, event_user_id: data.user_id || null, external_transaction_id: data.external_transaction_id || null, reversed_transaction_id: transactionId }), prior.id]
           );
         }
       });
