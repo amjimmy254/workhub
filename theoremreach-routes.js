@@ -27,12 +27,12 @@ function verifyTheoremReachUrl(req, secret, publicUrl = process.env.WORKHUB_PUBL
     return false;
   }
   const digest = crypto.createHmac("sha1", secret).update(base, "utf8").digest();
-  const candidates = [
-    digest.toString("hex"),
-    digest.toString("base64"),
-    digest.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
-  ];
-  return candidates.some(value => safeEqual(value.toLowerCase(), supplied.toLowerCase()));
+  const hex = digest.toString("hex");
+  const base64 = digest.toString("base64");
+  const base64url = base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return safeEqual(hex.toLowerCase(), supplied.toLowerCase()) ||
+    safeEqual(base64, supplied) ||
+    safeEqual(base64url, supplied);
 }
 
 function registerTheoremReach(app, { pool, tx }) {
