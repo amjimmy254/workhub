@@ -26,6 +26,18 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
   assert.equal(ready.ready, true);
 });
 
+test("CPAGrip approvals and password allow simulator callbacks before wall launch is enabled", () => {
+  const config = cpagripConfig({
+    CPAGRIP_SCRIPT_ID: "1924649",
+    CPAGRIP_POSTBACK_PASSWORD: "a".repeat(32),
+    WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
+    WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
+  });
+  assert.equal(config.approved, true);
+  assert.equal(config.ready, false);
+});
+
 test("CPAGrip rejects weak passwords and invalid script IDs", () => {
   const common = {
     WORKHUB_CPAGRIP_ENABLED: "true",
