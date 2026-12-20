@@ -131,7 +131,9 @@ CPAGrip support is implemented as a separate, disabled-by-default provider adapt
 Server-side environment variables:
 - `CPAGRIP_SCRIPT_ID=1924649` (the WORKHUB Code Generator script ID supplied in the CPAGrip dashboard).
 - `CPAGRIP_POSTBACK_PASSWORD` (a new random secret of at least 24 characters; use the exact same value in CPAGrip Global Postback Password).
-- `WORKHUB_CPAGRIP_INCENTIVE_APPROVED=true` only after CPAGrip gives written approval for incentivized traffic.
+- `WORKHUB_CPAGRIP_INCENTIVE_APPROVED=true` only after CPAGrip gives written approval for incentivized/rewarded traffic.
+- `WORKHUB_CPAGRIP_KE_APPROVED=true` only after CPAGrip confirms that the publisher account and wall can serve Kenya traffic.
+- `WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED=true` only after the CPAGrip wall is configured to exclude offers requiring deposits, purchases, fees, paid trials, subscriptions or payment-card details.
 - `WORKHUB_CPAGRIP_ENABLED=true` only after the postback has been tested successfully.
 
 Set the CPAGrip Global Postback URL to:
@@ -141,7 +143,7 @@ CPAGrip sends form-encoded POST fields `password`, `payout`, `offer_id`, and `tr
 
 CPAGrip's Global Postback field list shown during setup does not include a provider transaction ID or a documented reversal event. WORKHUB therefore creates a deterministic event key from the unique wall-session tracking ID, offer ID and payout to make retries idempotent. A member can receive separate records from separate wall sessions, while duplicate notifications for the same event are ignored. If CPAGrip offers a transaction ID or chargeback macro in the account's advanced settings, confirm its exact name before extending the adapter.
 
-A valid callback creates a `provider_confirmed` record only. It never credits a member directly. The existing Admin > External provider approvals flow remains mandatory: WORKHUB must reconcile the provider settlement, record actual converted KES, and approve the reward against the matching verified business fund. The provider remains unavailable unless all approval and secret configuration gates are satisfied. Do not expose the postback password in frontend code, source control, URLs, or screenshots.
+A valid callback creates a `provider_confirmed` record only. It never credits a member directly. The existing Admin > External provider approvals flow remains mandatory: WORKHUB must reconcile the provider settlement, record actual converted KES, and approve the reward against the matching verified business fund. The provider remains unavailable unless all approval, Kenya eligibility, free-only inventory and secret configuration gates are satisfied. Do not expose the postback password in frontend code, source control, URLs, or screenshots.
 
 ## TimeWall postback integration
 
