@@ -35,3 +35,13 @@ services:
         value: "false"
       - key: WORKHUB_PALPLUSS_PAYOUTS_AUTHORIZED
         value: "false"
+      - key: WORKHUB_MIRATS_APPROVED
+        value: "false"
+      - key: WORKHUB_MIRATS_ENABLED
+        value: "false"
+      - key: MIRATS_REDIRECT_BASE_URL
+        sync: false
+      - key: MIRATS_REDIRECT_SECRET
+        sync: false
+      - key: MIRATS_SURVEY_LAUNCH_URL
+        sync: false
