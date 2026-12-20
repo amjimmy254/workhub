@@ -201,8 +201,9 @@ function cpagripConfig(env = process.env) {
   const incentiveApproved = env.WORKHUB_CPAGRIP_INCENTIVE_APPROVED === "true";
   const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
   const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
-  const ready = enabled && incentiveApproved && kenyaApproved && noPaidOffersConfirmed && /^\d{1,12}$/.test(scriptId) && password.length >= 24;
-  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,ready};
+  const approved = incentiveApproved && kenyaApproved && noPaidOffersConfirmed;
+  const ready = enabled && approved && /^\d{1,12}$/.test(scriptId) && password.length >= 24;
+  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,approved,ready};
 }
 
 // CPAGrip's Global Postback fields documented in the publisher dashboard do not
@@ -240,7 +241,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/providers/cpagrip/postback", async (req,res) => {
     try {
       const config = cpagripConfig();
-      if (!config.ready) return res.status(503).type("text").send("provider not configured");
+      if (!config.approved || config.password.length < 24) return res.status(503).type("text").send("provider not approved or postback not configured");
       const p = {...(req.query||{}),...(req.body||{})};
       const trackingId = String(p.tracking_id||"").trim();
       const offerId = String(p.offer_id||"").trim();
