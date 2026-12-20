@@ -168,11 +168,14 @@ function providerConnectionStatus(env = process.env) {
   const pubscaleReady = truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") && /^[0-9]{8}$/.test(String(env.PUBSCALE_OFFERWALL_APP_ID || "").trim()) && present("PUBSCALE_OFFERWALL_PUB_KEY");
   const bitlabsReady = truth("WORKHUB_BITLABS_ENABLED") && truth("WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED") && present("BITLABS_APP_TOKEN") && present("BITLABS_APP_SECRET");
   const timewallCallbackReady = present("TIMEWALL_SECRET_KEY");
+  const cpagrip = cpagripConfig(env);
+
   return {
     monlix: { status: monlixReady ? "configured" : (truth("WORKHUB_MONLIX_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: monlixReady, message: monlixReady ? "Connection settings are configured; live Kenya inventory is checked when you open the page." : "Waiting for provider approval and WORKHUB-specific credentials." },
     pubscale: { status: pubscaleReady ? "configured" : (truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: pubscaleReady, message: pubscaleReady ? "Connection settings are configured; eligible Kenya offers are checked live." : "Waiting for PubScale approval and its dedicated offerwall credentials." },
     bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
-    timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." }
+    timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
+    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." }
   };
 }
 
@@ -191,7 +194,112 @@ function verifyPubscaleSignature(secret, userId, value, token, signature, allowN
   return secureEqual(expected.toLowerCase(), String(signature).toLowerCase());
 }
 
+function cpagripConfig(env = process.env) {
+  const scriptId = String(env.CPAGRIP_SCRIPT_ID || "1924649").trim();
+  const password = String(env.CPAGRIP_POSTBACK_PASSWORD || "").trim();
+  const enabled = env.WORKHUB_CPAGRIP_ENABLED === "true";
+  const incentiveApproved = env.WORKHUB_CPAGRIP_INCENTIVE_APPROVED === "true";
+  const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
+  const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
+  const approved = incentiveApproved && kenyaApproved && noPaidOffersConfirmed;
+  const ready = enabled && approved && /^\d{1,12}$/.test(scriptId);
+  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,approved,ready};
+}
+
+// CPAGrip's Global Postback fields documented in the publisher dashboard do not
+// include a provider transaction ID. The unique per-session tracking_id therefore
+// participates in a deterministic event key, making provider retries idempotent.
+function cpagripEventId(trackingId, offerId, payout) {
+  return "cpagrip:" + crypto.createHash("sha256")
+    .update([String(trackingId),String(offerId),String(payout)].join("|"),"utf8")
+    .digest("hex");
+}
+function verifyCpagripPostback(expected, supplied) {
+  return secureEqual(expected, supplied);
+}
+
 function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
+  app.post("/api/my/cpagrip-wall", auth, async (req,res) => {
+    try {
+      const config = cpagripConfig();
+      if (!config.ready) return json(res,{error:"CPAGrip is unavailable until the provider approves incentivized WORKHUB traffic and the postback is securely configured."},503);
+      const trackingId = crypto.randomBytes(24).toString("hex");
+      await pool.query(
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,'cpagrip-wall','CPAGrip offer wall')",
+        [trackingId,req.user.id]
+      );
+      return json(res,{provider:"CPAGrip",url:"/cpagrip/wall/"+trackingId,trackingId});
+    } catch(e) {
+      console.error("WORKHUB_CPAGRIP_WALL_LAUNCH_ERROR",e);
+      return json(res,{error:"The CPAGrip offer wall could not be opened."},400);
+    }
+  });
+
+  app.get("/cpagrip/wall/:trackingId", async (req,res) => {
+    try {
+      const config = cpagripConfig();
+      const trackingId = String(req.params.trackingId || "");
+      if (!config.ready || !/^[a-f0-9]{48}$/i.test(trackingId)) return res.status(404).type("text").send("Offer wall unavailable.");
+      const click = (await pool.query(
+        "SELECT click_token FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='cpagrip-wall' AND created_at>now()-interval '45 days'",
+        [trackingId]
+      )).rows[0];
+      if (!click) return res.status(404).type("text").send("Offer wall session expired. Return to WORKHUB and open the wall again.");
+      const scriptUrl = new URL("https://quartzfiles.com/script_include.php");
+      scriptUrl.searchParams.set("id",config.scriptId);
+      scriptUrl.searchParams.set("tracking_id",trackingId);
+      const html = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>CPAGrip Offers | WORKHUB</title><script type=\"text/javascript\" src=\"" + scriptUrl.toString() + "\"></script></head><body style=\"margin:0;padding:24px;font-family:Arial,sans-serif;background:#f4f7f8;color:#183047\"><main style=\"max-width:900px;margin:0 auto\"><p><a href=\"https://workhub.co.ke\" rel=\"noreferrer\">← Return to WORKHUB</a></p><h1>CPAGrip partner offers</h1><p>Review each offer's requirements and eligibility before participating. WORKHUB records provider confirmations for review; rewards are not added to your wallet until provider settlement and available KES funding have been checked and approved.</p><div id=\"cpagrip-offer-wall\"></div></main></body></html>";
+      return res.status(200).set("Cache-Control","no-store").set("X-Robots-Tag","noindex, nofollow").set("Referrer-Policy","no-referrer").type("html").send(html);
+    } catch(e) {
+      console.error("WORKHUB_CPAGRIP_WALL_RENDER_ERROR",e);
+      return res.status(500).type("text").send("The offer wall could not be loaded.");
+    }
+  });
+
+  app.post("/api/providers/cpagrip/postback", async (req,res) => {
+    try {
+      const config = cpagripConfig();
+      if (!config.approved) return res.status(503).type("text").send("provider not approved");
+      const p = {...(req.query||{}),...(req.body||{})};
+      const trackingId = String(p.tracking_id||"").trim();
+      const offerId = String(p.offer_id||"").trim();
+      const payoutRaw = String(p.payout??"").trim();
+      const payout = Number(payoutRaw);
+      if ((config.password && !verifyCpagripPostback(config.password,p.password)) ||
+          !/^[a-f0-9]{48}$/i.test(trackingId) ||
+          !/^[A-Za-z0-9._-]{1,120}$/.test(offerId) ||
+          !/^\d+(?:\.\d{1,6})?$/.test(payoutRaw) ||
+          !Number.isFinite(payout) || payout <= 0 || payout > 1000000) {
+        return res.status(403).type("text").send("invalid callback");
+      }
+      const click = (await pool.query(
+        "SELECT c.*,m.account_status FROM provider_offer_clicks c JOIN members m ON m.id=c.member_id WHERE c.click_token=$1 AND c.offer_id='cpagrip-wall' AND c.created_at>now()-interval '45 days'",
+        [trackingId]
+      )).rows[0];
+      if (!click || click.account_status !== "active") return res.status(404).type("text").send("unknown tracking id");
+      const transactionId = cpagripEventId(trackingId,offerId,payoutRaw);
+      await tx(async db => {
+        await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",["cpagrip:"+transactionId]);
+        const prior = (await db.query(
+          "SELECT member_id FROM provider_leads WHERE provider='cpagrip' AND provider_transaction_id=$1 FOR UPDATE",
+          [transactionId]
+        )).rows[0];
+        if (prior) {
+          if (prior.member_id !== click.member_id) throw Error("CPAGrip event member mismatch.");
+          return;
+        }
+        await db.query(
+          "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,status,raw_event) VALUES('cpagrip',$1,$2,$3,$4,$5,'provider_confirmed',$6::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+          [transactionId,click.member_id,offerId,"CPAGrip offer "+offerId,payout,JSON.stringify({tracking_id:trackingId,offer_id:offerId,payout:payoutRaw,transaction_id_available:false})]
+        );
+      });
+      return res.status(200).type("text").send("ok");
+    } catch(e) {
+      console.error("WORKHUB_CPAGRIP_POSTBACK_ERROR",e);
+      return res.status(500).type("text").send("retry");
+    }
+  });
+
   app.get("/api/postbacks/pubscale", async (req,res) => {
     try {
       const c = pubscaleConfig();
@@ -435,6 +543,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const offers = await fetchMonlixOffers();
       return json(res, {
         provider:"Monlix",
+        cpagrip: providerConnectionStatus().cpagrip,
         offers:offers.map(o=>({
           id:String(o.id),
           name:String(o.name || "Partner assignment").slice(0,180),
@@ -714,4 +823,4 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   });
 }
 
-module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus};
+module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus,cpagripConfig,cpagripEventId,verifyCpagripPostback};
