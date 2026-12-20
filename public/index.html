@@ -377,7 +377,7 @@ async function loadProviderOffers(){
     popup.document.body.textContent="Connecting securely to CPAGrip…";
     cpButton.disabled=true;
     api("/api/my/cpagrip-wall",{method:"POST",body:"{}"}).then(result=>{
-     if(!result.url||!/^\\/cpagrip\\/wall\\/[a-f0-9]{48}$/i.test(result.url))throw new Error("WORKHUB returned an invalid CPAGrip offer-wall address.");
+     if(!result.url||!result.url.startsWith("/cpagrip/wall/")||!/^[a-f0-9]{48}$/i.test(result.url.split("/").pop()))throw new Error("WORKHUB returned an invalid CPAGrip offer-wall address.");
      popup.location.replace(result.url);
      if(cpStatus)cpStatus.textContent="CPAGrip offer wall opened in a new tab.";
     }).catch(error=>{popup.close();if(cpStatus)cpStatus.textContent=error.message||"Unable to open CPAGrip right now.";}).finally(()=>{cpButton.disabled=false;});
