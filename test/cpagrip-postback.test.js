@@ -19,7 +19,9 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
     CPAGRIP_SCRIPT_ID: "1924649",
     CPAGRIP_POSTBACK_PASSWORD: "a".repeat(32),
     WORKHUB_CPAGRIP_ENABLED: "true",
-    WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true"
+    WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
+    WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   });
   assert.equal(ready.ready, true);
 });
@@ -27,7 +29,9 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
 test("CPAGrip rejects weak passwords and invalid script IDs", () => {
   const common = {
     WORKHUB_CPAGRIP_ENABLED: "true",
-    WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true"
+    WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
+    WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   };
   assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649",CPAGRIP_POSTBACK_PASSWORD:"short"}).ready, false);
   assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"<script>",CPAGRIP_POSTBACK_PASSWORD:"a".repeat(32)}).ready, false);
