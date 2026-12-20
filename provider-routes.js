@@ -632,7 +632,8 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       return res.status(500).type("text").send("retry");
     }
   };
-  app.post("/api/providers/cpagrip/postback",require("express").urlencoded({extended:false,limit:"20kb"}),cpagripPostback);
+  const cpagripPostbackLimiter=require("express-rate-limit")({windowMs:60000,limit:300,standardHeaders:true,legacyHeaders:false});
+  app.post("/api/providers/cpagrip/postback",cpagripPostbackLimiter,require("express").urlencoded({extended:false,limit:"20kb"}),cpagripPostback);
 
 
   // TimeWall publisher postback. The callback is recorded for owner review;
