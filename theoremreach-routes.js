@@ -39,7 +39,7 @@ function verifyTheoremReachUrl(req, secret, publicUrl = process.env.WORKHUB_PUBL
 function verifyTheoremReachEvent(req, secret, env = process.env) {
   if (!secret) return false;
   const configuredUrl = String(env.THEOREMREACH_EVENT_URL || "").trim();
-  const publicUrl = String(env.WORKHUB_PUBLIC_URL || "").replace(/\\/+$/, "");
+  const publicUrl = String(env.WORKHUB_PUBLIC_URL || "").replace(/\/+$/, "");
   const registeredUrl = configuredUrl || (publicUrl ? publicUrl + "/api/providers/theoremreach/events" : "");
   if (!registeredUrl) return false;
   const params = new URLSearchParams(String(req.originalUrl || "").split("?", 2)[1] || "");
