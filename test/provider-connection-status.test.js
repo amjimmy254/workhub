@@ -15,7 +15,7 @@ test("BitLabs cannot be marked ready without the explicit free-only confirmation
   const status = providerConnectionStatus({
     WORKHUB_BITLABS_ENABLED: "true",
     BITLABS_APP_TOKEN: "token",
-    BITLABS_APP_SECRET: "secret"
+    BITLABS_APP_SECRET: "BITLABS_PRIVATE_SENTINEL"
   });
   assert.equal(status.bitlabs.canLaunch, false);
   assert.equal(status.bitlabs.status, "pending_approval");
@@ -26,10 +26,10 @@ test("configured provider credentials are reported without exposing secret value
     WORKHUB_MONLIX_ENABLED: "true",
     MONLIX_APP_ID: "app",
     MONLIX_API_KEY: "key",
-    MONLIX_SECRET_KEY: "secret",
+    MONLIX_SECRET_KEY: "MONLIX_PRIVATE_SENTINEL",
     WORKHUB_PUBSCALE_OFFERS_ENABLED: "true",
     PUBSCALE_OFFERWALL_APP_ID: "12345678",
-    PUBSCALE_OFFERWALL_PUB_KEY: "publisher",
+    PUBSCALE_OFFERWALL_PUB_KEY: "PUBSCALE_PRIVATE_SENTINEL",
     WORKHUB_BITLABS_ENABLED: "true",
     WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED: "true",
     BITLABS_APP_TOKEN: "token",
@@ -38,8 +38,10 @@ test("configured provider credentials are reported without exposing secret value
   assert.equal(status.monlix.canLaunch, true);
   assert.equal(status.pubscale.canLaunch, true);
   assert.equal(status.bitlabs.canLaunch, true);
-  assert.equal(JSON.stringify(status).includes("publisher"), false);
-  assert.equal(JSON.stringify(status).includes("secret"), false);
+  const serialized = JSON.stringify(status);
+  for (const credential of ["MONLIX_PRIVATE_SENTINEL", "PUBSCALE_PRIVATE_SENTINEL", "BITLABS_PRIVATE_SENTINEL"]) {
+    assert.equal(serialized.includes(credential), false, `provider status leaked ${credential}`);
+  }
 });
 
 test("TimeWall approval and callback readiness are reported separately", () => {
