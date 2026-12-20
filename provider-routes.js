@@ -228,13 +228,31 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,'cpagrip-wall','CPAGrip offer wall')",
         [trackingId,req.user.id]
       );
-      const wall = new URL("https://quartzfiles.com/script_include.php");
-      wall.searchParams.set("id",config.scriptId);
-      wall.searchParams.set("tracking_id",trackingId);
-      return json(res,{provider:"CPAGrip",scriptUrl:wall.toString(),trackingId});
+      return json(res,{provider:"CPAGrip",url:"/cpagrip/wall/"+trackingId,trackingId});
     } catch(e) {
       console.error("WORKHUB_CPAGRIP_WALL_LAUNCH_ERROR",e);
       return json(res,{error:"The CPAGrip offer wall could not be opened."},400);
+    }
+  });
+
+  app.get("/cpagrip/wall/:trackingId", async (req,res) => {
+    try {
+      const config = cpagripConfig();
+      const trackingId = String(req.params.trackingId || "");
+      if (!config.ready || !/^[a-f0-9]{48}$/i.test(trackingId)) return res.status(404).type("text").send("Offer wall unavailable.");
+      const click = (await pool.query(
+        "SELECT click_token FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='cpagrip-wall' AND created_at>now()-interval '45 days'",
+        [trackingId]
+      )).rows[0];
+      if (!click) return res.status(404).type("text").send("Offer wall session expired. Return to WORKHUB and open the wall again.");
+      const scriptUrl = new URL("https://quartzfiles.com/script_include.php");
+      scriptUrl.searchParams.set("id",config.scriptId);
+      scriptUrl.searchParams.set("tracking_id",trackingId);
+      const html = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>CPAGrip Offers | WORKHUB</title><script type=\"text/javascript\" src=\"" + scriptUrl.toString() + "\"></script></head><body style=\"margin:0;padding:24px;font-family:Arial,sans-serif;background:#f4f7f8;color:#183047\"><main style=\"max-width:900px;margin:0 auto\"><p><a href=\"https://workhub.co.ke\" rel=\"noreferrer\">← Return to WORKHUB</a></p><h1>CPAGrip partner offers</h1><p>Review each offer's requirements and eligibility before participating. WORKHUB records provider confirmations for review; rewards are not added to your wallet until provider settlement and available KES funding have been checked and approved.</p><div id=\"cpagrip-offer-wall\"></div></main></body></html>";
+      return res.status(200).set("Cache-Control","no-store").set("X-Robots-Tag","noindex, nofollow").set("Referrer-Policy","no-referrer").type("html").send(html);
+    } catch(e) {
+      console.error("WORKHUB_CPAGRIP_WALL_RENDER_ERROR",e);
+      return res.status(500).type("text").send("The offer wall could not be loaded.");
     }
   });
 
