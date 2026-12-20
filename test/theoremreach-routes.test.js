@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { verifyTheoremReachUrl, verifyTheoremReachEvent } = require("../theoremreach-routes");
+const { verifyTheoremReachUrl, verifyTheoremReachEvent, registerTheoremReach } = require("../theoremreach-routes");
 
 const secret = "theoremreach-test-secret";
 const publicUrl = "https://workhub.co.ke";
@@ -41,4 +41,82 @@ test("verifies event webhook using registered URL, raw body and configured diges
   assert.equal(verifyTheoremReachEvent(req, secretKey, env), true);
   assert.equal(verifyTheoremReachEvent({ ...req, body: Buffer.from(raw.toString() + " ") }, secretKey, env), false);
   assert.equal(verifyTheoremReachEvent(req, secretKey, { ...env, THEOREMREACH_URL_ENCRYPTION: "UNSUPPORTED" }), false);
+});
+
+
+test("processes the documented nested publisher reversal event using transaction_id", async () => {
+  const old = {
+    secret: process.env.THEOREMREACH_SECRET_KEY,
+    eventUrl: process.env.THEOREMREACH_EVENT_URL,
+    hashParam: process.env.THEOREMREACH_EVENT_HASH_PARAM,
+    encryption: process.env.THEOREMREACH_URL_ENCRYPTION,
+    publicUrl: process.env.WORKHUB_PUBLIC_URL
+  };
+  process.env.THEOREMREACH_SECRET_KEY = secret;
+  process.env.THEOREMREACH_EVENT_URL = publicUrl + "/api/providers/theoremreach/events";
+  process.env.THEOREMREACH_EVENT_HASH_PARAM = "enc";
+  process.env.THEOREMREACH_URL_ENCRYPTION = "SHA3-256";
+  process.env.WORKHUB_PUBLIC_URL = publicUrl;
+  const handlers = {};
+  const app = { post: (path, fn) => { handlers[path] = fn; }, get: () => {} };
+  const calls = [];
+  const pool = {};
+  const tx = async fn => fn({ query: async (sql, args) => {
+    calls.push({ sql, args });
+    if (sql.includes("SELECT * FROM provider_leads")) return { rows: [{ id: "lead-1", status: "provider_confirmed" }] };
+    return { rows: [] };
+  }});
+  registerTheoremReach(app, { pool, tx });
+  const body = Buffer.from(JSON.stringify({ data: {
+    api_key: "app", user_id: "member", external_transaction_id: "session-1",
+    event_type: "reversal",
+    reversed_transactions: [{ transaction_id: "txn-original", amount_in_dollars: "0.04", amount_in_currency: "70" }]
+  }}));
+  const registered = process.env.THEOREMREACH_EVENT_URL;
+  const hash = crypto.createHash("sha3-256").update(registered).update(body).update(secret).digest("hex");
+  const req = { originalUrl: "/api/providers/theoremreach/events?enc=" + hash, body };
+  const res = {
+    statusCode: 200, status(n) { this.statusCode = n; return this; },
+    type() { return this; }, send(value) { this.body = value; return this; }
+  };
+  await handlers["/api/providers/theoremreach/events"](req, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body, "ok");
+  assert.ok(calls.some(x => x.sql.includes("provider_transaction_id=$1") && x.args[0] === "txn-original"));
+  assert.ok(calls.some(x => x.sql.includes("UPDATE provider_leads SET status=$1")));
+  for (const [key, value] of Object.entries({
+    THEOREMREACH_SECRET_KEY: old.secret, THEOREMREACH_EVENT_URL: old.eventUrl,
+    THEOREMREACH_EVENT_HASH_PARAM: old.hashParam, THEOREMREACH_URL_ENCRYPTION: old.encryption,
+    WORKHUB_PUBLIC_URL: old.publicUrl
+  })) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
+
+test("acknowledges a ban event without changing lead or wallet state", async () => {
+  const oldSecret = process.env.THEOREMREACH_SECRET_KEY;
+  const oldUrl = process.env.THEOREMREACH_EVENT_URL;
+  const oldHashParam = process.env.THEOREMREACH_EVENT_HASH_PARAM;
+  const oldEncryption = process.env.THEOREMREACH_URL_ENCRYPTION;
+  process.env.THEOREMREACH_SECRET_KEY = secret;
+  process.env.THEOREMREACH_EVENT_URL = publicUrl + "/api/providers/theoremreach/events";
+  process.env.THEOREMREACH_EVENT_HASH_PARAM = "enc";
+  process.env.THEOREMREACH_URL_ENCRYPTION = "SHA3-256";
+  const handlers = {};
+  const app = { post: (path, fn) => { handlers[path] = fn; }, get: () => {} };
+  let queryCount = 0;
+  registerTheoremReach(app, { pool: {}, tx: async fn => fn({ query: async () => { queryCount++; return { rows: [] }; } }) });
+  const body = Buffer.from(JSON.stringify({ data: { event_type: "ban", user_id: "member", ban_reason: "fraudulent_behavior" } }));
+  const hash = crypto.createHash("sha3-256").update(process.env.THEOREMREACH_EVENT_URL).update(body).update(secret).digest("hex");
+  const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, type() { return this; }, send(v) { this.body=v; return this; } };
+  await handlers["/api/providers/theoremreach/events"]({ originalUrl: "/api/providers/theoremreach/events?enc="+hash, body }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body, "ok");
+  assert.equal(queryCount, 0);
+  for (const [key, value] of Object.entries({
+    THEOREMREACH_SECRET_KEY: oldSecret, THEOREMREACH_EVENT_URL: oldUrl,
+    THEOREMREACH_EVENT_HASH_PARAM: oldHashParam, THEOREMREACH_URL_ENCRYPTION: oldEncryption
+  })) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
 });
