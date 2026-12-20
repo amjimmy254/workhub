@@ -377,14 +377,8 @@ async function loadProviderOffers(){
     popup.document.body.textContent="Connecting securely to CPAGrip…";
     cpButton.disabled=true;
     api("/api/my/cpagrip-wall",{method:"POST",body:"{}"}).then(result=>{
-     const target=new URL(result.scriptUrl);
-     if(target.protocol!=="https:"||target.hostname!=="quartzfiles.com"||target.pathname!=="/script_include.php")throw new Error("CPAGrip returned an unexpected offer-wall address.");
-     popup.document.body.textContent="";
-     const heading=popup.document.createElement("h2");heading.textContent="WORKHUB · CPAGrip Offers";
-     const note=popup.document.createElement("p");note.textContent="Offer eligibility and completion are controlled by CPAGrip. WORKHUB rewards remain subject to provider confirmation and settlement checks.";
-     popup.document.body.append(heading,note);
-     const script=popup.document.createElement("script");script.type="text/javascript";script.src=target.toString();script.async=true;
-     popup.document.head.append(script);
+     if(!result.url||!/^\\/cpagrip\\/wall\\/[a-f0-9]{48}$/i.test(result.url))throw new Error("WORKHUB returned an invalid CPAGrip offer-wall address.");
+     popup.location.replace(result.url);
      if(cpStatus)cpStatus.textContent="CPAGrip offer wall opened in a new tab.";
     }).catch(error=>{popup.close();if(cpStatus)cpStatus.textContent=error.message||"Unable to open CPAGrip right now.";}).finally(()=>{cpButton.disabled=false;});
    };
