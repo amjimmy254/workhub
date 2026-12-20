@@ -1,0 +1,152 @@
+const crypto = require("crypto");
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a || ""));
+  const y = Buffer.from(String(b || ""));
+  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+function callbackSecret(env = process.env) {
+  return String(env.THEOREMREACH_SECRET_KEY || "").trim();
+}
+
+function verifyTheoremReachUrl(req, secret, publicUrl = process.env.WORKHUB_PUBLIC_URL) {
+  if (!secret || !publicUrl) return false;
+  const raw = String(req.originalUrl || "");
+  const marker = raw.lastIndexOf("&hash=");
+  if (marker < 0) return false;
+  const supplied = raw.slice(marker + 6).split("&", 1)[0];
+  if (!supplied || supplied.length > 128) return false;
+  let base;
+  try {
+    const origin = new URL(publicUrl).origin;
+    base = origin + raw.slice(0, marker);
+  } catch {
+    return false;
+  }
+  const digest = crypto.createHmac("sha1", secret).update(base, "utf8").digest();
+  const candidates = [
+    digest.toString("hex"),
+    digest.toString("base64"),
+    digest.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
+  ];
+  return candidates.some(value => safeEqual(value.toLowerCase(), supplied.toLowerCase()));
+}
+
+function registerTheoremReach(app, { pool, tx }) {
+  const rewardCallback = async (req, res) => {
+    try {
+      const secret = callbackSecret();
+      if (!secret) return res.status(503).type("text").send("provider not configured");
+      if (!verifyTheoremReachUrl(req, secret)) return res.status(403).type("text").send("invalid signature");
+
+      const q = req.method === "POST" ? { ...(req.query || {}), ...(req.body || {}) } : (req.query || {});
+      if (String(q.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("debug ignored");
+
+      const memberId = String(q.user_id || "").trim();
+      const transactionId = String(q.tx_id || "").trim();
+      const rewardRaw = String(q.reward ?? "").trim();
+      const payoutRaw = String(q.currency ?? q.reward_amount_in_dollars ?? q.payout ?? "").trim();
+      const reward = Number(rewardRaw);
+      const payoutUsd = Number(payoutRaw);
+      const reversal = String(q.reversal || "").toLowerCase() === "true";
+      const offerId = String(q.offer_id || q.campaign_id || "theoremreach-survey").slice(0, 180);
+      const offerName = String(q.offer_name || (String(q.offer || "").toLowerCase() === "true" ? "TheoremReach offer" : "TheoremReach survey")).slice(0, 180);
+      const event = {
+        user_id: memberId, tx_id: transactionId, reward: rewardRaw,
+        currency: payoutRaw, reversal, offer_id: offerId,
+        offer_name: offerName, debug: q.debug || null,
+        signature_verified: true
+      };
+
+      if (!UUID_RE.test(memberId) || !transactionId || transactionId.length > 200 ||
+          !/^-?(?:\d+)(?:\.\d{1,8})?$/.test(rewardRaw) || !Number.isFinite(reward) ||
+          Math.abs(reward) > 1000000000 || !Number.isFinite(payoutUsd) || payoutUsd < 0 ||
+          (!reversal && (reward <= 0 || payoutUsd <= 0))) {
+        return res.status(400).type("text").send("invalid callback");
+      }
+
+      await tx(async db => {
+        await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["theoremreach:" + transactionId]);
+        const member = (await db.query("SELECT id FROM members WHERE id=$1 AND account_status='active' FOR SHARE", [memberId])).rows[0];
+        if (!member) throw Error("TheoremReach member is not an active WORKHUB account.");
+        const prior = (await db.query("SELECT * FROM provider_leads WHERE provider='theoremreach' AND provider_transaction_id=$1 FOR UPDATE", [transactionId])).rows[0];
+
+        if (reversal) {
+          if (prior) {
+            if (prior.member_id !== memberId) throw Error("TheoremReach transaction member mismatch.");
+            const nextStatus = ["paid", "reversal_after_payment"].includes(prior.status) ? "reversal_after_payment" : "provider_reversed";
+            await db.query(
+              "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
+              [nextStatus, JSON.stringify({ ...event, reversal: true }), prior.id]
+            );
+          } else {
+            await db.query(
+              "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('theoremreach',$1,$2,$3,$4,$5,$6,'WORKHUB KSh','provider_reversed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+              [transactionId, memberId, offerId, offerName, Math.max(0, payoutUsd), Math.abs(reward), JSON.stringify(event)]
+            );
+          }
+          return;
+        }
+
+        if (prior) {
+          if (prior.member_id !== memberId) throw Error("TheoremReach transaction member mismatch.");
+          if (["provider_reversed", "reversal_after_payment", "rejected"].includes(prior.status)) return;
+          await db.query(
+            "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency='WORKHUB KSh',offer_id=$3,task_name=$4,raw_event=raw_event || $5::jsonb,updated_at=now() WHERE id=$6",
+            [payoutUsd, reward, offerId, offerName, JSON.stringify(event), prior.id]
+          );
+          return;
+        }
+
+        await db.query(
+          "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('theoremreach',$1,$2,$3,$4,$5,$6,'WORKHUB KSh','provider_confirmed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+          [transactionId, memberId, offerId, offerName, payoutUsd, reward, JSON.stringify(event)]
+        );
+      });
+      return res.status(200).type("text").send("ok");
+    } catch (e) {
+      console.error("WORKHUB_THEOREMREACH_CALLBACK_ERROR", e);
+      return res.status(500).type("text").send("retry");
+    }
+  };
+
+  const eventWebhook = async (req, res) => {
+    try {
+      const secret = callbackSecret();
+      if (!secret) return res.status(503).type("text").send("provider not configured");
+      if (!verifyTheoremReachUrl(req, secret)) return res.status(403).type("text").send("invalid signature");
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const eventType = String(body.event_type || "").toLowerCase();
+      const reversed = Array.isArray(body.reversed_transactions) ? body.reversed_transactions : [];
+      if (!["reversal", "ban"].includes(eventType)) return res.status(200).type("text").send("ignored");
+      const txIds = [...new Set(reversed.map(item => typeof item === "string" ? item : String(item?.tx_id || item?.transaction_id || item?.id || "")).filter(x => x && x.length <= 200))];
+      if (!txIds.length) return res.status(200).type("text").send("ok");
+
+      await tx(async db => {
+        for (const transactionId of txIds) {
+          await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["theoremreach:" + transactionId]);
+          const prior = (await db.query("SELECT * FROM provider_leads WHERE provider='theoremreach' AND provider_transaction_id=$1 FOR UPDATE", [transactionId])).rows[0];
+          if (!prior) continue;
+          const nextStatus = ["paid", "reversal_after_payment"].includes(prior.status) ? "reversal_after_payment" : "provider_reversed";
+          await db.query(
+            "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
+            [nextStatus, JSON.stringify({ theoremreach_event_type: eventType, event_verified: true }), prior.id]
+          );
+        }
+      });
+      return res.status(200).type("text").send("ok");
+    } catch (e) {
+      console.error("WORKHUB_THEOREMREACH_EVENT_ERROR", e);
+      return res.status(500).type("text").send("retry");
+    }
+  };
+
+  app.get("/api/providers/theoremreach/callback", rewardCallback);
+  app.post("/api/providers/theoremreach/callback", rewardCallback);
+  app.post("/api/providers/theoremreach/events", eventWebhook);
+}
+
+module.exports = { registerTheoremReach, verifyTheoremReachUrl };
