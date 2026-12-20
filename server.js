@@ -14,7 +14,7 @@ const {registerGrowth}=require("./growth-routes");
 const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");
 const {registerHubIq,ensureHubIqSchema}=require("./hub-iq-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
-app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/providers/cpagrip/postback"}));
+app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/providers/cpagrip/postback"||req.path==="/providers/theoremreach/callback"||req.path==="/providers/theoremreach/events"}));
 
 const JWT_SECRET=process.env.JWT_SECRET||(process.env.NODE_ENV==="production"?"":"local-development-only-change-me");
 if(!JWT_SECRET)throw new Error("JWT_SECRET must be configured in production.");
