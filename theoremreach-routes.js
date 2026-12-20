@@ -63,8 +63,8 @@ function registerTheoremReach(app, { pool, tx }) {
 
       if (!UUID_RE.test(memberId) || !transactionId || transactionId.length > 200 ||
           !/^-?(?:\d+)(?:\.\d{1,8})?$/.test(rewardRaw) || !Number.isFinite(reward) ||
-          Math.abs(reward) > 1000000000 || !Number.isFinite(payoutUsd) || payoutUsd < 0 ||
-          (!reversal && (reward <= 0 || payoutUsd <= 0))) {
+          Math.abs(reward) > 1000000000 || !Number.isFinite(payoutUsd) ||
+          Math.abs(payoutUsd) > 1000000000 || (!reversal && (reward <= 0 || payoutUsd <= 0))) {
         return res.status(400).type("text").send("invalid callback");
       }
 
