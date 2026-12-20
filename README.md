@@ -135,3 +135,22 @@ Set the TimeWall placement URL with plain query parameter names and the required
 Set the server-side Render environment variable `TIMEWALL_SECRET_KEY` to the placement Secret Key. Never put this key in browser code or GitHub. The callback validates TimeWall's HMAC-SHA256 signature using the endpoint URL plus all decoded query parameters except `signature`, sorted by parameter name, and uses a constant-time comparison. Requests are restricted to TimeWall's published source IPs: `18.156.132.55`, `51.81.120.73`, and `142.111.248.18`.
 
 Conversion callbacks enter Admin > External provider approvals. Hold and hold-cancelled callbacks are retained as non-payable states; chargebacks/reversals are marked reversed (or flagged if already paid). Transaction IDs are deduplicated. TimeWall notifications do not automatically credit a member: the admin must approve a verified conversion against an actual owner-funded KES balance, following the existing provider approval workflow.
+
+
+## Mirats DIY integration foundation (disabled)
+
+WORKHUB has a disabled Mirats DIY configuration/status module. It does not launch surveys, claim survey completions, or credit member wallets. Mirats' supplied status redirect URLs point to Mirats (app.miratsquanto.com); they are not WORKHUB webhooks and do not independently prove that WORKHUB has received provider revenue.
+
+Configure these server-side environment variables only after Mirats confirms the complete survey-launch and respondent-reference flow:
+
+- WORKHUB_MIRATS_APPROVED=true only after the WORKHUB publisher/project is approved for the intended Kenya traffic.
+- WORKHUB_MIRATS_ENABLED=true only after end-to-end tests and settlement terms are confirmed.
+- MIRATS_REDIRECT_BASE_URL — the HTTPS project endpoint base supplied by Mirats, on app.miratsquanto.com. Do not include a secret in this variable's public documentation.
+- MIRATS_REDIRECT_SECRET — the replacement Mirats redirect secret, stored as a private environment variable. The previously shared key must be rotated and must not be reused.
+- MIRATS_SURVEY_LAUNCH_URL — the HTTPS survey/project launch URL and placeholder format supplied by Mirats. Do not guess its parameters.
+
+The redirect status mapping supplied by Mirats is: 10 complete, 20 terminate, 30 quality terminate, 40 quota full. These are survey outcome redirects to Mirats, not signed server-to-server revenue callbacks to WORKHUB. A completion redirect alone must never create a payable provider lead or member reward.
+
+Admin-only configuration status is available at GET /api/admin/mirats-status; authenticated member status is available at GET /api/my/mirats-status. The member endpoint intentionally reports the provider as unavailable. canLaunch remains false until the actual launch and independently verifiable revenue/postback flow is implemented and tested.
+
+Before enabling live activity, obtain from Mirats: (1) the exact survey launch URL and required respondent-ID macro, (2) how WORKHUB creates and maps the respondent reference, (3) a signed server-to-server completion/reversal callback or a documented settlement reconciliation method, (4) Kenya inventory eligibility, (5) publisher payout currency, threshold, schedule and supported payout method. Do not credit member earnings from browser redirects or user-controlled status parameters.
