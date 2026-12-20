@@ -1208,7 +1208,7 @@ async function loadCpagrip(){
     button.textContent="Opening CPAGrip…";
     try{
      const launch=await api("/api/my/cpagrip-wall",{method:"POST",body:"{}"});
-     if(!launch.scriptUrl||!/^https:\/\/quartzfiles\\.com\/script_include\\.php\\?/.test(launch.scriptUrl))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
+     if(!launch.scriptUrl||!/^https:\/\/quartzfiles\.com\/script_include\.php\\?/.test(launch.scriptUrl))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
      document.querySelectorAll('script[data-wh-cpagrip="1"]').forEach(old=>old.remove());
      const script=document.createElement("script");
      script.async=true;
