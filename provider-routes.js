@@ -175,7 +175,7 @@ function providerConnectionStatus(env = process.env) {
     pubscale: { status: pubscaleReady ? "configured" : (truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: pubscaleReady, message: pubscaleReady ? "Connection settings are configured; eligible Kenya offers are checked live." : "Waiting for PubScale approval and its dedicated offerwall credentials." },
     bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
     timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
-    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized WORKHUB traffic, the postback password and server configuration." }
+    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." }
   };
 }
 
@@ -199,8 +199,10 @@ function cpagripConfig(env = process.env) {
   const password = String(env.CPAGRIP_POSTBACK_PASSWORD || "").trim();
   const enabled = env.WORKHUB_CPAGRIP_ENABLED === "true";
   const incentiveApproved = env.WORKHUB_CPAGRIP_INCENTIVE_APPROVED === "true";
-  const ready = enabled && incentiveApproved && /^\d{1,12}$/.test(scriptId) && password.length >= 24;
-  return {scriptId,password,enabled,incentiveApproved,ready};
+  const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
+  const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
+  const ready = enabled && incentiveApproved && kenyaApproved && noPaidOffersConfirmed && /^\d{1,12}$/.test(scriptId) && password.length >= 24;
+  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,ready};
 }
 
 // CPAGrip's Global Postback fields documented in the publisher dashboard do not
