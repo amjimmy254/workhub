@@ -139,7 +139,7 @@ Server-side environment variables:
 Set the CPAGrip Global Postback URL to:
 `https://workhub.co.ke/api/providers/cpagrip/postback`
 
-CPAGrip sends form-encoded POST fields `password`, `payout`, `offer_id`, and `tracking_id`. WORKHUB generates a unique opaque tracking ID for each authenticated member wall session and stores its member mapping server-side. The member launch endpoint is `POST /api/my/cpagrip-wall`; it returns the generated Code Generator script URL with that tracking ID appended.
+CPAGrip sends form-encoded POST fields `password`, `payout`, `offer_id`, and `tracking_id`. WORKHUB generates a unique opaque tracking ID for each authenticated member wall session and stores its member mapping server-side. The member launch endpoint is `POST /api/my/cpagrip-wall`; it returns a one-time WORKHUB wall URL. The isolated `/cpagrip/wall/:trackingId` page validates the stored tracking session and places the Code Generator script in the page `<head>` with the unique `tracking_id` parameter.
 
 CPAGrip's Global Postback field list shown during setup does not include a provider transaction ID or a documented reversal event. WORKHUB therefore creates a deterministic event key from the unique wall-session tracking ID, offer ID and payout to make retries idempotent. A member can receive separate records from separate wall sessions, while duplicate notifications for the same event are ignored. If CPAGrip offers a transaction ID or chargeback macro in the account's advanced settings, confirm its exact name before extending the adapter.
 
