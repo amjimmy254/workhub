@@ -135,3 +135,20 @@ Set the TimeWall placement URL with plain query parameter names and the required
 Set the server-side Render environment variable `TIMEWALL_SECRET_KEY` to the placement Secret Key. Never put this key in browser code or GitHub. The callback validates TimeWall's HMAC-SHA256 signature using the endpoint URL plus all decoded query parameters except `signature`, sorted by parameter name, and uses a constant-time comparison. Requests are restricted to TimeWall's published source IPs: `18.156.132.55`, `51.81.120.73`, and `142.111.248.18`.
 
 Conversion callbacks enter Admin > External provider approvals. Hold and hold-cancelled callbacks are retained as non-payable states; chargebacks/reversals are marked reversed (or flagged if already paid). Transaction IDs are deduplicated. TimeWall notifications do not automatically credit a member: the admin must approve a verified conversion against an actual owner-funded KES balance, following the existing provider approval workflow.
+
+
+## CPAGrip offer wall integration
+
+WORKHUB has a gated CPAGrip Global Postback adapter for the account's Offer Wall (wall ID defaults to `1924649`). The member launch creates an opaque 48-character tracking ID, stores it against the authenticated member, and loads the CPAGrip script with the documented `tracking_id` parameter. CPAGrip's Global Postback endpoint is:
+
+`https://workhub.co.ke/api/providers/cpagrip/postback`
+
+Configure these Render environment variables only:
+- `CPAGRIP_WALL_ID` (optional; defaults to the wall ID supplied during setup, `1924649`)
+- `CPAGRIP_POSTBACK_PASSWORD` (required; use the same strong password in CPAGrip Global Postback Settings)
+- `WORKHUB_CPAGRIP_REDEEMABLE_REWARDS_APPROVED=true` only after CPAGrip confirms in writing that WORKHUB may distribute redeemable cash/member rewards for this website and placement.
+- `WORKHUB_CPAGRIP_ENABLED=true` only after approval, postback configuration and a successful simulator test.
+
+The callback accepts CPAGrip's form-encoded `password`, `payout`, `offer_id` and `tracking_id` fields. It verifies the password, requires a recent WORKHUB-created tracking ID, records the provider payout as USD, and deduplicates by member + offer ID because the Global Postback fields documented for this integration do not include a transaction ID. A repeat completion of the same offer by the same member is therefore intentionally not credited twice. The callback never credits a member wallet directly; leads enter the existing Admin > External provider approvals and verified-KES settlement workflow. The documented callback fields do not include a reversal/chargeback identifier, so reconcile any CPAGrip reversals manually against the provider dashboard before approving a lead.
+
+**Do not enable this integration until CPAGrip has explicitly approved the WORKHUB website and its redeemable-reward model.** CPAGrip's published publisher terms require website approval and restrict sites centered on making money from advertisers; its security guidance also warns against publishers completing their own offers. Do not use employee/self-completed test conversions as live rewards. Use the provider's postback simulator only.
