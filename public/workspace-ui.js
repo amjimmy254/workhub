@@ -1207,8 +1207,9 @@ async function loadCpagrip(){
     button.disabled=true;
     button.textContent="Opening CPAGrip…";
     try{
-     const popup=window.open("about:blank","_blank","noopener,noreferrer");
+     const popup=window.open("about:blank","_blank");
      if(!popup)throw Error("Allow pop-ups for WORKHUB, then try again.");
+     popup.opener=null;
      const launch=await api("/api/my/cpagrip-wall",{method:"POST",body:"{}"});
      if(!launch.url||!/^\/cpagrip\/wall\/[a-f0-9]{48}$/i.test(launch.url))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
      popup.location.replace(launch.url);
