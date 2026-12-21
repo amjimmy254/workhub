@@ -93,7 +93,7 @@ async function autoCreditTheoremReach(db, transactionId, ledger) {
     "FROM provider_settlements ps JOIN business_funds bf ON bf.id=ps.business_fund_id " +
     "WHERE ps.status='converted' AND ps.provider_name ILIKE '%theoremreach%' " +
     "AND ps.allocated_kes + $1 <= ps.kes_amount AND bf.available_amount >= $2 " +
-    "ORDER BY ps.converted_at ASC FOR UPDATE OF ps,bf LIMIT 1",
+    "ORDER BY ps.converted_at ASC LIMIT 1 FOR UPDATE OF ps,bf",
     [grossKes, totalFundDebit]
   )).rows[0];
   if (!funding) return false;
