@@ -1521,6 +1521,27 @@ async function loadProviders(){
   host.innerHTML=(d.offers||[]).map(o=>'<article class="wh-card">'+(o.image?'<img src="'+esc(o.image)+'" alt="" style="width:64px;height:64px;object-fit:contain">':"")+'<h3>'+esc(o.name)+'</h3><p>'+esc(o.description)+'</p><p class="wh-muted">Provider estimate: USD '+Number(o.payoutUsd||0).toFixed(2)+' · '+esc(o.platform||"All devices")+'</p><button type="button" data-launch-offer="'+esc(o.id)+'">Open offer</button></article>').join("")||'<div class="wh-empty">No Monlix offers are available right now. Provider approval and live Kenya inventory are required.</div>';
   host.querySelectorAll("[data-launch-offer]").forEach(b=>b.onclick=async()=>{const msg=$("#whMonlixMsg");b.disabled=true;try{const x=await api("/api/my/provider-offers/"+encodeURIComponent(b.dataset.launchOffer)+"/launch",{method:"POST",body:"{}"});window.open(x.url,"_blank","noopener");msg.textContent="Offer opened. Completion must be verified by the provider before it can enter WORKHUB review.";}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}});
  }catch(e){host.innerHTML='<div class="wh-empty">'+esc(e.message)+'</div>';}
+ // WORKHUB-branded survey entry: the backend owns provider approval, signing and click tracking.
+ const surveyCard=document.createElement("article");
+ surveyCard.className="wh-card";
+ surveyCard.id="whSurveyAssignmentsCard";
+ surveyCard.innerHTML='<div class="wh-row" style="align-items:center;justify-content:space-between;gap:12px"><div><span class="wh-pill">Surveys & research</span><h3 style="margin:8px 0 4px">Paid surveys</h3><p class="wh-muted" style="margin:0">Answer eligible research surveys and earn rewards after completion is verified.</p></div><span aria-hidden="true" style="font-size:28px">▤</span></div><div class="wh-task-card-footer" style="margin-top:14px"><button type="button" class="wh-action" id="whOpenSurveys">Find surveys</button><span id="whSurveyLaunchStatus" class="wh-muted" role="status"></span></div>';
+ host.prepend(surveyCard);
+ const surveyButton=$("#whOpenSurveys"),surveyStatus=$("#whSurveyLaunchStatus");
+ if(surveyButton)surveyButton.onclick=async()=>{
+  surveyButton.disabled=true;
+  surveyStatus.textContent="Opening available surveys…";
+  const surveyWindow=window.open("about:blank","_blank");
+  try{
+   const launch=await api("/api/my/theoremreach-wall");
+   if(!launch.url)throw new Error("Survey access is temporarily unavailable.");
+   if(surveyWindow){surveyWindow.location.href=launch.url;surveyStatus.textContent="Survey page opened in a new tab.";}
+   else{surveyStatus.textContent="Allow pop-ups for WORKHUB, then try again.";}
+  }catch(error){
+   if(surveyWindow)surveyWindow.close();
+   surveyStatus.textContent=error.message||"Surveys are temporarily unavailable.";
+  }finally{surveyButton.disabled=false;}
+ };
  const pubHost=$("#whPubScaleOffers");if(!pubHost)return;
  pubHost.innerHTML='<div class="wh-empty">Loading PubScale task centre…</div>';
  try{
