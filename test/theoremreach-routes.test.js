@@ -35,7 +35,7 @@ test("verifies event webhook using TheoremReach HMAC-SHA1 URL signature (body is
   const eventUrl = publicUrl + "/api/providers/theoremreach/events";
   const raw = "/api/providers/theoremreach/events?enc_salt=event-123";
   const digest = crypto.createHmac("sha1", secret).update(publicUrl + raw).digest("base64")
-    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   const req = { originalUrl: raw + "&hash=" + digest, body: Buffer.from('{"event_type":"reversal"}') };
   const env = { WORKHUB_PUBLIC_URL: publicUrl, THEOREMREACH_EVENT_URL: eventUrl };
   assert.equal(verifyTheoremReachEvent(req, secret, env), true);
@@ -76,7 +76,7 @@ test("processes the documented nested publisher reversal event using transaction
   const registered = process.env.THEOREMREACH_EVENT_URL;
   const unsignedUrl = "/api/providers/theoremreach/events?enc_salt=event-456";
   const hash = crypto.createHmac("sha1", secret).update(publicUrl + unsignedUrl).digest("base64")
-    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   const req = { originalUrl: unsignedUrl + "&hash=" + hash, body };
   const res = {
     statusCode: 200, status(n) { this.statusCode = n; return this; },
@@ -112,7 +112,7 @@ test("acknowledges a ban event without changing lead or wallet state", async () 
   const body = Buffer.from(JSON.stringify({ data: { event_type: "ban", user_id: "member", ban_reason: "fraudulent_behavior" } }));
   const unsignedUrl = "/api/providers/theoremreach/events?enc_salt=event-ban";
   const hash = crypto.createHmac("sha1", secret).update(publicUrl + unsignedUrl).digest("base64")
-    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, type() { return this; }, send(v) { this.body=v; return this; } };
   await handlers["/api/providers/theoremreach/events"]({ originalUrl: unsignedUrl+"&hash="+hash, body }, res);
   assert.equal(res.statusCode, 200);
