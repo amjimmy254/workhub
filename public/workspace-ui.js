@@ -1378,12 +1378,14 @@ async function loadTasks(){
  };
  const render=()=>{
   const q=String(search?.value||"").trim().toLowerCase(),sortBy=sort?.value||"recommended";
-  let visible=tasks.filter(x=>(selectedCategory==="All categories"||x.department===selectedCategory)&&(!q||[x.title,x.description,x.department,x.difficulty,x.deliverable].some(v=>String(v||"").toLowerCase().includes(q))));
+  let visible=selectedCategory==="Surveys"?[]:tasks.filter(x=>(selectedCategory==="All categories"||x.department===selectedCategory)&&(!q||[x.title,x.description,x.department,x.difficulty,x.deliverable].some(v=>String(v||"").toLowerCase().includes(q))));
   if(sortBy==="reward")visible.sort((a,b)=>Number(b.reward_amount)-Number(a.reward_amount));
   else if(sortBy==="closing")visible.sort((a,b)=>(a.closes_at?new Date(a.closes_at).getTime():Infinity)-(b.closes_at?new Date(b.closes_at).getTime():Infinity));
   else visible.sort((a,b)=>recommendationScore(b)-recommendationScore(a)||Number(b.reward_amount)-Number(a.reward_amount)||new Date(b.generated_at||0)-new Date(a.generated_at||0));
-  if(count)count.textContent=academyCourses.length+" WORKHUB Academy starter courses · "+visible.length+" published work assignment"+(visible.length===1?"":"s");
-  host.innerHTML=visible.length?'<div class="wh-task-card-grid">'+visible.map(x=>{
+   const shownCount=selectedCategory==="Surveys"?((!q||"surveys paid surveys research".includes(q))?1:0):visible.length;
+   if(count)count.textContent=academyCourses.length+" WORKHUB Academy starter courses · "+shownCount+" "+(selectedCategory==="Surveys"?"survey opportunity":"published work assignment")+(shownCount===1?"":"s");
+   const surveyVisible=selectedCategory==="Surveys"&&(!q||"surveys paid surveys research".includes(q));
+   host.innerHTML=surveyVisible?'<div class="wh-task-card-grid"><article class="wh-task-list-card"><div class="wh-task-card-top"><span class="wh-task-category-icon" aria-hidden="true">▤</span><span class="wh-task-category">Surveys</span><span class="wh-task-level">Online research</span></div><div class="wh-task-card-main"><h3>Paid surveys</h3><p class="wh-task-description">Answer research surveys that match your profile and eligibility. Survey availability can vary by country, device and campaign.</p></div><div class="wh-task-reward-row"><div><small>Reward status</small><strong>After verified completion</strong></div><span class="wh-task-free-tag">Free to start</span></div><div class="wh-task-meta"><span>Eligibility varies</span><span>Provider-confirmed</span></div><details class="wh-task-details"><summary>View survey requirements</summary><div class="wh-task-detail-body"><p>Complete surveys honestly using your own profile. Some surveys may screen out participants who do not meet the campaign criteria.</p><p>Rewards remain pending until completion is confirmed and required funding checks pass.</p></div></details><div class="wh-task-card-footer"><button type="button" class="wh-action" id="whTaskFindSurveys">Find surveys <span aria-hidden="true">→</span></button><span id="whTaskSurveyStatus" class="wh-muted" role="status"></span></div></article></div>':visible.length?'<div class="wh-task-card-grid">'+visible.map(x=>{
    const department=departments.find(d=>d.name===x.department)||{icon:"▣",name:x.department||"General"};
    const remaining=Math.max(0,Number(x.capacity)-Number(x.claimed_count));
    const difficulty=String(x.difficulty||"Basic");
@@ -1401,7 +1403,8 @@ async function loadTasks(){
   const refreshDailyTask=async()=>{try{const d=await api("/api/my/engagement");if(dailyButton){dailyButton.disabled=!!d.checkedInToday;dailyButton.textContent=d.checkedInToday?"Completed today":"Claim daily check-in";}if(dailyReward){const day=new Date(d.today+"T00:00:00Z").getUTCDay();dailyReward.textContent=day>=1&&day<=4?"KSh 5":day===5?(Number(d.cashRewards?.weekCheckins)>=4?"KSh 20 if this completes five weekdays":"KSh 0–20, based on weekday streak"):"No cash reward today";}if(dailyStatus)dailyStatus.textContent=d.checkedInToday?"You have already checked in today.": "Available now";}catch(error){if(dailyReward)dailyReward.textContent="Check-in reward details unavailable";if(dailyStatus)dailyStatus.textContent="Please retry when online.";}}
   if(dailyButton)dailyButton.onclick=async()=>{dailyButton.disabled=true;dailyButton.textContent="Saving…";try{const result=await api("/api/my/engagement/check-in",{method:"POST",body:"{}"});if(dailyStatus)dailyStatus.textContent=result.message;await refreshDailyTask();}catch(error){if(dailyStatus)dailyStatus.textContent=error.message;dailyButton.disabled=false;dailyButton.textContent="Retry daily check-in";}};
   refreshDailyTask();
-  host.querySelectorAll("[data-join-task]").forEach(button=>button.onclick=async()=>{
+  const surveyLaunchButton=$("#whTaskFindSurveys"),surveyLaunchStatus=$("#whTaskSurveyStatus");if(surveyLaunchButton)surveyLaunchButton.onclick=async()=>{surveyLaunchButton.disabled=true;surveyLaunchButton.textContent="Opening…";const surveyWindow=window.open("about:blank","_blank");try{const launch=await api("/api/my/theoremreach-wall");if(!launch.url||!launch.url.startsWith("https://theoremreach.com/respondent_entry/"))throw new Error("Survey access is temporarily unavailable.");if(surveyWindow){surveyWindow.location.replace(launch.url);if(surveyLaunchStatus)surveyLaunchStatus.textContent="Survey page opened in a new tab.";}else if(surveyLaunchStatus)surveyLaunchStatus.textContent="Allow pop-ups for WORKHUB, then try again.";}catch(error){if(surveyWindow)surveyWindow.close();if(surveyLaunchStatus)surveyLaunchStatus.textContent=error.message||"Surveys are temporarily unavailable.";}finally{surveyLaunchButton.disabled=false;surveyLaunchButton.innerHTML='Find surveys <span aria-hidden="true">→</span>';}};
+   host.querySelectorAll("[data-join-task]").forEach(button=>button.onclick=async()=>{
    button.disabled=true;button.textContent="Joining…";
    try{const result=await api("/api/tasks/"+encodeURIComponent(button.dataset.joinTask)+"/join",{method:"POST",body:"{}"});if(msg)msg.textContent=result.message;await loadTasks();}
    catch(error){if(msg)msg.textContent=error.message;button.disabled=false;button.innerHTML='View and join task <span aria-hidden="true">→</span>';}
@@ -1411,8 +1414,8 @@ async function loadTasks(){
  const renderCategories=()=>{
   if(!categoryHost)return;
   const counts=tasks.reduce((acc,x)=>{const key=x.department||"General";acc[key]=(acc[key]||0)+1;return acc;},{});
-  const options=[{name:"All categories",icon:"▦",description:"Every available assignment"},...departments];
-  categoryHost.innerHTML=options.map(d=>{const total=d.name==="All categories"?tasks.length:(counts[d.name]||0),unavailable=d.name!=="All categories"&&total===0;return '<button type="button" class="wh-task-category-button'+(selectedCategory===d.name?' active':'')+'" data-task-category="'+esc(d.name)+'" aria-pressed="'+(selectedCategory===d.name?'true':'false')+'"'+(unavailable?' disabled aria-disabled="true" title="No assignments in this category yet"':'')+'><span class="wh-task-category-button-icon">'+d.icon+'</span><span><b>'+esc(d.name)+'</b><small>'+esc(d.description||"Browse all work categories")+(unavailable?' · No assignments yet':'')+'</small></span><em>'+total+'</em></button>';}).join("");
+  const options=[{name:"All categories",icon:"▦",description:"Every available assignment"},...departments,{name:"Surveys",icon:"▤",description:"Paid online surveys and research"}];
+  categoryHost.innerHTML=options.map(d=>{const total=d.name==="All categories"?tasks.length:(d.name==="Surveys"?1:(counts[d.name]||0)),unavailable=d.name!=="All categories"&&total===0;return '<button type="button" class="wh-task-category-button'+(selectedCategory===d.name?' active':'')+'" data-task-category="'+esc(d.name)+'" aria-pressed="'+(selectedCategory===d.name?'true':'false')+'"'+(unavailable?' disabled aria-disabled="true" title="No assignments in this category yet"':'')+'><span class="wh-task-category-button-icon">'+d.icon+'</span><span><b>'+esc(d.name)+'</b><small>'+esc(d.description||"Browse all work categories")+(unavailable?' · No assignments yet':'')+'</small></span><em>'+total+'</em></button>';}).join("");
   categoryHost.querySelectorAll("[data-task-category]:not(:disabled)").forEach(button=>button.onclick=()=>{selectedCategory=button.dataset.taskCategory;renderCategories();render();});
  };
  try{
@@ -1521,28 +1524,8 @@ async function loadProviders(){
   host.innerHTML=(d.offers||[]).map(o=>'<article class="wh-card">'+(o.image?'<img src="'+esc(o.image)+'" alt="" style="width:64px;height:64px;object-fit:contain">':"")+'<h3>'+esc(o.name)+'</h3><p>'+esc(o.description)+'</p><p class="wh-muted">Provider estimate: USD '+Number(o.payoutUsd||0).toFixed(2)+' · '+esc(o.platform||"All devices")+'</p><button type="button" data-launch-offer="'+esc(o.id)+'">Open offer</button></article>').join("")||'<div class="wh-empty">No Monlix offers are available right now. Provider approval and live Kenya inventory are required.</div>';
   host.querySelectorAll("[data-launch-offer]").forEach(b=>b.onclick=async()=>{const msg=$("#whMonlixMsg");b.disabled=true;try{const x=await api("/api/my/provider-offers/"+encodeURIComponent(b.dataset.launchOffer)+"/launch",{method:"POST",body:"{}"});window.open(x.url,"_blank","noopener");msg.textContent="Offer opened. Completion must be verified by the provider before it can enter WORKHUB review.";}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}});
  }catch(e){host.innerHTML='<div class="wh-empty">'+esc(e.message)+'</div>';}
- // WORKHUB-branded survey entry: the backend owns provider approval, signing and click tracking.
- const surveyCard=document.createElement("article");
- surveyCard.className="wh-card";
- surveyCard.id="whSurveyAssignmentsCard";
- surveyCard.innerHTML='<div class="wh-row" style="align-items:center;justify-content:space-between;gap:12px"><div><span class="wh-pill">Surveys & research</span><h3 style="margin:8px 0 4px">Paid surveys</h3><p class="wh-muted" style="margin:0">Answer eligible research surveys and earn rewards after completion is verified.</p></div><span aria-hidden="true" style="font-size:28px">▤</span></div><div class="wh-task-card-footer" style="margin-top:14px"><button type="button" class="wh-action" id="whOpenSurveys">Find surveys</button><span id="whSurveyLaunchStatus" class="wh-muted" role="status"></span></div>';
- host.prepend(surveyCard);
- const surveyButton=$("#whOpenSurveys"),surveyStatus=$("#whSurveyLaunchStatus");
- if(surveyButton)surveyButton.onclick=async()=>{
-  surveyButton.disabled=true;
-  surveyStatus.textContent="Opening available surveys…";
-  const surveyWindow=window.open("about:blank","_blank");
-  try{
-   const launch=await api("/api/my/theoremreach-wall");
-   if(!launch.url)throw new Error("Survey access is temporarily unavailable.");
-   if(surveyWindow){surveyWindow.location.href=launch.url;surveyStatus.textContent="Survey page opened in a new tab.";}
-   else{surveyStatus.textContent="Allow pop-ups for WORKHUB, then try again.";}
-  }catch(error){
-   if(surveyWindow)surveyWindow.close();
-   surveyStatus.textContent=error.message||"Surveys are temporarily unavailable.";
-  }finally{surveyButton.disabled=false;}
- };
- const pubHost=$("#whPubScaleOffers");if(!pubHost)return;
+  // Survey access is integrated into Find Jobs → Browse by category → Surveys.
+  const pubHost=$("#whPubScaleOffers");if(!pubHost)return;
  pubHost.innerHTML='<div class="wh-empty">Loading PubScale task centre…</div>';
  try{
   const p=await api("/api/my/pubscale-offers");
