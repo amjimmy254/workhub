@@ -31,16 +31,17 @@ test("rejects a missing signature or secret", () => {
   assert.equal(verifyTheoremReachUrl(request(digest.toString("hex")), "", publicUrl), false);
 });
 
-test("verifies event webhook using registered URL, raw body and configured digest", () => {
+test("verifies event webhook using TheoremReach HMAC-SHA1 URL signature (body is not signed)", () => {
   const eventUrl = publicUrl + "/api/providers/theoremreach/events";
-  const raw = Buffer.from(JSON.stringify({ event_type: "reversal", reversed_transactions: ["txn-1"] }));
-  const secretKey = secret;
-  const signature = crypto.createHash("sha3-256").update(eventUrl).update(raw).update(secretKey).digest("hex");
-  const req = { originalUrl: "/api/providers/theoremreach/events?enc=" + signature, body: raw };
-  const env = { WORKHUB_PUBLIC_URL: publicUrl, THEOREMREACH_URL_ENCRYPTION: "SHA3-256" };
-  assert.equal(verifyTheoremReachEvent(req, secretKey, env), true);
-  assert.equal(verifyTheoremReachEvent({ ...req, body: Buffer.from(raw.toString() + " ") }, secretKey, env), false);
-  assert.equal(verifyTheoremReachEvent(req, secretKey, { ...env, THEOREMREACH_URL_ENCRYPTION: "UNSUPPORTED" }), false);
+  const raw = "/api/providers/theoremreach/events?enc_salt=event-123";
+  const digest = crypto.createHmac("sha1", secret).update(publicUrl + raw).digest("base64")
+    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const req = { originalUrl: raw + "&hash=" + digest, body: Buffer.from('{"event_type":"reversal"}') };
+  const env = { WORKHUB_PUBLIC_URL: publicUrl, THEOREMREACH_EVENT_URL: eventUrl };
+  assert.equal(verifyTheoremReachEvent(req, secret, env), true);
+  assert.equal(verifyTheoremReachEvent({ ...req, originalUrl: raw.replace("event-123","event-456") + "&hash=" + digest }, secret, env), false);
+  assert.equal(verifyTheoremReachEvent({ ...req, originalUrl: raw + "&hash=bad" }, secret, env), false);
+  assert.equal(verifyTheoremReachEvent(req, "", env), false);
 });
 
 
@@ -73,8 +74,10 @@ test("processes the documented nested publisher reversal event using transaction
     reversed_transactions: [{ transaction_id: "txn-original", amount_in_dollars: "0.04", amount_in_currency: "70" }]
   }}));
   const registered = process.env.THEOREMREACH_EVENT_URL;
-  const hash = crypto.createHash("sha3-256").update(registered).update(body).update(secret).digest("hex");
-  const req = { originalUrl: "/api/providers/theoremreach/events?enc=" + hash, body };
+  const unsignedUrl = "/api/providers/theoremreach/events?enc_salt=event-456";
+  const hash = crypto.createHmac("sha1", secret).update(publicUrl + unsignedUrl).digest("base64")
+    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const req = { originalUrl: unsignedUrl + "&hash=" + hash, body };
   const res = {
     statusCode: 200, status(n) { this.statusCode = n; return this; },
     type() { return this; }, send(value) { this.body = value; return this; }
@@ -107,9 +110,11 @@ test("acknowledges a ban event without changing lead or wallet state", async () 
   let queryCount = 0;
   registerTheoremReach(app, { pool: {}, tx: async fn => fn({ query: async () => { queryCount++; return { rows: [] }; } }) });
   const body = Buffer.from(JSON.stringify({ data: { event_type: "ban", user_id: "member", ban_reason: "fraudulent_behavior" } }));
-  const hash = crypto.createHash("sha3-256").update(process.env.THEOREMREACH_EVENT_URL).update(body).update(secret).digest("hex");
+  const unsignedUrl = "/api/providers/theoremreach/events?enc_salt=event-ban";
+  const hash = crypto.createHmac("sha1", secret).update(publicUrl + unsignedUrl).digest("base64")
+    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
   const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, type() { return this; }, send(v) { this.body=v; return this; } };
-  await handlers["/api/providers/theoremreach/events"]({ originalUrl: "/api/providers/theoremreach/events?enc="+hash, body }, res);
+  await handlers["/api/providers/theoremreach/events"]({ originalUrl: unsignedUrl+"&hash="+hash, body }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body, "ok");
   assert.equal(queryCount, 0);
