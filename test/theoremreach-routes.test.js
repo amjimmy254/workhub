@@ -123,14 +123,14 @@ test("acknowledges a ban event without changing lead or wallet state", async () 
 
 
 test("creates a signed TheoremReach entry URL bound to the authenticated WORKHUB member", async () => {
-  const keys = ["WORKHUB_THEOREMREACH_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PARTNER_ID"];
+  const keys = ["WORKHUB_THEOREMREACH_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PLACEMENT_ID"];
   const old = Object.fromEntries(keys.map(k => [k, process.env[k]]));
   Object.assign(process.env, {
     WORKHUB_THEOREMREACH_APPROVED: "true",
     THEOREMREACH_APP_ID: "app-test",
     THEOREMREACH_API_KEY: "api-test",
     THEOREMREACH_SECRET_KEY: secret,
-    THEOREMREACH_PARTNER_ID: "12345"
+    THEOREMREACH_PLACEMENT_ID: "287b9b34-7ce5-4cdf-afe5-3b96b3caba5b"
   });
   const handlers = {};
   const inserts = [];
@@ -148,7 +148,7 @@ test("creates a signed TheoremReach entry URL bound to the authenticated WORKHUB
   assert.equal(target.searchParams.get("user_id"), req.user.id);
   assert.equal(target.searchParams.get("external_id"), req.user.id);
   assert.equal(target.searchParams.get("exchange_rate"), "70");
-  assert.equal(target.searchParams.get("partner_id"), "12345");
+  assert.equal(target.searchParams.get("placement_id"), "287b9b34-7ce5-4cdf-afe5-3b96b3caba5b");
   assert.ok(target.searchParams.get("transaction_id"));
   assert.ok(target.searchParams.get("hash"));
   assert.equal(inserts.length, 1);
