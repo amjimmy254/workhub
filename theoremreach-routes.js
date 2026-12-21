@@ -53,7 +53,42 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
   const expected = crypto.createHash(digestName).update(registeredUrl, "utf8").update(rawBody).update(secret, "utf8").digest("hex");
   return safeEqual(expected.toLowerCase(), supplied.toLowerCase());
 }
-function registerTheoremReach(app, { pool, tx }) {
+function registerTheoremReach(app, { pool, tx, auth }) {
+  app.get("/api/my/theoremreach-wall", auth, async (req, res) => {
+    try {
+      const env = process.env;
+      const partnerId = String(env.THEOREMREACH_PARTNER_ID || "").trim();
+      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^\d{1,20}$/.test(partnerId)) {
+        return res.status(503).json({ error: "TheoremReach is not fully configured for launch yet." });
+      }
+      const memberId = String(req.user && req.user.id || "").trim();
+      if (!UUID_RE.test(memberId)) return res.status(401).json({ error: "Please sign in again." });
+      const transactionId = crypto.randomUUID();
+      const params = new URLSearchParams({
+        api_key: String(env.THEOREMREACH_API_KEY).trim(),
+        user_id: memberId,
+        transaction_id: transactionId,
+        currency_name_plural: "Shillings",
+        currency_name_singular: "Shilling",
+        exchange_rate: "70",
+        external_id: memberId,
+        partner_id: partnerId
+      });
+      const baseUrl = "https://theoremreach.com/respondent_entry/direct?" + params.toString();
+      const signature = crypto.createHmac("sha1", callbackSecret(env)).update(baseUrl, "utf8").digest("base64")
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "").replace(/\n/g, "");
+      const url = baseUrl + "&hash=" + signature;
+      await pool.query(
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
+        [transactionId, memberId, partnerId, "TheoremReach survey"]
+      );
+      return res.json({ provider: "TheoremReach", url });
+    } catch (e) {
+      console.error("WORKHUB_THEOREMREACH_LAUNCH_ERROR", e);
+      return res.status(500).json({ error: "Could not open TheoremReach right now." });
+    }
+  });
+
   const rewardCallback = async (req, res) => {
     try {
       const secret = callbackSecret();
