@@ -150,7 +150,8 @@ function registerTheoremReach(app, { pool, tx, auth, ledger }) {
         currency_name_singular: "Shilling",
         exchange_rate: "70",
         external_id: memberId,
-        partner_id: partnerId
+        partner_id: partnerId,
+        placement_id: partnerId
       });
       const baseUrl = "https://theoremreach.com/respondent_entry/direct?" + params.toString();
       const signature = crypto.createHmac("sha1", callbackSecret(env)).update(baseUrl, "utf8").digest("base64")
