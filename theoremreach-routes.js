@@ -57,8 +57,8 @@ function registerTheoremReach(app, { pool, tx, auth }) {
   app.get("/api/my/theoremreach-wall", auth, async (req, res) => {
     try {
       const env = process.env;
-      const partnerId = String(env.THEOREMREACH_PARTNER_ID || "").trim();
-      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^\d{1,20}$/.test(partnerId)) {
+      const placementId = String(env.THEOREMREACH_PLACEMENT_ID || "").trim();
+      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !UUID_RE.test(placementId)) {
         return res.status(503).json({ error: "TheoremReach is not fully configured for launch yet." });
       }
       const memberId = String(req.user && req.user.id || "").trim();
@@ -72,7 +72,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
         currency_name_singular: "Shilling",
         exchange_rate: "70",
         external_id: memberId,
-        partner_id: partnerId
+        placement_id: placementId
       });
       const baseUrl = "https://theoremreach.com/respondent_entry/direct?" + params.toString();
       const signature = crypto.createHmac("sha1", callbackSecret(env)).update(baseUrl, "utf8").digest("base64")
@@ -80,7 +80,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
       const url = baseUrl + "&hash=" + signature;
       await pool.query(
         "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
-        [transactionId, memberId, partnerId, "TheoremReach survey"]
+        [transactionId, memberId, placementId, "TheoremReach survey"]
       );
       return res.json({ provider: "TheoremReach", url });
     } catch (e) {
