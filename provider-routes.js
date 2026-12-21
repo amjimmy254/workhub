@@ -175,7 +175,8 @@ function providerConnectionStatus(env = process.env) {
     pubscale: { status: pubscaleReady ? "configured" : (truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: pubscaleReady, message: pubscaleReady ? "Connection settings are configured; eligible Kenya offers are checked live." : "Waiting for PubScale approval and its dedicated offerwall credentials." },
     bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
     timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
-    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." }
+    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." },
+    theoremreach: { status: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^\d{1,20}$/.test(String(env.THEOREMREACH_PARTNER_ID || "").trim()) ? "configured" : (truth("WORKHUB_THEOREMREACH_APPROVED") ? "credentials_required" : "pending_approval"), canLaunch: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^\d{1,20}$/.test(String(env.THEOREMREACH_PARTNER_ID || "").trim()), callbackConfigured: present("THEOREMREACH_SECRET_KEY"), message: truth("WORKHUB_THEOREMREACH_APPROVED") ? "Approval is recorded; add the publisher placement ID and confirm app credentials and callback signing key to enable the survey wall." : "TheoremReach is awaiting publisher approval. Callback endpoints are installed but rewards remain inactive until approval and credentials are configured." }
   };
 }
 
@@ -749,8 +750,10 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     const ownerShare=Number(settings.rows[0]?.provider_owner_share_percent??57);
     const leads=r.rows.map(l=>{
       const grossKes=Math.round(Number(l.provider_payout_usd||0)*rate);
-      const calculatedRewardKes=Math.round(grossKes*memberShare/100);
-      return {...l,calculatedGrossKes:grossKes,calculatedRewardKes,calculationRate:rate,calculationMemberSharePercent:memberShare,calculationOwnerSharePercent:ownerShare};
+      const calculatedRewardKes=l.provider==="theoremreach"
+        ? Math.round(Number(l.provider_reward_value||0))
+        : Math.round(grossKes*memberShare/100);
+      return {...l,calculatedGrossKes:grossKes,calculatedRewardKes,calculationRate:rate,calculationMemberSharePercent:l.provider==="theoremreach"?null:memberShare,calculationOwnerSharePercent:l.provider==="theoremreach"?null:ownerShare};
     });
     const funds=await pool.query("SELECT id,source_name,available_amount FROM business_funds WHERE available_amount>0 ORDER BY created_at DESC LIMIT 100");
     return json(res,{leads,funds:funds.rows,settlements:settlements.rows.map(x=>({...x,unallocatedKes:Math.max(0,Number(x.kes_amount||0)-Number(x.allocated_kes||0))})).filter(x=>Number(x.unallocatedKes)>0),hubstar:{balanceKes:Number(poolState.rows[0]?.balance_kes||0),contributionPercent:10,rewardKes:20},rewardSettings:{kesPerUsd:rate,memberSharePercent:memberShare,ownerSharePercent:ownerShare},connection:{monlixEnabled:config().enabled,credentialsConfigured:Boolean(config().appId&&config().apiKey&&config().secret),bitlabsEnabled:bitlabsConfig().enabled,bitlabsCredentialsConfigured:Boolean(bitlabsConfig().appToken&&bitlabsConfig().appSecret),timewallConfigured:Boolean(process.env.TIMEWALL_SECRET_KEY)}});
@@ -772,9 +775,14 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         if(!Number.isFinite(payoutUsd)||payoutUsd<=0)throw Error("This provider did not report a valid USD payout. No reward can be calculated.");
         if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(memberShare)||!Number.isFinite(ownerShare)||Math.abs(memberShare+ownerShare-100)>0.0001)throw Error("Provider reward settings are invalid. Check the admin payout settings.");
         const grossKes=Math.round(payoutUsd*rate);
-        const reward=Math.round(grossKes*memberShare/100);
+        // TheoremReach's configured exchange rate is already the member's app-currency
+        // reward per USD. Do not apply WORKHUB's generic member-share percentage again.
+        const reward=lead.provider==="theoremreach"
+          ? Math.round(Number(lead.provider_reward_value||0))
+          : Math.round(grossKes*memberShare/100);
         const ownerShareKes=grossKes-reward;
         if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
+        if(lead.provider==="theoremreach"&&reward>grossKes)throw Error("The TheoremReach exchange-rate reward exceeds the verified KES value of the provider payout.");
         if(!settlementId)throw Error("Select the converted provider settlement that funded this partner task.");
         const settlement=(await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE",[settlementId])).rows[0];
         if(!settlement||settlement.status!=="converted"||!settlement.business_fund_id)throw Error("Choose a provider settlement converted into verified KES.");

@@ -7,13 +7,14 @@ const app=express();
 const {ensureWorkspaceSchema,registerWorkspace}=require("./workspace-routes");
 const {ensureFinanceSchema,registerFinance,isWithdrawalConfigurationReady}=require("./finance-routes");
 const {ensureProviderSchema,registerProviders}=require("./provider-routes");
+const {registerTheoremReach}=require("./theoremreach-routes");
 const {ensureSocialSchema,registerSocial}=require("./social-routes");
 const {ensureTikTokSchema,registerTikTok}=require("./tiktok-routes");
 const {registerGrowth}=require("./growth-routes");
 const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");
 const {registerHubIq,ensureHubIqSchema}=require("./hub-iq-routes");app.set("trust proxy",1);app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
-app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/providers/cpagrip/postback"}));
+app.use("/api/",rateLimit({windowMs:60000,limit:60,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/providers/cpagrip/postback"||req.path==="/providers/theoremreach/callback"||req.path==="/providers/theoremreach/events"}));
 
 const JWT_SECRET=process.env.JWT_SECRET||(process.env.NODE_ENV==="production"?"":"local-development-only-change-me");
 if(!JWT_SECRET)throw new Error("JWT_SECRET must be configured in production.");
@@ -54,6 +55,7 @@ async function seedAdmin(){const email=String(process.env.ADMIN_EMAIL||"").trim(
 app.post("/api/palpluss/webhook",express.text({type:"application/json",limit:"100kb"}),async(req,res)=>{try{const raw=typeof req.body==="string"?req.body:"";if(!verifySignature(raw,req))return json(res,{error:"Invalid webhook signature."},401);const incoming=JSON.parse(raw),hint=incoming?.transaction??incoming?.data?.transaction??incoming?.data??{},tid=String(hint?.id??hint?.transaction_id??"");if(!/^[0-9a-f-]{36}$/i.test(tid))return json(res,{received:true,ignored:true});const p=await providerTx(tid);if(String(p?.id??p?.transaction_id??"")!==tid)return json(res,{error:"Provider transaction identity mismatch."},409);const kind=String(p.type||"").toUpperCase(),status=String(p.status||"").toUpperCase(),ref=String(p.external_reference||"");const q=await pool.query("SELECT * FROM payment_transactions WHERE reference=$1 AND kind='withdrawal'",[ref]),intent=q.rows[0];if(!intent)return json(res,{received:true,matched:false});if(Number(p.amount)!==Number(intent.provider_amount??intent.amount)||(p.phone_number&&String(p.phone_number)!==intent.phone))return json(res,{error:"Provider amount or phone does not match the withdrawal request."},409);if(intent.provider_transaction_id&&intent.provider_transaction_id!==tid)return json(res,{error:"Withdrawal is linked to another provider transaction."},409);
 if(intent.kind==="withdrawal"&&kind==="B2C"&&["SUCCESS","FAILED","CANCELLED","EXPIRED"].includes(status)){await tx(async c=>{const cur=(await c.query("SELECT * FROM payment_transactions WHERE id=$1 FOR UPDATE",[intent.id])).rows[0];if(["succeeded","failed"].includes(cur.status))return;if(status==="SUCCESS"){await c.query("UPDATE payment_transactions SET provider_transaction_id=$1,status='succeeded',updated_at=now() WHERE id=$2",[tid,intent.id]);await c.query("UPDATE wallet_transactions SET status='confirmed' WHERE reference=$1 AND status='pending'",["palpluss:withdrawal:"+intent.id]);await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Withdrawal completed',$2,'withdrawal')",[intent.member_id,"Your M-Pesa withdrawal of KSh "+Number(intent.provider_amount??intent.amount).toLocaleString("en-KE")+" has been confirmed."]);}else{const w=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[intent.member_id])).rows[0],next=Number(w.earnings_balance)+Number(intent.amount);await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,w.id]);await c.query("UPDATE payment_transactions SET provider_transaction_id=$1,status='failed',updated_at=now() WHERE id=$2",[tid,intent.id]);await c.query("UPDATE wallet_transactions SET status='reversed' WHERE reference=$1 AND status='pending'",["palpluss:withdrawal:"+intent.id]);await ledger(c,{memberId:intent.member_id,walletId:w.id,bucket:"earnings",type:"withdrawal_refund",amount:intent.amount,balance:next,reference:"palpluss:withdrawal-refund:"+intent.id,description:"Refund for failed M-Pesa withdrawal"});await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Withdrawal failed — funds returned',$2,'withdrawal')",[intent.member_id,"Your M-Pesa withdrawal of KSh "+Number(intent.amount).toLocaleString("en-KE")+" could not be completed. The amount has been returned to your approved earnings balance."]);}});}
 else if(["FAILED","CANCELLED","EXPIRED","REVERSED"].includes(status))await pool.query("UPDATE payment_transactions SET status='failed',updated_at=now() WHERE id=$1 AND status IN ('pending','processing')",[intent.id]);return json(res,{received:true,verifiedStatus:status});}catch(e){console.error("WORKHUB_WEBHOOK_ERROR",e);return json(res,{error:"Webhook processing failed; provider may retry."},500);}});
+app.use("/api/providers/theoremreach/events",express.raw({type:"application/json",limit:"150kb"}));
 app.use(express.json({limit:"150kb"}));
 app.use(express.urlencoded({extended:false,limit:"20kb"}));
 
@@ -122,6 +124,7 @@ app.get("/api/admin/queue",auth,admin,async(req,res)=>{const [d,s,f]=await Promi
 registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt,ledger});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
+registerTheoremReach(app,{pool,tx,auth});
 const {verifyTikTokSubmission}=registerTikTok(app,{pool,auth,json});
 registerSocial(app,{pool,auth,admin,tx,json,ledger,verifyTikTokSubmission});
 registerGrowth(app,{pool,auth,admin,json});

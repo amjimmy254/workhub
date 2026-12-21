@@ -334,6 +334,19 @@ async function loadTasks(silent=false){
   const participations=Array.isArray(a.participations)?a.participations:[];
   if(status)status.textContent="Last checked "+new Date().toLocaleTimeString("en-KE")+" · automatically checking every 30 seconds.";
   if(taskHost)taskHost.innerHTML=tasks.map(t=>'<article class="task"><div class="row"><span class="tag">'+escapeHtml(t.department)+'</span><span class="tag">'+escapeHtml(t.difficulty)+'</span><span class="tag" style="color:#55d6ad">FREE TO JOIN</span></div><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((t.instructions||{}).acceptanceCriteria||"See task details")+'</p><div class="row"><span class="muted">Your reward if approved</span><span class="price">'+money(t.reward_amount)+'</span></div><p class="muted">Resources: '+escapeHtml(t.resource_description)+'</p><p class="muted">Deliverable: '+escapeHtml(t.deliverable)+'</p><button onclick="joinTask(\''+t.id+'\')">Start this task</button></article>').join("")||'<p class="muted">No funded and approved tasks are available right now. Check back soon — new opportunities are reviewed before they appear here.</p>';
+
+  if(taskHost)taskHost.insertAdjacentHTML("beforeend",'<article class="task" id="theoremReachJob"><div class="row"><span class="tag">SURVEY TASK</span><span class="tag">Free to start</span></div><h3>Online surveys</h3><p>Answer surveys that match your profile and eligibility. Available surveys can vary by country, device and campaign.</p><p class="muted">Rewards are tracked in your WORKHUB KSh wallet and remain pending until completion is confirmed and the required funding checks are approved.</p><button type="button" id="theoremReachStart">Find surveys</button><p class="muted" id="theoremReachJobStatus" role="status" aria-live="polite"></p></article>');
+  const theoremButton=$("#theoremReachStart"),theoremStatus=$("#theoremReachJobStatus");
+  if(theoremButton)theoremButton.onclick=async()=>{
+   const popup=window.open("about:blank","_blank");
+   if(!popup){if(theoremStatus)theoremStatus.textContent="Allow pop-ups for WORKHUB, then try again.";return;}
+   popup.document.title="WORKHUB · Surveys";
+   popup.document.body.textContent="Connecting to available surveys…";
+   theoremButton.disabled=true;theoremButton.textContent="Connecting…";
+   try{const result=await api("/api/my/theoremreach-wall");if(!result.url||!result.url.startsWith("https://theoremreach.com/respondent_entry/"))throw new Error("The survey service did not return a valid link.");popup.location.replace(result.url);if(theoremStatus)theoremStatus.textContent="Survey page opened in a new tab.";}
+   catch(error){popup.close();if(theoremStatus)theoremStatus.textContent=error.message||"Surveys are temporarily unavailable. Please try again later.";}
+   finally{theoremButton.disabled=false;theoremButton.textContent="Find surveys";}
+  };
   if(activeHost)activeHost.innerHTML=participations.map(p=>'<article class="task"><span class="tag">In progress · Free to join</span><h3>'+escapeHtml(p.title)+'</h3><p>'+escapeHtml(p.description)+'</p><p class="muted">Acceptance criteria: '+escapeHtml((p.instructions||{}).acceptanceCriteria||"See task details")+'</p><p class="muted">Deliverable: '+escapeHtml(p.deliverable)+'</p><p class="muted">Reward if approved: '+money(p.reward_amount)+'</p><label>Completed work</label><textarea id="work-'+p.task_id+'" minlength="20" maxlength="20000" placeholder="Write your completed work here..."></textarea><label>Evidence URL (optional)</label><input id="evidence-'+p.task_id+'" type="url" placeholder="https://..."><button onclick="submitTask(\''+p.task_id+'\')">Submit work for review</button></article>').join("")||'<p class="muted">You have no active assignments. Pick a free task when one is available.</p>';
  }catch(e){
   if(status)status.textContent="Could not refresh task availability. We will try again automatically.";
