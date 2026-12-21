@@ -42,16 +42,29 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
   const publicUrl = String(env.WORKHUB_PUBLIC_URL || "").replace(/\/+$/, "");
   const registeredUrl = configuredUrl || (publicUrl ? publicUrl + "/api/providers/theoremreach/events" : "");
   if (!registeredUrl) return false;
-  const params = new URLSearchParams(String(req.originalUrl || "").split("?", 2)[1] || "");
-  const supplied = params.get(String(env.THEOREMREACH_EVENT_HASH_PARAM || "enc"));
-  if (!supplied || supplied.length > 256) return false;
-  const rawBody = Buffer.isBuffer(req.body) ? req.body : Buffer.from("");
-  if (!Buffer.isBuffer(req.body)) return false;
-  const algorithm = String(env.THEOREMREACH_URL_ENCRYPTION || "SHA3-256").toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  const digestName = ({ "SHA3-256": "sha3-256", "SHA2-256": "sha256", "SHA1": "sha1" })[algorithm];
-  if (!digestName) return false;
-  const expected = crypto.createHash(digestName).update(registeredUrl, "utf8").update(rawBody).update(secret, "utf8").digest("hex");
-  return safeEqual(expected.toLowerCase(), supplied.toLowerCase());
+
+  // TheoremReach signs the complete callback URL including enc_salt, but
+  // excluding the trailing hash parameter. The JSON body is not signed.
+  const rawUrl = String(req.originalUrl || "");
+  const marker = rawUrl.lastIndexOf("&hash=");
+  if (marker < 0) return false;
+  const supplied = rawUrl.slice(marker + 6).split("&", 1)[0];
+  if (!supplied || supplied.length > 128) return false;
+
+  let expectedPrefix;
+  try {
+    const configured = new URL(registeredUrl);
+    const requestPathAndQuery = rawUrl.slice(0, marker);
+    const requestPath = requestPathAndQuery.split("?", 1)[0];
+    if (requestPath !== configured.pathname) return false;
+    expectedPrefix = configured.origin + requestPathAndQuery;
+  } catch {
+    return false;
+  }
+
+  const digest = crypto.createHmac("sha1", secret).update(expectedPrefix, "utf8").digest();
+  const expected = digest.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return safeEqual(expected, supplied);
 }
 function registerTheoremReach(app, { pool, tx, auth }) {
   app.get("/api/my/theoremreach-wall", auth, async (req, res) => {
