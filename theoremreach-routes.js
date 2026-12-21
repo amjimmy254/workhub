@@ -66,12 +66,77 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
   const expected = digest.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   return safeEqual(expected, supplied);
 }
-function registerTheoremReach(app, { pool, tx, auth }) {
+async function autoCreditTheoremReach(db, transactionId, ledger) {
+  if (process.env.WORKHUB_THEOREMREACH_AUTO_CREDIT !== "true") return false;
+  const lead = (await db.query(
+    "SELECT * FROM provider_leads WHERE provider='theoremreach' AND provider_transaction_id=$1 FOR UPDATE",
+    [transactionId]
+  )).rows[0];
+  if (!lead || lead.status !== "provider_confirmed") return lead?.status === "paid";
+
+  const payoutUsd = Number(lead.provider_payout_usd || 0);
+  const reward = Math.round(Number(lead.provider_reward_value || 0));
+  const settings = (await db.query(
+    "SELECT provider_kes_per_usd FROM workhub_finance_settings WHERE singleton=true FOR SHARE"
+  )).rows[0];
+  const rate = Number(settings?.provider_kes_per_usd ?? 130);
+  const grossKes = Math.round(payoutUsd * rate);
+  if (!Number.isFinite(payoutUsd) || payoutUsd <= 0 || !Number.isFinite(rate) || rate <= 0 ||
+      !Number.isSafeInteger(reward) || reward < 1 || !Number.isSafeInteger(grossKes) ||
+      grossKes < reward) return false;
+
+  const ownerShareKes = grossKes - reward;
+  const hubstarContribution = Math.floor(ownerShareKes * 0.10);
+  const totalFundDebit = reward + hubstarContribution;
+  const funding = (await db.query(
+    "SELECT ps.id AS settlement_id,ps.kes_amount,ps.allocated_kes,bf.id AS fund_id,bf.available_amount " +
+    "FROM provider_settlements ps JOIN business_funds bf ON bf.id=ps.business_fund_id " +
+    "WHERE ps.status='converted' AND ps.provider_name ILIKE '%theoremreach%' " +
+    "AND ps.allocated_kes + $1 <= ps.kes_amount AND bf.available_amount >= $2 " +
+    "ORDER BY ps.converted_at ASC FOR UPDATE OF ps,bf LIMIT 1",
+    [grossKes, totalFundDebit]
+  )).rows[0];
+  if (!funding) return false;
+
+  const wallet = (await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE", [lead.member_id])).rows[0];
+  if (!wallet) return false;
+  const next = Number(wallet.earnings_balance) + reward;
+  await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2", [totalFundDebit, funding.fund_id]);
+  await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [grossKes, funding.settlement_id]);
+  if (hubstarContribution > 0) {
+    await db.query(
+      "INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,details) " +
+      "VALUES('commission_contribution',$1,$2,$3,$4,$5::jsonb) ON CONFLICT(reference) DO NOTHING",
+      [hubstarContribution, lead.id, funding.fund_id, "hubstar-contribution:" + lead.id,
+       JSON.stringify({ settlementId: funding.settlement_id, ownerShareKes, allocationPercent: 10, automatic: true })]
+    );
+  }
+  await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3", [next, next, wallet.id]);
+  await ledger(db, {
+    memberId: lead.member_id, walletId: wallet.id, bucket: "earnings", type: "provider_task_reward",
+    amount: reward, balance: next, reference: "provider-reward:" + lead.id,
+    description: "Automatically approved TheoremReach survey reward"
+  });
+  await db.query(
+    "UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=NULL,paid_at=now()," +
+    "provider_kes_per_usd=$4,member_share_percent=NULL,owner_share_percent=NULL,owner_share_kes=$5," +
+    "raw_event=raw_event || $6::jsonb,updated_at=now() WHERE id=$7",
+    [reward, funding.fund_id, funding.settlement_id, rate, ownerShareKes,
+     JSON.stringify({ automatic_credit: true, automatic_credit_at: new Date().toISOString() }), lead.id]
+  );
+  await db.query(
+    "INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Survey reward credited',$2,'task_review')",
+    [lead.member_id, "Your verified TheoremReach survey reward of KSh " + reward.toLocaleString("en-KE") + " has been added to your WORKHUB earnings."]
+  );
+  return true;
+}
+
+function registerTheoremReach(app, { pool, tx, auth, ledger }) {
   app.get("/api/my/theoremreach-wall", auth, async (req, res) => {
     try {
       const env = process.env;
-      const placementId = String(env.THEOREMREACH_PLACEMENT_ID || "").trim();
-      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !UUID_RE.test(placementId)) {
+      const partnerId = String(env.THEOREMREACH_PARTNER_ID || env.THEOREMREACH_PLACEMENT_ID || "").trim();
+      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^[A-Za-z0-9_-]{1,128}$/.test(partnerId)) {
         return res.status(503).json({ error: "TheoremReach is not fully configured for launch yet." });
       }
       const memberId = String(req.user && req.user.id || "").trim();
@@ -85,7 +150,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
         currency_name_singular: "Shilling",
         exchange_rate: "70",
         external_id: memberId,
-        placement_id: placementId
+        partner_id: partnerId
       });
       const baseUrl = "https://theoremreach.com/respondent_entry/direct?" + params.toString();
       const signature = crypto.createHmac("sha1", callbackSecret(env)).update(baseUrl, "utf8").digest("base64")
@@ -93,7 +158,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
       const url = baseUrl + "&hash=" + signature;
       await pool.query(
         "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
-        [transactionId, memberId, placementId, "TheoremReach survey"]
+        [transactionId, memberId, partnerId, "TheoremReach survey"]
       );
       return res.json({ provider: "TheoremReach", url });
     } catch (e) {
@@ -169,6 +234,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
             "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency='WORKHUB KSh',offer_id=$3,task_name=$4,raw_event=raw_event || $5::jsonb,updated_at=now() WHERE id=$6",
             [payoutUsd, reward, offerId, offerName, JSON.stringify(event), prior.id]
           );
+          await autoCreditTheoremReach(db, transactionId, ledger);
           return;
         }
 
@@ -176,6 +242,7 @@ function registerTheoremReach(app, { pool, tx, auth }) {
           "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('theoremreach',$1,$2,$3,$4,$5,$6,'WORKHUB KSh','provider_confirmed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
           [transactionId, memberId, offerId, offerName, payoutUsd, reward, JSON.stringify(event)]
         );
+        await autoCreditTheoremReach(db, transactionId, ledger);
       });
       return res.status(200).type("text").send("ok");
     } catch (e) {
