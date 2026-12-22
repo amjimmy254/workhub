@@ -78,14 +78,14 @@ function registerMoonetix(app, { pool, tx, auth, json }) {
       }
 
       if (!txId || txId.length > 200 || !UUID_RE.test(memberId) ||
-          !/^(?:0|[1-9]\\d*)(?:\\.\\d{1,8})?$/.test(rewardRaw) ||
+          !/^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(rewardRaw) ||
           !Number.isSafeInteger(Number(rewardRaw)) || Number(rewardRaw) < 1 ||
           Number(rewardRaw) > 1000000000 || !["1", "2"].includes(status)) {
         return res.status(400).type("text").send("invalid callback");
       }
 
       const rewardKes = Number(rewardRaw);
-      const payoutUsd = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$/.test(payoutRaw) ? Number(payoutRaw) : 0;
+      const payoutUsd = /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(payoutRaw) ? Number(payoutRaw) : 0;
       if (status === "1" && (!Number.isFinite(payoutUsd) || payoutUsd <= 0)) {
         return res.status(400).type("text").send("missing payout for reconciliation");
       }
