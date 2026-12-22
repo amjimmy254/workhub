@@ -244,6 +244,9 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
                 }
                 const recovered = Math.min(originalReward, currentBalance);
                 const outstanding = originalReward - recovered;
+                if (recovered > 0 && !prior.funding_id) {
+                  throw new Error("Original provider funding record is missing; wallet reversal cannot be posted safely.");
+                }
                 if (recovered > 0) {
                   const nextBalance = currentBalance - recovered;
                   await db.query(
