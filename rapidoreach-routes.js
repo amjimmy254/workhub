@@ -182,7 +182,12 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
       if (!isAllowedRapidReachIp(req)) {
         console.warn("WORKHUB_RAPIDOREACH_CALLBACK_REJECTED", {
           reason: "source_ip_not_allowlisted",
-          sourceIp: String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "")
+          sourceIp: String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, ""),
+          forwardedFor: String(req.get("x-forwarded-for") || "").slice(0, 500),
+          realIp: String(req.get("x-real-ip") || "").slice(0, 100),
+          cfConnectingIp: String(req.get("cf-connecting-ip") || "").slice(0, 100),
+          trustedProxyChain: Array.isArray(req.ips) ? req.ips.slice(0, 10) : [],
+          socketRemoteAddress: String(req.socket?.remoteAddress || "").slice(0, 100)
         });
         return res.status(403).type("text").send("0");
       }
