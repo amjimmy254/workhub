@@ -1,5 +1,7 @@
 const crypto = require("crypto");
 
+const { refundPreMaturityHubstarContribution } = require("./hubstar-reconciliation");
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeEqual(a, b) {
@@ -25,7 +27,7 @@ const DEFAULT_RAPIDOREACH_IPS = [
 
 function isAllowedRapidReachIp(req, env = process.env) {
   const configured = String(env.RAPIDOREACH_ALLOWED_IPS || "").trim();
-  const allowed = new Set((configured ? configured.split(",") : DEFAULT_RAPIDOREACH_IPS)
+  const allowed = new Set([...DEFAULT_RAPIDOREACH_IPS, ...configured.split(",")]
     .map(value => value.trim()).filter(Boolean));
   const remote = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
   return allowed.has(remote);
@@ -205,10 +207,85 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
         if (isReversal) {
           if (prior) {
             if (String(prior.member_id) !== memberId) throw new Error("RapidoReach transaction member mismatch.");
-            const nextStatus = ["paid", "reversal_after_payment"].includes(prior.status) ? "reversal_after_payment" : "provider_reversed";
+            if (prior.status === "paid" || prior.status === "reversal_after_payment") {
+              const existing = (await db.query(
+                "SELECT * FROM provider_reward_reversals WHERE provider_lead_id=$1 FOR UPDATE", [prior.id]
+              )).rows[0];
+              if (!existing) {
+                const originalReward = Number(prior.reward_kes || 0);
+                if (!Number.isSafeInteger(originalReward) || originalReward <= 0) {
+                  throw new Error("Paid RapidoReach reversal is missing its original KSh reward amount; manual reconciliation required.");
+                }
+                const wallet = (await db.query(
+                  "SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE", [prior.member_id]
+                )).rows[0];
+                if (!wallet) throw new Error("Member wallet missing during RapidoReach reward reversal.");
+                const currentBalance = Number(wallet.earnings_balance || 0);
+                if (!Number.isSafeInteger(currentBalance) || currentBalance < 0) {
+                  throw new Error("Member wallet balance is invalid; reversal requires manual reconciliation.");
+                }
+                const recovered = Math.min(originalReward, currentBalance);
+                const outstanding = originalReward - recovered;
+                if (recovered > 0) {
+                  const nextBalance = currentBalance - recovered;
+                  await db.query(
+                    "UPDATE wallets SET earnings_balance=$1,available_balance=$1,updated_at=now() WHERE id=$2",
+                    [nextBalance, wallet.id]
+                  );
+                  await ledger(db, {
+                    memberId: prior.member_id, walletId: wallet.id, bucket: "earnings",
+                    type: "provider_task_reward_reversal", amount: -recovered, balance: nextBalance,
+                    reference: "provider-reversal:" + prior.id,
+                    description: "RapidoReach reversed a previously credited survey reward"
+                  });
+                  if (prior.funding_id) {
+                    await db.query(
+                      "UPDATE business_funds SET available_amount=available_amount+$1 WHERE id=$2",
+                      [recovered, prior.funding_id]
+                    );
+                  }
+                }
+                let hubstarStatus = "not_applicable";
+                const hubstar = await refundPreMaturityHubstarContribution(db, prior, event);
+                if (hubstar.refunded) hubstarStatus = "recovered_to_fund";
+                else if (hubstar.reason === "already_matured") hubstarStatus = "already_matured";
+                else if (hubstar.reason === "no_contribution") hubstarStatus = "not_applicable";
+                else if (hubstar.reason === "already_reversed") hubstarStatus = "recovered_to_fund";
+                else if (hubstar.reason === "missing_lead") throw new Error("HUBSTAR reversal could not be linked to its original lead.");
+                else hubstarStatus = "recovery_required";
+                await db.query(
+                  "INSERT INTO provider_reward_reversals(provider_lead_id,member_id,original_reward_kes,recovered_from_wallet_kes,outstanding_member_kes,hubstar_recovery_status,details) " +
+                  "VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",
+                  [prior.id, prior.member_id, originalReward, recovered, outstanding, hubstarStatus,
+                    JSON.stringify({ provider: "rapidoreach", transactionId, event, walletBalanceBefore: currentBalance,
+                      hubstarRecovery: hubstar, fundingId: prior.funding_id || null, settlementId: prior.settlement_id || null })]
+                );
+                await db.query(
+                  "INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Partner reward reversed',$2,'task_review')",
+                  [prior.member_id, outstanding > 0
+                    ? "RapidoReach reversed a KSh " + originalReward.toLocaleString("en-KE") +
+                      " reward. KSh " + recovered.toLocaleString("en-KE") +
+                      " was recovered from your available earnings; KSh " + outstanding.toLocaleString("en-KE") +
+                      " is under account reconciliation. Contact WORKHUB support if you need help."
+                    : "RapidoReach reversed a KSh " + originalReward.toLocaleString("en-KE") +
+                      " reward. The amount was removed from your available earnings."]
+                );
+                await db.query(
+                  "INSERT INTO admin_audit_logs(action,target_type,target_id,details) VALUES('rapidoreach_reward_reversed','provider_lead',$1,$2::jsonb)",
+                  [prior.id, JSON.stringify({ memberId: prior.member_id, transactionId, originalRewardKes: originalReward,
+                    recoveredFromWalletKes: recovered, outstandingMemberKes: outstanding, hubstarRecoveryStatus: hubstarStatus })]
+                );
+              }
+            } else {
+              await db.query(
+                "UPDATE provider_leads SET status='provider_reversed',raw_event=raw_event || $1::jsonb,updated_at=now() WHERE id=$2",
+                [JSON.stringify({ ...event, reversal: true }), prior.id]
+              );
+            }
             await db.query(
               "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
-              [nextStatus, JSON.stringify({ ...event, reversal: true }), prior.id]
+              [prior.status === "paid" || prior.status === "reversal_after_payment" ? "reversal_after_payment" : "provider_reversed",
+                JSON.stringify({ ...event, reversal: true }), prior.id]
             );
           } else {
             await db.query(
