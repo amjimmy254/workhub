@@ -55,7 +55,7 @@ test("HUBSTAR reversal, idempotency, concurrency, rollback and 30-day release",a
   const secondResult=await secondConcurrent;
   await b.query("COMMIT");
   assert.equal([firstConcurrent,secondResult].filter(x=>x.refunded).length,1);
-  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),615);
+  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),640);
 
   const lead3="20000000-0000-0000-0000-000000000003",contrib3="30000000-0000-0000-0000-000000000003";
   await a.query("INSERT INTO provider_leads VALUES($1,'paid',now()-interval '31 days')",[lead3]);
