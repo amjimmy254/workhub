@@ -81,6 +81,23 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
     const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
       type() { return this; }, send(value) { this.body=value; return this; } });
     const handler = handlers["GET /api/providers/rapidoreach/callback"];
+    const testEvent = {
+      ...params,
+      transactionId: "TEST-rr-completion-001",
+      test: "1",
+      txnHash: md5("TEST-rr-completion-001" + transactionKey),
+      offerHash: md5("TEST-rr-completion-001" + appKey)
+    };
+    const testResponse = makeRes();
+    await handler({ method: "GET", ip: "62.171.147.161", query: testEvent }, testResponse);
+    assert.equal(testResponse.statusCode, 200);
+    assert.equal(testResponse.body, "1");
+    assert.equal(inserts, 0, "test callbacks must not create provider leads or credits");
+
+    const debugBypass = makeRes();
+    await handler({ method: "GET", ip: "62.171.147.161", query: { ...params, debug: "true", txnHash: "invalid" } }, debugBypass);
+    assert.equal(debugBypass.statusCode, 403, "debug flag must not bypass hash verification");
+
     const first = makeRes();
     await handler({ method: "GET", ip: "62.171.147.161", query: params }, first);
     assert.equal(first.statusCode, 200);
