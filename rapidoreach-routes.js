@@ -47,20 +47,21 @@ function verifyRapidReachHashes(params, config) {
     .update(transactionId + config.transactionKey, "utf8").digest("hex");
   if (!safeEqual(expectedTxnHash, params.txnHash)) return false;
 
-  // RapidoReach's current callback contract uses transactionId + AppKey.
-  // The legacy guide's oidHash/oiHash variant uses offerInvitationId + AppKey.
-  if (params.offerHash) {
-    const expectedOfferHash = crypto.createHash("md5")
-      .update(transactionId + config.appKey, "utf8").digest("hex");
-    return safeEqual(expectedOfferHash, params.offerHash);
-  }
-
+  // Current legacy-survey docs define offerHash over transactionId. The older
+  // publisher guide defines offerHash/oidHash/oiHash over offerInvitationId.
+  // Accept either documented input while always requiring the transaction hash.
   const offerInvitationId = String(params.offerInvitationId || "").trim();
-  const legacyHash = params.oidHash || params.oiHash;
-  if (!offerInvitationId || !legacyHash) return false;
-  const expectedLegacyHash = crypto.createHash("md5")
-    .update(offerInvitationId + config.appKey, "utf8").digest("hex");
-  return safeEqual(expectedLegacyHash, legacyHash);
+  const offerHash = params.offerHash || params.oidHash || params.oiHash;
+  if (!offerHash) return false;
+
+  const candidates = [transactionId + config.appKey];
+  if (offerInvitationId && offerInvitationId !== transactionId) {
+    candidates.push(offerInvitationId + config.appKey);
+  }
+  return candidates.some(value => safeEqual(
+    crypto.createHash("md5").update(value, "utf8").digest("hex"),
+    offerHash
+  ));
 }
 
 async function autoCreditRapidReach(db, transactionId, ledger) {
@@ -180,6 +181,15 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
       // Acknowledge them only after source-IP and hash verification.
       const isTestCallback = String(p.test || "").trim() === "1" || /^TEST-/i.test(transactionId);
       if (isTestCallback) return res.status(200).type("text").send("1");
+
+      // Screenouts and quota-full events are not payable completions. Once their
+      // source IP and hashes are verified, acknowledge them without requiring a
+      // member mapping or payout fields (which the provider may omit for these events).
+      const callbackStatus = String(p.status || p.cmd || "").trim().toUpperCase();
+      if (["P", "F", "QUOTAFULL", "QUOTA_FULL", "TERMINATION", "SCREENOUT", "DISQUALIFIED"].includes(callbackStatus)) {
+        return res.status(200).type("text").send("1");
+      }
+
       const rapidReachUid = String(p.userId || p.RORuserId || "").trim();
       const click = rapidReachUid ? (await pool.query(
         "SELECT member_id,offer_id,offer_name FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='rapidoreach-wall' AND created_at>now()-interval '90 days'",
