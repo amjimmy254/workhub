@@ -1,0 +1,228 @@
+const crypto = require("crypto");
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a || "").toLowerCase());
+  const y = Buffer.from(String(b || "").toLowerCase());
+  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+function rapidoreachConfig(env = process.env) {
+  return {
+    appId: String(env.RAPIDOREACH_APP_ID || "").trim(),
+    appKey: String(env.RAPIDOREACH_APP_KEY || "").trim(),
+    transactionKey: String(env.RAPIDOREACH_TRANSACTION_KEY || env.RAPIDOREACH_APP_SECRET || "").trim(),
+    approved: env.WORKHUB_RAPIDOREACH_APPROVED === "true",
+    autoCredit: env.WORKHUB_RAPIDOREACH_AUTO_CREDIT === "true"
+  };
+}
+
+function generateRapidReachUid(memberId, appId, appKey) {
+  if (!UUID_RE.test(String(memberId || "")) || !appId || !appKey) throw new Error("RapidoReach UID inputs are incomplete.");
+  const checksum = crypto.createHash("md5").update(String(memberId) + "-" + String(appId) + "-" + String(appKey), "utf8").digest("hex");
+  return String(memberId) + "-" + String(appId) + "-" + checksum;
+}
+
+function verifyRapidReachHashes(params, config) {
+  const transactionId = String(params.transactionId || "").trim();
+  if (!transactionId || transactionId.length > 200 || !config.appKey || !config.transactionKey) return false;
+
+  // Current RapidoReach survey callback reference.
+  const expectedTxnHash = crypto.createHash("md5").update(transactionId + config.transactionKey, "utf8").digest("hex");
+  const expectedOfferHash = crypto.createHash("md5").update(transactionId + config.appKey, "utf8").digest("hex");
+  const txnHashOk = safeEqual(expectedTxnHash, params.txnHash);
+  let offerHashOk = safeEqual(expectedOfferHash, params.offerHash);
+
+  // Compatibility with the original callback contract, which names the
+  // invitation hash oidHash and signs offerInvitationId + ApplicationKey.
+  if (!offerHashOk && params.offerInvitationId && params.oidHash) {
+    const expectedOidHash = crypto.createHash("md5")
+      .update(String(params.offerInvitationId) + config.appKey, "utf8").digest("hex");
+    offerHashOk = safeEqual(expectedOidHash, params.oidHash);
+  }
+  return txnHashOk && offerHashOk;
+}
+
+async function autoCreditRapidReach(db, transactionId, ledger) {
+  if (process.env.WORKHUB_RAPIDOREACH_AUTO_CREDIT !== "true") return false;
+  const lead = (await db.query(
+    "SELECT * FROM provider_leads WHERE provider='rapidoreach' AND provider_transaction_id=$1 FOR UPDATE",
+    [transactionId]
+  )).rows[0];
+  if (!lead || lead.status !== "provider_confirmed") return lead?.status === "paid";
+
+  const payoutUsd = Number(lead.provider_payout_usd || 0);
+  const reward = Math.round(Number(lead.provider_reward_value || 0));
+  const settings = (await db.query(
+    "SELECT provider_kes_per_usd FROM workhub_finance_settings WHERE singleton=true FOR SHARE"
+  )).rows[0];
+  const rate = Number(settings?.provider_kes_per_usd ?? 130);
+  const grossKes = Math.round(payoutUsd * rate);
+  if (!Number.isFinite(payoutUsd) || payoutUsd <= 0 || !Number.isFinite(rate) || rate <= 0 ||
+      !Number.isSafeInteger(reward) || reward < 1 || !Number.isSafeInteger(grossKes) || grossKes < reward) return false;
+
+  const ownerShareKes = grossKes - reward;
+  const hubstarContribution = Math.floor(ownerShareKes * 0.10);
+  const totalFundDebit = reward + hubstarContribution;
+  const funding = (await db.query(
+    "SELECT ps.id AS settlement_id,ps.kes_amount,ps.allocated_kes,bf.id AS fund_id,bf.available_amount " +
+    "FROM provider_settlements ps JOIN business_funds bf ON bf.id=ps.business_fund_id " +
+    "WHERE ps.status='converted' AND ps.provider_name ILIKE '%rapidoreach%' " +
+    "AND ps.allocated_kes + $1 <= ps.kes_amount AND bf.available_amount >= $2 " +
+    "ORDER BY ps.converted_at ASC LIMIT 1 FOR UPDATE OF ps,bf",
+    [grossKes, totalFundDebit]
+  )).rows[0];
+  if (!funding) return false;
+
+  const wallet = (await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE", [lead.member_id])).rows[0];
+  if (!wallet) return false;
+  const next = Number(wallet.earnings_balance) + reward;
+  await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2", [totalFundDebit, funding.fund_id]);
+  await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [grossKes, funding.settlement_id]);
+  if (hubstarContribution > 0) {
+    await db.query(
+      "INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,details) " +
+      "VALUES('commission_contribution',$1,$2,$3,$4,$5::jsonb) ON CONFLICT(reference) DO NOTHING",
+      [hubstarContribution, lead.id, funding.fund_id, "hubstar-contribution:" + lead.id,
+        JSON.stringify({ settlementId: funding.settlement_id, ownerShareKes, allocationPercent: 10, automatic: true })]
+    );
+  }
+  await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3", [next, next, wallet.id]);
+  await ledger(db, {
+    memberId: lead.member_id, walletId: wallet.id, bucket: "earnings", type: "provider_task_reward",
+    amount: reward, balance: next, reference: "provider-reward:" + lead.id,
+    description: "Automatically approved RapidoReach survey reward"
+  });
+  await db.query(
+    "UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=NULL,paid_at=now()," +
+    "provider_kes_per_usd=$4,member_share_percent=NULL,owner_share_percent=NULL,owner_share_kes=$5," +
+    "raw_event=raw_event || $6::jsonb,updated_at=now() WHERE id=$7",
+    [reward, funding.fund_id, funding.settlement_id, rate, ownerShareKes,
+      JSON.stringify({ automatic_credit: true, automatic_credit_at: new Date().toISOString() }), lead.id]
+  );
+  await db.query(
+    "INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Survey reward credited',$2,'task_review')",
+    [lead.member_id, "Your verified RapidoReach survey reward of KSh " + reward.toLocaleString("en-KE") + " has been added to your WORKHUB earnings."]
+  );
+  return true;
+}
+
+function registerRapidReach(app, { pool, tx, auth, ledger }) {
+  app.get("/api/my/rapidoreach-wall", auth, async (req, res) => {
+    try {
+      const c = rapidoreachConfig();
+      if (!c.approved || !c.appId || !c.appKey || !c.transactionKey) {
+        return res.status(503).json({ error: "RapidoReach is unavailable until publisher approval and secure WORKHUB credentials are configured." });
+      }
+      const memberId = String(req.user?.id || "");
+      if (!UUID_RE.test(memberId)) return res.status(401).json({ error: "Please sign in again." });
+      const uid = generateRapidReachUid(memberId, c.appId, c.appKey);
+      await pool.query(
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,'rapidoreach-wall','RapidoReach survey offerwall') " +
+        "ON CONFLICT(click_token) DO UPDATE SET member_id=EXCLUDED.member_id,offer_id=EXCLUDED.offer_id,offer_name=EXCLUDED.offer_name,created_at=now()",
+        [uid, memberId]
+      );
+      const url = new URL("https://www.rapidoreach.com/ofw/");
+      url.searchParams.set("userId", uid);
+      return res.set("Cache-Control", "no-store").json({ provider: "RapidoReach", url: url.toString() });
+    } catch (e) {
+      console.error("WORKHUB_RAPIDOREACH_WALL_ERROR", e);
+      return res.status(500).json({ error: "Could not open RapidoReach right now." });
+    }
+  });
+
+  const callback = async (req, res) => {
+    try {
+      const c = rapidoreachConfig();
+      if (!c.transactionKey || !c.appKey) return res.status(503).type("text").send("provider not configured");
+      const p = req.method === "POST" ? { ...(req.query || {}), ...(req.body || {}) } : (req.query || {});
+      if (String(p.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("debug ignored");
+      if (!verifyRapidReachHashes(p, c)) return res.status(403).type("text").send("invalid callback signature");
+
+      const transactionId = String(p.transactionId || "").trim();
+      const rapidReachUid = String(p.userId || p.RORuserId || "").trim();
+      const click = rapidReachUid ? (await pool.query(
+        "SELECT member_id,offer_id,offer_name FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='rapidoreach-wall' AND created_at>now()-interval '90 days'",
+        [rapidReachUid]
+      )).rows[0] : null;
+      const directTestMemberId = UUID_RE.test(rapidReachUid) ? rapidReachUid : "";
+      const memberId = String(click?.member_id || directTestMemberId).trim();
+      const status = String(p.status || p.cmd || "").trim().toUpperCase();
+      const rewardRaw = String(p.currencyAmt ?? "").trim();
+      const payoutRaw = String(p.amt ?? "").trim();
+      const reward = Number(rewardRaw);
+      const payoutUsd = Number(payoutRaw);
+      const isReversal = /^-/.test(rewardRaw) || ["REVERSAL", "CHARGEBACK", "REVERSED"].includes(status);
+      const completed = ["C", "COMPLETE", "TRANSACTIONCOMPLETE"].includes(status);
+      if (!UUID_RE.test(memberId) || !transactionId || transactionId.length > 200 ||
+          !/^-?\d+(?:\.\d{1,8})?$/.test(rewardRaw) || !Number.isFinite(reward) ||
+          Math.abs(reward) > 1000000000 || !/^\d+(?:\.\d{1,8})?$/.test(payoutRaw) ||
+          !Number.isFinite(payoutUsd) || payoutUsd < 0 || payoutUsd > 1000000000 ||
+          (!completed && !isReversal)) {
+        // Non-completion statuses are acknowledged but never credited.
+        if (["P", "F", "QUOTAFULL", "TERMINATION", "QUOTA_FULL"].includes(status)) return res.status(200).type("text").send("ignored");
+        return res.status(400).type("text").send("invalid callback");
+      }
+      if (!isReversal && (reward <= 0 || payoutUsd <= 0)) return res.status(400).type("text").send("invalid reward");
+      const offerId = String(p.offerInvitationId || p.offerId || "rapidoreach-survey").slice(0, 180);
+      const offerName = String(p.offerTitle || "RapidoReach survey").slice(0, 180);
+      const event = {
+        userId: rapidReachUid, transactionId, status, currencyAmt: rewardRaw, amt: payoutRaw,
+        offerInvitationId: p.offerInvitationId || null, offerTitle: offerName, signature_verified: true
+      };
+
+      await tx(async db => {
+        await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["rapidoreach:" + transactionId]);
+        const member = (await db.query("SELECT id FROM members WHERE id=$1 AND account_status='active' FOR SHARE", [memberId])).rows[0];
+        if (!member) throw new Error("RapidoReach callback references an inactive or unknown WORKHUB member.");
+        const prior = (await db.query(
+          "SELECT * FROM provider_leads WHERE provider='rapidoreach' AND provider_transaction_id=$1 FOR UPDATE",
+          [transactionId]
+        )).rows[0];
+        if (isReversal) {
+          if (prior) {
+            if (String(prior.member_id) !== memberId) throw new Error("RapidoReach transaction member mismatch.");
+            const nextStatus = ["paid", "reversal_after_payment"].includes(prior.status) ? "reversal_after_payment" : "provider_reversed";
+            await db.query(
+              "UPDATE provider_leads SET status=$1,raw_event=raw_event || $2::jsonb,updated_at=now() WHERE id=$3",
+              [nextStatus, JSON.stringify({ ...event, reversal: true }), prior.id]
+            );
+          } else {
+            await db.query(
+              "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) " +
+              "VALUES('rapidoreach',$1,$2,$3,$4,$5,$6,'WORKHUB KSh','provider_reversed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+              [transactionId, memberId, offerId, offerName, Math.abs(payoutUsd), Math.abs(reward), JSON.stringify(event)]
+            );
+          }
+          return;
+        }
+        if (prior) {
+          if (String(prior.member_id) !== memberId) throw new Error("RapidoReach transaction member mismatch.");
+          if (["provider_reversed", "reversal_after_payment", "rejected"].includes(prior.status)) return;
+          await db.query(
+            "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency='WORKHUB KSh',offer_id=$3,task_name=$4,raw_event=raw_event || $5::jsonb,updated_at=now() WHERE id=$6",
+            [payoutUsd, reward, offerId, offerName, JSON.stringify(event), prior.id]
+          );
+          await autoCreditRapidReach(db, transactionId, ledger);
+          return;
+        }
+        await db.query(
+          "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) " +
+          "VALUES('rapidoreach',$1,$2,$3,$4,$5,$6,'WORKHUB KSh','provider_confirmed',$7::jsonb) ON CONFLICT(provider,provider_transaction_id) DO NOTHING",
+          [transactionId, memberId, offerId, offerName, payoutUsd, reward, JSON.stringify(event)]
+        );
+        await autoCreditRapidReach(db, transactionId, ledger);
+      });
+      return res.status(200).type("text").send("ok");
+    } catch (e) {
+      console.error("WORKHUB_RAPIDOREACH_CALLBACK_ERROR", e);
+      return res.status(500).type("text").send("retry");
+    }
+  };
+
+  app.get("/api/providers/rapidoreach/callback", callback);
+  app.post("/api/providers/rapidoreach/callback", callback);
+}
+
+module.exports = { registerRapidReach, rapidoreachConfig, generateRapidReachUid, verifyRapidReachHashes, autoCreditRapidReach };
