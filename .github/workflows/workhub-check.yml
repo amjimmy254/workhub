@@ -25,6 +25,8 @@ jobs:
           node --check workspace-routes.js
           node --check finance-routes.js
           node --check provider-routes.js
+          node --check rapidoreach-routes.js
+          node --check test/rapidoreach-routes.test.js
           node --check social-routes.js
           node --check hubstar-reconciliation.js
           node --check growth-routes.js
