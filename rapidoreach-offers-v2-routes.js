@@ -83,6 +83,8 @@ async function ensureRapidReachOffersV2Schema(pool) {
 function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
   const placementId = "plc_rSesc066qjp";
   const adSlotId = "slot_ikt1ThqEVGf";
+  const placementIdConfigured = placementId;
+  const adSlotIdConfigured = adSlotId;
   const enabled = () => String(process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED || "").toLowerCase() === "true";
 
   app.get("/api/my/rapidoreach-offers-v2/status", auth, (req, res) => {
@@ -161,16 +163,31 @@ function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
       const status = String(body.status || "");
       const sandbox = body.sandbox === true;
       const idempotencyKey = String(req.get("Idempotency-Key") || "");
-      if (!["REWARD_PENDING", "REWARD_CONFIRMED", "REWARD_REVERSED"].includes(callbackType) ||
-          !transactionId || transactionId.length > 200 || !placementId || !adSlotId ||
-          !externalUserId || externalUserId.length > 200 || !currency || currency.length > 40 ||
-          !Number.isSafeInteger(amount) || amount < 0 || amount > 1000000000 ||
-          !Number.isSafeInteger(payout) || payout < 0 || payout > 1000000000000 ||
-          !status || status.length > 40 ||
-          (callbackType === "REWARD_REVERSED" && !String(body.originalTransactionId || ""))) {
-        return json(res, { error: "Callback payload is incomplete or invalid." }, 400);
+      const expectedStatus = {
+        REWARD_PENDING: "PENDING",
+        REWARD_CONFIRMED: "CONFIRMED",
+        REWARD_REVERSED: "REVERSED"
+      }[callbackType];
+      if (body.schemaVersion !== "2.0.0" ||
+          !expectedStatus || status !== expectedStatus ||
+          placementId !== placementIdConfigured || adSlotId !== adSlotIdConfigured ||
+          currency !== "Coins" ||
+          !transactionId || transactionId.length > 200 ||
+          !UUID_RE.test(externalUserId) ||
+          !idempotencyKey || idempotencyKey.length > 200 ||
+          !Number.isSafeInteger(amount) || amount <= 0 || amount > 1000000000 ||
+          !Number.isSafeInteger(payout) || payout <= 0 || payout > 1000000000000 ||
+          (callbackType === "REWARD_REVERSED" &&
+            (!String(body.originalTransactionId || "") || String(body.originalTransactionId).length > 200)) ||
+          (callbackType !== "REWARD_REVERSED" && body.originalTransactionId)) {
+        return json(res, { error: "Callback payload is incomplete or does not match the WORKHUB placement configuration." }, 400);
       }
-      const memberId = UUID_RE.test(externalUserId) ? externalUserId : null;
+      const memberId = externalUserId;
+      const member = await pool.query(
+        "SELECT id FROM members WHERE id=$1 AND account_status='active'",
+        [memberId]
+      );
+      if (!member.rowCount) return json(res, { error: "Callback member identity is not recognized." }, 404);
       const occurredAt = body.occurredAt ? new Date(body.occurredAt) : null;
       if (occurredAt && Number.isNaN(occurredAt.getTime())) return json(res, { error: "Invalid occurredAt timestamp." }, 400);
       const keyId = String(req.get("X-RapidReach-Key-Id") || "");
