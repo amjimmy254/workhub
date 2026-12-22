@@ -18,6 +18,19 @@ function rapidoreachConfig(env = process.env) {
   };
 }
 
+const DEFAULT_RAPIDOREACH_IPS = [
+  "62.171.147.161", "161.97.78.55", "173.212.227.149",
+  "75.119.139.250", "75.119.139.251", "89.250.70.73"
+];
+
+function isAllowedRapidReachIp(req, env = process.env) {
+  const configured = String(env.RAPIDOREACH_ALLOWED_IPS || "").trim();
+  const allowed = new Set((configured ? configured.split(",") : DEFAULT_RAPIDOREACH_IPS)
+    .map(value => value.trim()).filter(Boolean));
+  const remote = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+  return allowed.has(remote);
+}
+
 function generateRapidReachUid(memberId, appId, appKey) {
   if (!UUID_RE.test(String(memberId || "")) || !appId || !appKey) throw new Error("RapidoReach UID inputs are incomplete.");
   const checksum = crypto.createHash("md5").update(String(memberId) + "-" + String(appId) + "-" + String(appKey), "utf8").digest("hex");
@@ -132,10 +145,11 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
   const callback = async (req, res) => {
     try {
       const c = rapidoreachConfig();
-      if (!c.transactionKey || !c.appKey) return res.status(503).type("text").send("provider not configured");
+      if (!c.transactionKey || !c.appKey) return res.status(503).type("text").send("0");
+      if (!isAllowedRapidReachIp(req)) return res.status(403).type("text").send("0");
       const p = req.method === "POST" ? { ...(req.query || {}), ...(req.body || {}) } : (req.query || {});
-      if (String(p.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("debug ignored");
-      if (!verifyRapidReachHashes(p, c)) return res.status(403).type("text").send("invalid callback signature");
+      if (String(p.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("1");
+      if (!verifyRapidReachHashes(p, c)) return res.status(403).type("text").send("0");
 
       const transactionId = String(p.transactionId || "").trim();
       const rapidReachUid = String(p.userId || p.RORuserId || "").trim();
@@ -158,10 +172,10 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
           !Number.isFinite(payoutUsd) || payoutUsd < 0 || payoutUsd > 1000000000 ||
           (!completed && !isReversal)) {
         // Non-completion statuses are acknowledged but never credited.
-        if (["P", "F", "QUOTAFULL", "TERMINATION", "QUOTA_FULL"].includes(status)) return res.status(200).type("text").send("ignored");
-        return res.status(400).type("text").send("invalid callback");
+        if (["P", "F", "QUOTAFULL", "TERMINATION", "QUOTA_FULL"].includes(status)) return res.status(200).type("text").send("1");
+        return res.status(400).type("text").send("0");
       }
-      if (!isReversal && (reward <= 0 || payoutUsd <= 0)) return res.status(400).type("text").send("invalid reward");
+      if (!isReversal && (reward <= 0 || payoutUsd <= 0)) return res.status(400).type("text").send("0");
       const offerId = String(p.offerInvitationId || p.offerId || "rapidoreach-survey").slice(0, 180);
       const offerName = String(p.offerTitle || "RapidoReach survey").slice(0, 180);
       const event = {
@@ -211,10 +225,10 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
         );
         await autoCreditRapidReach(db, transactionId, ledger);
       });
-      return res.status(200).type("text").send("ok");
+      return res.status(200).type("text").send("1");
     } catch (e) {
       console.error("WORKHUB_RAPIDOREACH_CALLBACK_ERROR", e);
-      return res.status(500).type("text").send("retry");
+      return res.status(500).type("text").send("0");
     }
   };
 
@@ -222,4 +236,4 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
   app.post("/api/providers/rapidoreach/callback", callback);
 }
 
-module.exports = { registerRapidReach, rapidoreachConfig, generateRapidReachUid, verifyRapidReachHashes, autoCreditRapidReach };
+module.exports = { registerRapidReach, rapidoreachConfig, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp, autoCreditRapidReach };
