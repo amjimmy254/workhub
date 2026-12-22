@@ -155,3 +155,49 @@ test("Offers V2 session binds the authenticated member and rejects non-provider 
     else process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = prior;
   }
 });
+
+
+test("Offers V2 callback rejects mismatched placement, slot, schema and currency", async () => {
+  const { registerRapidReachOffersV2 } = require("../rapidoreach-offers-v2-routes");
+  const callbackSecret = "callback-test-secret";
+  const timestampNow = new Date().toISOString();
+  let databaseTouched = false;
+  const app = { get() {}, post(path, ...args) { if (path.endsWith("/callback")) this.callback = args[args.length - 1]; } };
+  registerRapidReachOffersV2(app, {
+    pool: { query: async () => { databaseTouched = true; return { rowCount: 1, rows: [{ id: "11111111-1111-4111-8111-111111111111" }] }; } },
+    tx: async fn => fn({ query: async () => ({ rowCount: 1, rows: [{ id: 1 }] }) }),
+    json: (res, data, status = 200) => ({ status, data }),
+    auth: (_req, _res, next) => next()
+  });
+  const payload = {
+    schemaVersion: "2.0.0", callbackType: "REWARD_CONFIRMED", transactionId: "rr-tx-1",
+    originalTransactionId: null, placementId: "plc_rSesc066qjp", adSlotId: "slot_ikt1ThqEVGf",
+    externalUserId: "11111111-1111-4111-8111-111111111111", campaignId: "campaign-1",
+    virtualAmountMinorUnits: 50, virtualCurrency: "Coins", usdPayoutMicros: 750000,
+    status: "CONFIRMED", sandbox: true, occurredAt: timestampNow
+  };
+  const invoke = async changes => {
+    const body = { ...payload, ...changes };
+    const nonce = crypto.randomBytes(16).toString("hex");
+    const signature = crypto.createHmac("sha256", callbackSecret)
+      .update(timestampNow + "." + nonce + "." + canonicalJson(body), "utf8").digest("hex");
+    const headers = {
+      "X-RapidReach-Key-Id": "test-key", "X-RapidReach-Timestamp": timestampNow,
+      "X-RapidReach-Nonce": nonce, "X-RapidReach-Signature": signature,
+      "Idempotency-Key": "test-event-" + nonce
+    };
+    return app.callback({ body, get: name => headers[name] || "" }, mockResponse());
+  };
+  const prior = process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET;
+  process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET = callbackSecret;
+  try {
+    assert.equal((await invoke({ placementId: "wrong-placement" })).status, 400);
+    assert.equal((await invoke({ adSlotId: "wrong-slot" })).status, 400);
+    assert.equal((await invoke({ schemaVersion: "1.0.0" })).status, 400);
+    assert.equal((await invoke({ virtualCurrency: "KSh" })).status, 400);
+    assert.equal(databaseTouched, false);
+  } finally {
+    if (prior === undefined) delete process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET;
+    else process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET = prior;
+  }
+});
