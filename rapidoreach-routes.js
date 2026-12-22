@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-const { refundPreMaturityHubstarContribution } = require("./hubstar-reconciliation");
+const { reverseHubstarContribution } = require("./hubstar-reconciliation");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -249,9 +249,9 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
                   }
                 }
                 let hubstarStatus = "not_applicable";
-                const hubstar = await refundPreMaturityHubstarContribution(db, prior, event);
+                const hubstar = await reverseHubstarContribution(db, prior, event);
                 if (hubstar.refunded) hubstarStatus = "recovered_to_fund";
-                else if (hubstar.reason === "already_matured") hubstarStatus = "already_matured";
+                else if (hubstar.reason === "pool_spent") hubstarStatus = "recovery_required";
                 else if (hubstar.reason === "no_contribution") hubstarStatus = "not_applicable";
                 else if (hubstar.reason === "already_reversed") hubstarStatus = "recovered_to_fund";
                 else if (hubstar.reason === "missing_lead") throw new Error("HUBSTAR reversal could not be linked to its original lead.");
