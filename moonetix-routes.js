@@ -85,10 +85,11 @@ function registerMoonetix(app, { pool, tx, auth, json }) {
       }
 
       const rewardKes = Number(rewardRaw);
-      const payoutUsd = /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(payoutRaw) ? Number(payoutRaw) : 0;
-      if (status === "1" && (!Number.isFinite(payoutUsd) || payoutUsd <= 0)) {
-        return res.status(400).type("text").send("missing payout for reconciliation");
-      }
+      // payout is an optional, unsigned reporting macro. Never use it to
+      // determine the member reward; derive a reconciliation estimate from
+      // the signed KSh reward when the macro is absent.
+      const reportedPayoutUsd = /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/.test(payoutRaw) ? Number(payoutRaw) : 0;
+      const payoutUsd = reportedPayoutUsd > 0 ? reportedPayoutUsd : Number((rewardKes / (130 * 0.60)).toFixed(6));
 
       await tx(async db => {
         await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["moonetix:" + txId]);
@@ -111,6 +112,7 @@ function registerMoonetix(app, { pool, tx, auth, json }) {
           reward: rewardRaw,
           status: Number(status),
           payout_usd_reported_unverified: payoutRaw || null,
+          payout_usd_is_provider_reported: reportedPayoutUsd > 0,
           offer_id: offerId,
           offer_name: offerName,
           signature_verified: true,
