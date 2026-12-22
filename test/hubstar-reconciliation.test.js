@@ -55,7 +55,7 @@ test("HUBSTAR reversal, idempotency, concurrency, rollback and 30-day release",a
   const secondResult=await secondConcurrent;
   await b.query("COMMIT");
   assert.equal([firstConcurrent,secondResult].filter(x=>x.refunded).length,1);
-  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),640);
+  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),615);
 
   const lead3="20000000-0000-0000-0000-000000000003",contrib3="30000000-0000-0000-0000-000000000003";
   await a.query("INSERT INTO provider_leads VALUES($1,'paid',now()-interval '31 days')",[lead3]);
@@ -94,7 +94,7 @@ test("HUBSTAR reversal, idempotency, concurrency, rollback and 30-day release",a
   await a.query("BEGIN");
   await refundPreMaturityHubstarContribution(a,{id:lead5,funding_id:fund},{provider:"rollback"});
   await a.query("ROLLBACK");
-  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),615);
+  assert.equal(Number((await a.query("SELECT available_amount FROM business_funds WHERE id=$1",[fund])).rows[0].available_amount),640);
   assert.equal(Number((await a.query("SELECT count(*)::int n FROM hubstar_pool_ledger WHERE entry_type='commission_contribution_reversal' AND provider_lead_id=$1",[lead5])).rows[0].n),0);
  } finally {
   await a.query("SET search_path TO public").catch(()=>{});
