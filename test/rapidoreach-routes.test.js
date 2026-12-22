@@ -1,0 +1,95 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const {
+  registerRapidReach, generateRapidReachUid, verifyRapidReachHashes
+} = require("../rapidoreach-routes");
+
+const appId = "rr-app-123";
+const appKey = "rr-app-key";
+const transactionKey = "rr-transaction-key";
+const memberId = "11111111-1111-4111-8111-111111111111";
+const md5 = value => crypto.createHash("md5").update(value, "utf8").digest("hex");
+
+test("generates the documented server-side RapidoReach UID", () => {
+  const expected = memberId + "-" + appId + "-" + md5(memberId + "-" + appId + "-" + appKey);
+  assert.equal(generateRapidReachUid(memberId, appId, appKey), expected);
+});
+
+test("rejects incomplete or invalid UID inputs", () => {
+  assert.throws(() => generateRapidReachUid("not-a-member", appId, appKey));
+  assert.throws(() => generateRapidReachUid(memberId, appId, ""));
+});
+
+test("verifies RapidoReach transaction and offer hashes", () => {
+  const params = {
+    transactionId: "rr-tx-001",
+    txnHash: md5("rr-tx-001" + transactionKey),
+    offerHash: md5("rr-tx-001" + appKey)
+  };
+  assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
+  assert.equal(verifyRapidReachHashes({ ...params, currencyAmt: "9999" }, { appKey, transactionKey }), true);
+  assert.equal(verifyRapidReachHashes({ ...params, txnHash: "bad" }, { appKey, transactionKey }), false);
+  assert.equal(verifyRapidReachHashes({ ...params, offerHash: "bad" }, { appKey, transactionKey }), false);
+  assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey: "" }), false);
+});
+
+test("accepts the legacy oidHash invitation signature", () => {
+  const params = {
+    transactionId: "rr-tx-002",
+    txnHash: md5("rr-tx-002" + transactionKey),
+    offerInvitationId: "invite-44",
+    oidHash: md5("invite-44" + appKey)
+  };
+  assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
+});
+
+test("stores a verified completion once and acknowledges duplicate callbacks", async () => {
+  const keys = ["RAPIDOREACH_APP_ID", "RAPIDOREACH_APP_KEY", "RAPIDOREACH_TRANSACTION_KEY",
+    "WORKHUB_RAPIDOREACH_APPROVED", "WORKHUB_RAPIDOREACH_AUTO_CREDIT"];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    RAPIDOREACH_APP_ID: appId, RAPIDOREACH_APP_KEY: appKey,
+    RAPIDOREACH_TRANSACTION_KEY: transactionKey,
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_AUTO_CREDIT: "false"
+  });
+  const handlers = {};
+  const app = { get(path, ...args) { handlers["GET " + path] = args[args.length - 1]; },
+    post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
+  const leads = new Map();
+  let inserts = 0;
+  const pool = { query: async sql => ({ rows: [] }) };
+  const tx = async fn => fn({ query: async (sql, args = []) => {
+    if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
+    if (sql.includes("SELECT * FROM provider_leads")) return { rows: leads.has(args[0]) ? [leads.get(args[0])] : [] };
+    if (sql.includes("INSERT INTO provider_leads")) {
+      inserts++;
+      leads.set(args[0], { id: "lead-1", member_id: args[1], status: "provider_confirmed" });
+      return { rows: [] };
+    }
+    return { rows: [] };
+  }});
+  registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(), ledger: async () => {} });
+  const params = {
+    transactionId: "rr-completion-001", userId: memberId, status: "COMPLETE",
+    currencyAmt: "70", amt: "1.00", offerInvitationId: "offer-1",
+    txnHash: md5("rr-completion-001" + transactionKey),
+    offerHash: md5("rr-completion-001" + appKey)
+  };
+  const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
+    type() { return this; }, send(value) { this.body=value; return this; } });
+  const handler = handlers["GET /api/providers/rapidoreach/callback"];
+  const first = makeRes();
+  await handler({ method: "GET", query: params }, first);
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body, "ok");
+  const second = makeRes();
+  await handler({ method: "GET", query: params }, second);
+  assert.equal(second.statusCode, 200);
+  assert.equal(second.body, "ok");
+  assert.equal(inserts, 1);
+  for (const [key, value] of Object.entries(old)) {
+    if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
