@@ -128,7 +128,7 @@ registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt,ledger});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 registerTheoremReach(app,{pool,tx,auth,ledger});
-registerRapidReach(app,{pool,tx,auth,ledger});
+registerRapidReach(app,{pool,tx,auth,admin,ledger});
 const {verifyTikTokSubmission}=registerTikTok(app,{pool,auth,json});
 registerSocial(app,{pool,auth,admin,tx,json,ledger,verifyTikTokSubmission});
 registerGrowth(app,{pool,auth,admin,json});
