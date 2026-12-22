@@ -81,13 +81,13 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
     type() { return this; }, send(value) { this.body=value; return this; } });
   const handler = handlers["GET /api/providers/rapidoreach/callback"];
   const first = makeRes();
-  await handler({ method: "GET", query: params }, first);
+  await handler({ method: "GET", ip: "62.171.147.161", query: params }, first);
   assert.equal(first.statusCode, 200);
-  assert.equal(first.body, "ok");
+  assert.equal(first.body, "1");
   const second = makeRes();
-  await handler({ method: "GET", query: params }, second);
+  await handler({ method: "GET", ip: "62.171.147.161", query: params }, second);
   assert.equal(second.statusCode, 200);
-  assert.equal(second.body, "ok");
+  assert.equal(second.body, "1");
   assert.equal(inserts, 1);
   for (const [key, value] of Object.entries(old)) {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
