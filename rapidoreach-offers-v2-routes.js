@@ -1,0 +1,141 @@
+const crypto = require("crypto");
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  return "{" + Object.keys(value).sort((a, b) => a.localeCompare(b))
+    .map(key => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+}
+
+function safeHexEqual(expected, supplied) {
+  if (!/^[a-f0-9]{64}$/i.test(String(supplied || ""))) return false;
+  const a = Buffer.from(expected, "hex");
+  const b = Buffer.from(String(supplied).toLowerCase(), "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function verifyOffersV2Callback(req, env = process.env) {
+  const secret = String(env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET || "");
+  const expectedKeyId = String(env.RAPIDOREACH_OFFERS_V2_CALLBACK_KEY_ID || "");
+  const keyId = String(req.get("X-RapidReach-Key-Id") || "");
+  const timestamp = String(req.get("X-RapidReach-Timestamp") || "");
+  const nonce = String(req.get("X-RapidReach-Nonce") || "");
+  const signature = String(req.get("X-RapidReach-Signature") || "");
+  const idempotencyKey = String(req.get("Idempotency-Key") || "");
+  if (!secret || !expectedKeyId || keyId !== expectedKeyId || !timestamp || !nonce ||
+      !/^[a-f0-9]{16,128}$/i.test(nonce) || !idempotencyKey || idempotencyKey.length > 200) return false;
+  const time = Date.parse(timestamp);
+  if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 10 * 60 * 1000) return false;
+  const body = req.body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const expected = crypto.createHmac("sha256", secret)
+    .update(timestamp + "." + nonce + "." + canonicalJson(body), "utf8").digest("hex");
+  return safeHexEqual(expected, signature);
+}
+
+async function ensureRapidReachOffersV2Schema(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rapidoreach_offers_v2_events (
+      id bigserial PRIMARY KEY,
+      idempotency_key text NOT NULL UNIQUE,
+      transaction_id text NOT NULL,
+      original_transaction_id text,
+      callback_type text NOT NULL,
+      placement_id text NOT NULL,
+      ad_slot_id text NOT NULL,
+      external_user_id text NOT NULL,
+      member_id uuid,
+      campaign_id text,
+      virtual_amount_minor_units bigint NOT NULL,
+      virtual_currency text NOT NULL,
+      usd_payout_micros bigint NOT NULL,
+      provider_status text NOT NULL,
+      sandbox boolean NOT NULL DEFAULT false,
+      occurred_at timestamptz,
+      processing_status text NOT NULL DEFAULT 'awaiting_reconciliation',
+      payload jsonb NOT NULL,
+      received_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE(transaction_id, callback_type)
+    );
+    CREATE TABLE IF NOT EXISTS rapidoreach_offers_v2_nonces (
+      key_id text NOT NULL,
+      nonce text NOT NULL,
+      received_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY(key_id, nonce)
+    );
+    CREATE INDEX IF NOT EXISTS rapidoreach_offers_v2_events_status_idx
+      ON rapidoreach_offers_v2_events(processing_status, received_at DESC);
+  `);
+}
+
+function registerRapidReachOffersV2(app, { pool, tx, json }) {
+  app.post("/api/providers/rapidoreach/offers-v2/callback", async (req, res) => {
+    try {
+      if (!verifyOffersV2Callback(req)) return json(res, { error: "Invalid or expired callback signature." }, 401);
+      const body = req.body;
+      const callbackType = String(body.callbackType || "");
+      const transactionId = String(body.transactionId || "");
+      const placementId = String(body.placementId || "");
+      const adSlotId = String(body.adSlotId || "");
+      const externalUserId = String(body.externalUserId || "");
+      const currency = String(body.virtualCurrency || "");
+      const amount = Number(body.virtualAmountMinorUnits);
+      const payout = Number(body.usdPayoutMicros);
+      const status = String(body.status || "");
+      const sandbox = body.sandbox === true;
+      const idempotencyKey = String(req.get("Idempotency-Key") || "");
+      if (!["REWARD_PENDING", "REWARD_CONFIRMED", "REWARD_REVERSED"].includes(callbackType) ||
+          !transactionId || transactionId.length > 200 || !placementId || !adSlotId ||
+          !externalUserId || externalUserId.length > 200 || !currency || currency.length > 40 ||
+          !Number.isSafeInteger(amount) || amount < 0 || amount > 1000000000 ||
+          !Number.isSafeInteger(payout) || payout < 0 || payout > 1000000000000 ||
+          !status || status.length > 40 ||
+          (callbackType === "REWARD_REVERSED" && !String(body.originalTransactionId || ""))) {
+        return json(res, { error: "Callback payload is incomplete or invalid." }, 400);
+      }
+      const memberId = UUID_RE.test(externalUserId) ? externalUserId : null;
+      const occurredAt = body.occurredAt ? new Date(body.occurredAt) : null;
+      if (occurredAt && Number.isNaN(occurredAt.getTime())) return json(res, { error: "Invalid occurredAt timestamp." }, 400);
+      const keyId = String(req.get("X-RapidReach-Key-Id") || "");
+      const nonce = String(req.get("X-RapidReach-Nonce") || "");
+      const inserted = await tx(async db => {
+        await db.query("DELETE FROM rapidoreach_offers_v2_nonces WHERE received_at < now() - interval '24 hours'");
+        const nonceResult = await db.query(
+          "INSERT INTO rapidoreach_offers_v2_nonces(key_id,nonce) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING nonce",
+          [keyId, nonce]
+        );
+        if (!nonceResult.rowCount) return { replay: true };
+        const result = await db.query(
+          "INSERT INTO rapidoreach_offers_v2_events(idempotency_key,transaction_id,original_transaction_id,callback_type,placement_id,ad_slot_id,external_user_id,member_id,campaign_id,virtual_amount_minor_units,virtual_currency,usd_payout_micros,provider_status,sandbox,occurred_at,processing_status,payload) " +
+          "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'awaiting_reconciliation',$16::jsonb) " +
+          "ON CONFLICT DO NOTHING RETURNING id",
+          [idempotencyKey, transactionId, body.originalTransactionId || null, callbackType, placementId, adSlotId,
+            externalUserId, memberId, body.campaignId || null, amount, currency, payout, status, sandbox,
+            occurredAt, JSON.stringify(body)]
+        );
+        if (result.rowCount) return { duplicate: false, eventId: result.rows[0].id };
+        const prior = await db.query(
+          "SELECT id FROM rapidoreach_offers_v2_events WHERE idempotency_key=$1 OR (transaction_id=$2 AND callback_type=$3) LIMIT 1",
+          [idempotencyKey, transactionId, callbackType]
+        );
+        return { duplicate: true, eventId: prior.rows[0]?.id || null };
+      });
+      if (inserted.replay) return json(res, { error: "Callback nonce has already been used." }, 409);
+      return json(res, {
+        accepted: true,
+        duplicate: inserted.duplicate,
+        eventId: inserted.eventId,
+        processing: "awaiting_reconciliation",
+        walletCredited: false,
+        sandbox
+      }, 200);
+    } catch (error) {
+      console.error("WORKHUB_RAPIDOREACH_OFFERS_V2_CALLBACK_ERROR", { code: error?.code || "UNKNOWN" });
+      return json(res, { error: "Callback could not be durably recorded; provider may retry." }, 500);
+    }
+  });
+}
+
+module.exports = { canonicalJson, verifyOffersV2Callback, ensureRapidReachOffersV2Schema, registerRapidReachOffersV2 };
