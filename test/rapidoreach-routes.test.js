@@ -34,6 +34,17 @@ test("verifies current RapidoReach offerHash using transactionId and AppKey", ()
   assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey: "" }), false);
 });
 
+test("accepts legacy offerHash signed with offerInvitationId", () => {
+  const params = {
+    transactionId: "rr-tx-legacy",
+    offerInvitationId: "invite-legacy-77",
+    txnHash: md5("rr-tx-legacy" + transactionKey),
+    offerHash: md5("invite-legacy-77" + appKey)
+  };
+  assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
+  assert.equal(verifyRapidReachHashes({ ...params, offerHash: md5("wrong" + appKey) }, { appKey, transactionKey }), false);
+});
+
 test("accepts legacy oidHash invitation signature", () => {
   const params = {
     transactionId: "rr-tx-002",
@@ -42,6 +53,42 @@ test("accepts legacy oidHash invitation signature", () => {
     oidHash: md5("invite-44" + appKey)
   };
   assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
+});
+
+test("acknowledges signed quota-full and termination callbacks without payout fields or user mapping", async () => {
+  const old = {
+    RAPIDOREACH_APP_KEY: process.env.RAPIDOREACH_APP_KEY,
+    RAPIDOREACH_TRANSACTION_KEY: process.env.RAPIDOREACH_TRANSACTION_KEY
+  };
+  process.env.RAPIDOREACH_APP_KEY = appKey;
+  process.env.RAPIDOREACH_TRANSACTION_KEY = transactionKey;
+  try {
+    const handlers = {};
+    const app = { get(path, ...args) { handlers["GET " + path] = args[args.length - 1]; },
+      post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
+    const pool = { query: async () => { throw new Error("screenout must not query member mapping"); } };
+    registerRapidReach(app, { pool, tx: async () => { throw new Error("screenout must not open a transaction"); },
+      auth: (req,res,next) => next(), ledger: async () => {} });
+    const handler = handlers["GET /api/providers/rapidoreach/callback"];
+    const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
+      type() { return this; }, send(value) { this.body=value; return this; } });
+    for (const [i, status] of ["F", "P", "QUOTAFULL", "TERMINATION"].entries()) {
+      const transactionId = "rr-screenout-" + i;
+      const res = makeRes();
+      await handler({ method: "GET", ip: "62.171.147.161", query: {
+        transactionId, status,
+        txnHash: md5(transactionId + transactionKey),
+        offerHash: md5(transactionId + appKey)
+      } }, res);
+      assert.equal(res.statusCode, 200, status);
+      assert.equal(res.body, "1", status);
+    }
+  } finally {
+    if (old.RAPIDOREACH_APP_KEY === undefined) delete process.env.RAPIDOREACH_APP_KEY;
+    else process.env.RAPIDOREACH_APP_KEY = old.RAPIDOREACH_APP_KEY;
+    if (old.RAPIDOREACH_TRANSACTION_KEY === undefined) delete process.env.RAPIDOREACH_TRANSACTION_KEY;
+    else process.env.RAPIDOREACH_TRANSACTION_KEY = old.RAPIDOREACH_TRANSACTION_KEY;
+  }
 });
 
 test("stores a verified completion once and acknowledges duplicate callbacks", async () => {
