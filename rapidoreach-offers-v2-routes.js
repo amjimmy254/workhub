@@ -18,13 +18,16 @@ function safeHexEqual(expected, supplied) {
 
 function verifyOffersV2Callback(req, env = process.env) {
   const secret = String(env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET || "");
+  // Single-key development mode: verify the supplied key ID is present, then
+  // authenticate the request with the one configured secret. Production key
+  // overlap/rotation should configure an explicit expected key ID.
   const expectedKeyId = String(env.RAPIDOREACH_OFFERS_V2_CALLBACK_KEY_ID || "");
   const keyId = String(req.get("X-RapidReach-Key-Id") || "");
   const timestamp = String(req.get("X-RapidReach-Timestamp") || "");
   const nonce = String(req.get("X-RapidReach-Nonce") || "");
   const signature = String(req.get("X-RapidReach-Signature") || "");
   const idempotencyKey = String(req.get("Idempotency-Key") || "");
-  if (!secret || !expectedKeyId || keyId !== expectedKeyId || !timestamp || !nonce ||
+  if (!secret || !keyId || (expectedKeyId && keyId !== expectedKeyId) || !timestamp || !nonce ||
       !/^[a-f0-9]{16,128}$/i.test(nonce) || !idempotencyKey || idempotencyKey.length > 200) return false;
   const time = Date.parse(timestamp);
   if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 10 * 60 * 1000) return false;
