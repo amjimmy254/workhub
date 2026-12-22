@@ -60,7 +60,9 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
       post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
     const leads = new Map();
     let inserts = 0;
-    const pool = { query: async sql => ({ rows: [] }) };
+    const pool = { query: async (sql, args = []) => sql.includes("FROM provider_offer_clicks")
+      ? { rows: [{ member_id: memberId, offer_id: "rapidoreach-wall", offer_name: "RapidoReach survey offerwall" }] }
+      : { rows: [] } };
     const tx = async fn => fn({ query: async (sql, args = []) => {
       if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
       if (sql.includes("SELECT * FROM provider_leads")) return { rows: leads.has(args[0]) ? [leads.get(args[0])] : [] };
@@ -72,8 +74,9 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
       return { rows: [] };
     }});
     registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(), ledger: async () => {} });
+    const rapidReachUid = generateRapidReachUid(memberId, appId, appKey);
     const params = {
-      transactionId: "rr-completion-001", userId: memberId, status: "COMPLETE",
+      transactionId: "rr-completion-001", userId: rapidReachUid, endUserId: memberId, status: "COMPLETE",
       currencyAmt: "70", amt: "1.00", offerInvitationId: "offer-1",
       txnHash: md5("rr-completion-001" + transactionKey),
       offerHash: md5("rr-completion-001" + appKey)
@@ -128,7 +131,10 @@ test("reverses only available earnings and records the unpaid remainder once", a
       funding_id: "fund-1", settlement_id: "settlement-1" };
     const wallet = { id: "wallet-1", earnings_balance: 20, available_balance: 20 };
     let reversalRow = null, walletUpdates = 0, fundRestores = 0, ledgerEntries = [];
-    const pool = { query: async () => ({ rows: [] }) };
+    const rapidReachUid = generateRapidReachUid(memberId, appId, appKey);
+    const pool = { query: async sql => sql.includes("FROM provider_offer_clicks")
+      ? { rows: [{ member_id: memberId, offer_id: "rapidoreach-wall", offer_name: "RapidoReach survey offerwall" }] }
+      : { rows: [] } };
     const tx = async fn => fn({ query: async (sql, args = []) => {
       if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
       if (sql.includes("SELECT * FROM provider_leads")) return { rows: [lead] };
@@ -147,7 +153,7 @@ test("reverses only available earnings and records the unpaid remainder once", a
     registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(),
       ledger: async (db, entry) => { ledgerEntries.push(entry); } });
     const transactionId = "rr-reversal-001";
-    const params = { transactionId, userId: memberId, status: "R", currencyAmt: "-70", amt: "1.00",
+    const params = { transactionId, userId: rapidReachUid, endUserId: memberId, status: "R", currencyAmt: "-70", amt: "1.00",
       txnHash: md5(transactionId + transactionKey), offerHash: md5(transactionId + appKey) };
     const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
       type() { return this; }, send(value) { this.body=value; return this; } });
