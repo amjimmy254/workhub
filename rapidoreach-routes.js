@@ -155,10 +155,14 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
       if (!c.transactionKey || !c.appKey) return res.status(503).type("text").send("0");
       if (!isAllowedRapidReachIp(req)) return res.status(403).type("text").send("0");
       const p = req.method === "POST" ? { ...(req.query || {}), ...(req.body || {}) } : (req.query || {});
-      if (String(p.debug || "").toLowerCase() === "true") return res.status(200).type("text").send("1");
       if (!verifyRapidReachHashes(p, c)) return res.status(403).type("text").send("0");
 
       const transactionId = String(p.transactionId || "").trim();
+      // Dashboard and simulator tests are signed with the same hashes, but must never
+      // resolve a real member, create a provider lead, or credit a WORKHUB wallet.
+      // Acknowledge them only after source-IP and hash verification.
+      const isTestCallback = String(p.test || "").trim() === "1" || /^TEST-/i.test(transactionId);
+      if (isTestCallback) return res.status(200).type("text").send("1");
       const rapidReachUid = String(p.userId || p.RORuserId || "").trim();
       const click = rapidReachUid ? (await pool.query(
         "SELECT member_id,offer_id,offer_name FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='rapidoreach-wall' AND created_at>now()-interval '90 days'",
