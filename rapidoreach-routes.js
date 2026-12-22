@@ -25,12 +25,48 @@ const DEFAULT_RAPIDOREACH_IPS = [
   "75.119.139.250", "75.119.139.251", "89.250.70.73"
 ];
 
+const CLOUDFLARE_IPV4_CIDRS = [
+  "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22",
+  "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18",
+  "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22",
+  "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+  "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22"
+];
+
+function ipv4InCidr(ip, cidr) {
+  const parts = String(ip || "").split(".").map(Number);
+  const [network, prefixText] = cidr.split("/");
+  const base = network.split(".").map(Number);
+  if (parts.length !== 4 || base.length !== 4 ||
+      parts.some(n => !Number.isInteger(n) || n < 0 || n > 255) ||
+      base.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const prefix = Number(prefixText);
+  if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
+  const toInt = octets => octets.reduce((value, octet) => ((value << 8) | octet) >>> 0, 0);
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return ((toInt(parts) & mask) >>> 0) === ((toInt(base) & mask) >>> 0);
+}
+
+function rapidReachClientIp(req) {
+  const direct = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+  const cloudflareClient = String(req.get?.("cf-connecting-ip") || "").trim();
+  const forwarded = String(req.get?.("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  // Render adds its internal proxy hop to X-Forwarded-For. Only use the
+  // Cloudflare visitor header when it matches the first forwarded address
+  // and the next hop is inside Cloudflare's published IPv4 ranges.
+  const cloudflareHop = forwarded[1];
+  const cameThroughCloudflare = cloudflareClient &&
+    forwarded[0] === cloudflareClient &&
+    CLOUDFLARE_IPV4_CIDRS.some(cidr => ipv4InCidr(cloudflareHop, cidr));
+  return cameThroughCloudflare ? cloudflareClient : direct;
+}
+
 function isAllowedRapidReachIp(req, env = process.env) {
   const configured = String(env.RAPIDOREACH_ALLOWED_IPS || "").trim();
   const allowed = new Set([...DEFAULT_RAPIDOREACH_IPS, ...configured.split(",")]
     .map(value => value.trim()).filter(Boolean));
-  const remote = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
-  return allowed.has(remote);
+  return allowed.has(rapidReachClientIp(req));
 }
 
 function generateRapidReachUid(memberId, appId, appKey) {
@@ -182,7 +218,8 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
       if (!isAllowedRapidReachIp(req)) {
         console.warn("WORKHUB_RAPIDOREACH_CALLBACK_REJECTED", {
           reason: "source_ip_not_allowlisted",
-          sourceIp: String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, ""),
+          sourceIp: rapidReachClientIp(req),
+          expressSourceIp: String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, ""),
           forwardedFor: String(req.get("x-forwarded-for") || "").slice(0, 500),
           realIp: String(req.get("x-real-ip") || "").slice(0, 100),
           cfConnectingIp: String(req.get("cf-connecting-ip") || "").slice(0, 100),
