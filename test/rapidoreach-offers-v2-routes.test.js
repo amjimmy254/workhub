@@ -47,3 +47,111 @@ test("rejects missing Key ID, invalid signatures, and missing secret", () => {
   }), false);
   assert.equal(verifyOffersV2Callback(makeReq(), {}), false);
 });
+
+
+const { registerRapidReachOffersV2 } = require("../rapidoreach-offers-v2-routes");
+
+function registerMockRoutes() {
+  const handlers = { get: {}, post: {} };
+  const app = {
+    get(path, ...args) { handlers.get[path] = args[args.length - 1]; },
+    post(path, ...args) { handlers.post[path] = args[args.length - 1]; }
+  };
+  registerRapidReachOffersV2(app, {
+    pool: { query: async () => ({ rowCount: 1, rows: [] }) },
+    tx: async fn => fn({ query: async () => ({ rowCount: 1, rows: [{ id: 1 }] }) }),
+    json: (res, data, status = 200) => ({ status, data }),
+    auth: (_req, _res, next) => next()
+  });
+  return handlers;
+}
+
+function mockResponse() {
+  return { statusCode: 200, status(code) { this.statusCode = code; return this; } };
+}
+
+test("Offers V2 status remains disabled until the explicit approval switch is enabled", () => {
+  const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  try {
+    const handlers = registerMockRoutes();
+    const result = handlers.get["/api/my/rapidoreach-offers-v2/status"]({ user: { id: "member-1" } }, mockResponse());
+    assert.equal(result.data.enabled, false);
+    assert.equal(result.data.placementStatus, "pending_provider_approval");
+  } finally {
+    if (prior === undefined) delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+    else process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = prior;
+  }
+});
+
+test("Offers V2 session refuses to create a session before placement approval", async () => {
+  const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  const originalFetch = global.fetch;
+  let fetchCalled = false;
+  global.fetch = async () => { fetchCalled = true; throw new Error("fetch must not run"); };
+  try {
+    const handlers = registerMockRoutes();
+    const result = await handlers.post["/api/my/rapidoreach-offers-v2/session"](
+      { user: { id: "member-1" }, body: { consentAccepted: true } }, mockResponse()
+    );
+    assert.equal(result.status, 503);
+    assert.equal(fetchCalled, false);
+  } finally {
+    global.fetch = originalFetch;
+    if (prior === undefined) delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+    else process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = prior;
+  }
+});
+
+test("Offers V2 session requires explicit consent after approval", async () => {
+  const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = "true";
+  const originalFetch = global.fetch;
+  let fetchCalled = false;
+  global.fetch = async () => { fetchCalled = true; throw new Error("fetch must not run"); };
+  try {
+    const handlers = registerMockRoutes();
+    const result = await handlers.post["/api/my/rapidoreach-offers-v2/session"](
+      { user: { id: "member-1" }, body: { consentAccepted: false } }, mockResponse()
+    );
+    assert.equal(result.status, 400);
+    assert.equal(fetchCalled, false);
+  } finally {
+    global.fetch = originalFetch;
+    if (prior === undefined) delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+    else process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = prior;
+  }
+});
+
+test("Offers V2 session binds the authenticated member and rejects non-provider hosted URLs", async () => {
+  const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+  process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = "true";
+  const originalFetch = global.fetch;
+  let requestBody;
+  let consentArgs;
+  global.fetch = async (_url, options) => {
+    requestBody = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ hostedOfferwallUrl: "https://evil.example/steal" }) };
+  };
+  try {
+    const handlers = registerMockRoutes();
+    const pool = { query: async (...args) => { consentArgs = args; return { rowCount: 1 }; } };
+    const app = { get() {}, post(path, ...args) { if (path.endsWith("/session")) this.session = args[args.length - 1]; } };
+    registerRapidReachOffersV2(app, {
+      pool, tx: async fn => fn({ query: async () => ({ rowCount: 1, rows: [] }) }),
+      json: (res, data, status = 200) => ({ status, data }), auth: (_req, _res, next) => next()
+    });
+    const result = await app.session({ user: { id: "11111111-1111-4111-8111-111111111111" }, body: { consentAccepted: true } }, mockResponse());
+    assert.equal(requestBody.externalUserId, "11111111-1111-4111-8111-111111111111");
+    assert.equal(requestBody.placementId, "plc_rSesc066qjp");
+    assert.equal(requestBody.adSlotId, "slot_ikt1ThqEVGf");
+    assert.equal(requestBody.packageBundleOrDomain, "workhub.co.ke");
+    assert.equal(consentArgs[1][0], "11111111-1111-4111-8111-111111111111");
+    assert.equal(result.status, 502);
+  } finally {
+    global.fetch = originalFetch;
+    if (prior === undefined) delete process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
+    else process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = prior;
+  }
+});
