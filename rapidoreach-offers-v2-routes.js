@@ -68,12 +68,84 @@ async function ensureRapidReachOffersV2Schema(pool) {
       received_at timestamptz NOT NULL DEFAULT now(),
       PRIMARY KEY(key_id, nonce)
     );
+    CREATE TABLE IF NOT EXISTS rapidoreach_offers_v2_consents (
+      member_id uuid PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+      placement_id text NOT NULL,
+      ad_slot_id text NOT NULL,
+      consent_version text NOT NULL,
+      consented_at timestamptz NOT NULL DEFAULT now()
+    );
     CREATE INDEX IF NOT EXISTS rapidoreach_offers_v2_events_status_idx
       ON rapidoreach_offers_v2_events(processing_status, received_at DESC);
   `);
 }
 
-function registerRapidReachOffersV2(app, { pool, tx, json }) {
+function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
+  const placementId = "plc_rSesc066qjp";
+  const adSlotId = "slot_ikt1ThqEVGf";
+  const enabled = () => String(process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED || "").toLowerCase() === "true";
+
+  app.get("/api/my/rapidoreach-offers-v2/status", auth, (req, res) => {
+    return json(res, {
+      enabled: enabled(),
+      placementStatus: enabled() ? "enabled" : "pending_provider_approval",
+      message: enabled()
+        ? "RapidoReach Offers V2 is available."
+        : "RapidoReach is still reviewing the WORKHUB offer placement."
+    });
+  });
+
+  app.post("/api/my/rapidoreach-offers-v2/session", auth, async (req, res) => {
+    try {
+      if (!enabled()) return json(res, {
+        error: "RapidoReach is still reviewing the WORKHUB offer placement. Offers will open here after approval."
+      }, 503);
+      if (req.body?.consentAccepted !== true) {
+        return json(res, { error: "Please provide consent before opening RapidoReach offers." }, 400);
+      }
+
+      await pool.query(
+        "INSERT INTO rapidoreach_offers_v2_consents(member_id,placement_id,ad_slot_id,consent_version) VALUES($1,$2,$3,$4) " +
+        "ON CONFLICT(member_id) DO UPDATE SET placement_id=EXCLUDED.placement_id,ad_slot_id=EXCLUDED.ad_slot_id,consent_version=EXCLUDED.consent_version,consented_at=now()",
+        [req.user.id, placementId, adSlotId, "rapidoreach-offers-v2-consent-2026-12-22"]
+      );
+
+      const response = await fetch("https://www.rapidoreach.com/sdk/v2/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          placementId,
+          adSlotId,
+          externalUserId: String(req.user.id),
+          platform: "web",
+          sdkVersion: "2.0.0",
+          packageBundleOrDomain: "workhub.co.ke",
+          environment: "production",
+          consent: "GRANTED"
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("WORKHUB_RAPIDOREACH_OFFERS_V2_SESSION_FAILED", { status: response.status });
+        return json(res, { error: "RapidoReach could not create an offer session. Please try again later." }, 502);
+      }
+      const hostedUrl = String(data.hostedOfferwallUrl || "");
+      let parsedUrl;
+      try { parsedUrl = new URL(hostedUrl); } catch {}
+      if (!parsedUrl || parsedUrl.protocol !== "https:" ||
+          !(parsedUrl.hostname === "rapidoreach.com" || parsedUrl.hostname.endsWith(".rapidoreach.com"))) {
+        console.error("WORKHUB_RAPIDOREACH_OFFERS_V2_INVALID_HOSTED_URL");
+        return json(res, { error: "RapidoReach returned an invalid offerwall session." }, 502);
+      }
+      return json(res, { hostedOfferwallUrl: parsedUrl.toString() });
+    } catch (error) {
+      console.error("WORKHUB_RAPIDOREACH_OFFERS_V2_SESSION_ERROR", { code: error?.code || "UNKNOWN" });
+      return json(res, { error: "RapidoReach offers are temporarily unavailable. Please try again." }, 502);
+    }
+  });
+
   app.post("/api/providers/rapidoreach/offers-v2/callback", async (req, res) => {
     try {
       if (!verifyOffersV2Callback(req)) return json(res, { error: "Invalid or expired callback signature." }, 401);
