@@ -39,6 +39,11 @@ function generateRapidReachUid(memberId, appId, appKey) {
   return String(memberId) + "-" + String(appId) + "-" + checksum;
 }
 
+function isRapidReachTestCallback(params = {}) {
+  const transactionId = String(params.transactionId || "").trim();
+  return String(params.test || "").trim() === "1" || /^TEST[-_]/i.test(transactionId);
+}
+
 function verifyRapidReachHashes(params, config) {
   const transactionId = String(params.transactionId || "").trim();
   if (!transactionId || transactionId.length > 200 || !config.appKey || !config.transactionKey) return false;
@@ -170,17 +175,31 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
   const callback = async (req, res) => {
     try {
       const c = rapidoreachConfig();
-      if (!c.transactionKey || !c.appKey) return res.status(503).type("text").send("0");
-      if (!isAllowedRapidReachIp(req)) return res.status(403).type("text").send("0");
+      if (!c.transactionKey || !c.appKey) {
+        console.warn("WORKHUB_RAPIDOREACH_CALLBACK_REJECTED", { reason: "missing_callback_credentials" });
+        return res.status(503).type("text").send("0");
+      }
+      if (!isAllowedRapidReachIp(req)) {
+        console.warn("WORKHUB_RAPIDOREACH_CALLBACK_REJECTED", {
+          reason: "source_ip_not_allowlisted",
+          sourceIp: String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "")
+        });
+        return res.status(403).type("text").send("0");
+      }
       const p = req.method === "POST" ? { ...(req.query || {}), ...(req.body || {}) } : (req.query || {});
-      if (!verifyRapidReachHashes(p, c)) return res.status(403).type("text").send("0");
+      if (!verifyRapidReachHashes(p, c)) {
+        console.warn("WORKHUB_RAPIDOREACH_CALLBACK_REJECTED", {
+          reason: "callback_hash_validation_failed",
+          transactionId: String(p.transactionId || "").slice(0, 200)
+        });
+        return res.status(403).type("text").send("0");
+      }
 
       const transactionId = String(p.transactionId || "").trim();
-      // Dashboard and simulator tests are signed with the same hashes, but must never
-      // resolve a real member, create a provider lead, or credit a WORKHUB wallet.
-      // Acknowledge them only after source-IP and hash verification.
-      const isTestCallback = String(p.test || "").trim() === "1" || /^TEST-/i.test(transactionId);
-      if (isTestCallback) return res.status(200).type("text").send("1");
+      // Dashboard and simulator tests may use TEST_ or TEST- transaction IDs.
+      // They are acknowledged only after source-IP and hash verification and never
+      // resolve a member, create a provider lead, or credit a WORKHUB wallet.
+      if (isRapidReachTestCallback(p)) return res.status(200).type("text").send("1");
 
       // Screenouts and quota-full events are not payable completions. Once their
       // source IP and hashes are verified, acknowledge them without requiring a
@@ -350,4 +369,4 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
   app.post("/api/providers/rapidoreach/callback", callback);
 }
 
-module.exports = { registerRapidReach, rapidoreachConfig, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp, autoCreditRapidReach };
+module.exports = { registerRapidReach, rapidoreachConfig, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp, isRapidReachTestCallback, autoCreditRapidReach };
