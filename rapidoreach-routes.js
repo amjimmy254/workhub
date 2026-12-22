@@ -41,17 +41,24 @@ function verifyRapidReachHashes(params, config) {
   const transactionId = String(params.transactionId || "").trim();
   if (!transactionId || transactionId.length > 200 || !config.appKey || !config.transactionKey) return false;
 
-  // Current RapidoReach survey callback reference.
-  const expectedTxnHash = crypto.createHash("md5").update(transactionId + config.transactionKey, "utf8").digest("hex");
+  const expectedTxnHash = crypto.createHash("md5")
+    .update(transactionId + config.transactionKey, "utf8").digest("hex");
+  if (!safeEqual(expectedTxnHash, params.txnHash)) return false;
+
+  // RapidoReach's current callback contract uses transactionId + AppKey.
+  // The legacy guide's oidHash/oiHash variant uses offerInvitationId + AppKey.
+  if (params.offerHash) {
+    const expectedOfferHash = crypto.createHash("md5")
+      .update(transactionId + config.appKey, "utf8").digest("hex");
+    return safeEqual(expectedOfferHash, params.offerHash);
+  }
+
   const offerInvitationId = String(params.offerInvitationId || "").trim();
-  if (!offerInvitationId) return false;
-  // RapidoReach's callback guide defines the offer hash over the invitation ID
-  // (not the transaction ID); older examples call this oidHash or oiHash.
-  const expectedOfferHash = crypto.createHash("md5")
+  const legacyHash = params.oidHash || params.oiHash;
+  if (!offerInvitationId || !legacyHash) return false;
+  const expectedLegacyHash = crypto.createHash("md5")
     .update(offerInvitationId + config.appKey, "utf8").digest("hex");
-  const txnHashOk = safeEqual(expectedTxnHash, params.txnHash);
-  const suppliedOfferHash = params.offerHash || params.oidHash || params.oiHash;
-  return txnHashOk && safeEqual(expectedOfferHash, suppliedOfferHash);
+  return safeEqual(expectedLegacyHash, legacyHash);
 }
 
 async function autoCreditRapidReach(db, transactionId, ledger) {
