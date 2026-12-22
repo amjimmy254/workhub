@@ -30,18 +30,15 @@ function verifyRapidReachHashes(params, config) {
 
   // Current RapidoReach survey callback reference.
   const expectedTxnHash = crypto.createHash("md5").update(transactionId + config.transactionKey, "utf8").digest("hex");
-  const expectedOfferHash = crypto.createHash("md5").update(transactionId + config.appKey, "utf8").digest("hex");
+  const offerInvitationId = String(params.offerInvitationId || "").trim();
+  if (!offerInvitationId) return false;
+  // RapidoReach's callback guide defines the offer hash over the invitation ID
+  // (not the transaction ID); older examples call this oidHash or oiHash.
+  const expectedOfferHash = crypto.createHash("md5")
+    .update(offerInvitationId + config.appKey, "utf8").digest("hex");
   const txnHashOk = safeEqual(expectedTxnHash, params.txnHash);
-  let offerHashOk = safeEqual(expectedOfferHash, params.offerHash);
-
-  // Compatibility with the original callback contract, which names the
-  // invitation hash oidHash and signs offerInvitationId + ApplicationKey.
-  if (!offerHashOk && params.offerInvitationId && params.oidHash) {
-    const expectedOidHash = crypto.createHash("md5")
-      .update(String(params.offerInvitationId) + config.appKey, "utf8").digest("hex");
-    offerHashOk = safeEqual(expectedOidHash, params.oidHash);
-  }
-  return txnHashOk && offerHashOk;
+  const suppliedOfferHash = params.offerHash || params.oidHash || params.oiHash;
+  return txnHashOk && safeEqual(expectedOfferHash, suppliedOfferHash);
 }
 
 async function autoCreditRapidReach(db, transactionId, ledger) {
