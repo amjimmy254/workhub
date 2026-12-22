@@ -21,11 +21,11 @@ test("rejects incomplete or invalid UID inputs", () => {
   assert.throws(() => generateRapidReachUid(memberId, appId, ""));
 });
 
-test("verifies RapidoReach transaction and offer hashes", () => {
+test("verifies current RapidoReach offerHash using transactionId and AppKey", () => {
   const params = {
     transactionId: "rr-tx-001", offerInvitationId: "invite-1",
     txnHash: md5("rr-tx-001" + transactionKey),
-    offerHash: md5("invite-1" + appKey)
+    offerHash: md5("rr-tx-001" + appKey)
   };
   assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
   assert.equal(verifyRapidReachHashes({ ...params, currencyAmt: "9999" }, { appKey, transactionKey }), true);
@@ -34,7 +34,7 @@ test("verifies RapidoReach transaction and offer hashes", () => {
   assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey: "" }), false);
 });
 
-test("accepts the legacy oidHash invitation signature", () => {
+test("accepts legacy oidHash invitation signature", () => {
   const params = {
     transactionId: "rr-tx-002",
     txnHash: md5("rr-tx-002" + transactionKey),
@@ -54,42 +54,45 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
     WORKHUB_RAPIDOREACH_APPROVED: "true",
     WORKHUB_RAPIDOREACH_AUTO_CREDIT: "false"
   });
-  const handlers = {};
-  const app = { get(path, ...args) { handlers["GET " + path] = args[args.length - 1]; },
-    post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
-  const leads = new Map();
-  let inserts = 0;
-  const pool = { query: async sql => ({ rows: [] }) };
-  const tx = async fn => fn({ query: async (sql, args = []) => {
-    if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
-    if (sql.includes("SELECT * FROM provider_leads")) return { rows: leads.has(args[0]) ? [leads.get(args[0])] : [] };
-    if (sql.includes("INSERT INTO provider_leads")) {
-      inserts++;
-      leads.set(args[0], { id: "lead-1", member_id: args[1], status: "provider_confirmed" });
+  try {
+    const handlers = {};
+    const app = { get(path, ...args) { handlers["GET " + path] = args[args.length - 1]; },
+      post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
+    const leads = new Map();
+    let inserts = 0;
+    const pool = { query: async sql => ({ rows: [] }) };
+    const tx = async fn => fn({ query: async (sql, args = []) => {
+      if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
+      if (sql.includes("SELECT * FROM provider_leads")) return { rows: leads.has(args[0]) ? [leads.get(args[0])] : [] };
+      if (sql.includes("INSERT INTO provider_leads")) {
+        inserts++;
+        leads.set(args[0], { id: "lead-1", member_id: args[1], status: "provider_confirmed" });
+        return { rows: [] };
+      }
       return { rows: [] };
+    }});
+    registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(), ledger: async () => {} });
+    const params = {
+      transactionId: "rr-completion-001", userId: memberId, status: "COMPLETE",
+      currencyAmt: "70", amt: "1.00", offerInvitationId: "offer-1",
+      txnHash: md5("rr-completion-001" + transactionKey),
+      offerHash: md5("rr-completion-001" + appKey)
+    };
+    const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
+      type() { return this; }, send(value) { this.body=value; return this; } });
+    const handler = handlers["GET /api/providers/rapidoreach/callback"];
+    const first = makeRes();
+    await handler({ method: "GET", ip: "62.171.147.161", query: params }, first);
+    assert.equal(first.statusCode, 200);
+    assert.equal(first.body, "1");
+    const second = makeRes();
+    await handler({ method: "GET", ip: "62.171.147.161", query: params }, second);
+    assert.equal(second.statusCode, 200);
+    assert.equal(second.body, "1");
+    assert.equal(inserts, 1);
+  } finally {
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
-    return { rows: [] };
-  }});
-  registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(), ledger: async () => {} });
-  const params = {
-    transactionId: "rr-completion-001", userId: memberId, status: "COMPLETE",
-    currencyAmt: "70", amt: "1.00", offerInvitationId: "offer-1",
-    txnHash: md5("rr-completion-001" + transactionKey),
-    offerHash: md5("offer-1" + appKey)
-  };
-  const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
-    type() { return this; }, send(value) { this.body=value; return this; } });
-  const handler = handlers["GET /api/providers/rapidoreach/callback"];
-  const first = makeRes();
-  await handler({ method: "GET", ip: "62.171.147.161", query: params }, first);
-  assert.equal(first.statusCode, 200);
-  assert.equal(first.body, "1");
-  const second = makeRes();
-  await handler({ method: "GET", ip: "62.171.147.161", query: params }, second);
-  assert.equal(second.statusCode, 200);
-  assert.equal(second.body, "1");
-  assert.equal(inserts, 1);
-  for (const [key, value] of Object.entries(old)) {
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
 });
