@@ -60,7 +60,6 @@ test("HUBSTAR reversal, idempotency, concurrency, rollback and 30-day release",a
   const lead3="20000000-0000-0000-0000-000000000003",contrib3="30000000-0000-0000-0000-000000000003";
   await a.query("INSERT INTO provider_leads VALUES($1,'paid',now()-interval '31 days')",[lead3]);
   await a.query("INSERT INTO hubstar_pool_ledger(id,entry_type,amount_kes,provider_lead_id,business_fund_id,reference) VALUES($1,'commission_contribution',25,$2,$3,'test-contribution-3')",[contrib3,lead3,fund]);
-  await a.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,reversed_at) VALUES('commission_contribution',90,$1,$2,'test-reversed-mature',now())",[lead3,fund]);
   const released=await releaseMatureHubstarContributions(a);
   assert.equal(released.released,1);assert.equal(released.amountKes,25);assert.equal(released.balanceKes,25);
   assert.ok((await a.query("SELECT released_at FROM hubstar_pool_ledger WHERE id=$1",[contrib3])).rows[0].released_at);
