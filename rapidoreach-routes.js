@@ -127,7 +127,22 @@ async function autoCreditRapidReach(db, transactionId, ledger) {
   return true;
 }
 
-function registerRapidReach(app, { pool, tx, auth, ledger }) {
+function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
+  app.get("/api/admin/provider-reversals", auth, admin, async (req, res) => {
+    try {
+      const limit = Math.min(200, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+      const rows = await pool.query(
+        "SELECT r.id,r.provider_lead_id,r.member_id,m.username,m.email,l.provider,l.provider_transaction_id,l.task_name," +
+        "r.original_reward_kes,r.recovered_from_wallet_kes,r.outstanding_member_kes,r.hubstar_recovery_status,r.details,r.created_at,r.updated_at " +
+        "FROM provider_reward_reversals r JOIN provider_leads l ON l.id=r.provider_lead_id " +
+        "JOIN members m ON m.id=r.member_id ORDER BY r.created_at DESC LIMIT $1", [limit]
+      );
+      return res.set("Cache-Control", "no-store").json({ reversals: rows.rows });
+    } catch (e) {
+      console.error("WORKHUB_PROVIDER_REVERSALS_ADMIN_ERROR", e);
+      return res.status(500).json({ error: "Could not load provider reversal reconciliation records." });
+    }
+  });
   app.get("/api/my/rapidoreach-wall", auth, async (req, res) => {
     try {
       const c = rapidoreachConfig();
