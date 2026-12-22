@@ -170,8 +170,11 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
         "SELECT member_id,offer_id,offer_name FROM provider_offer_clicks WHERE click_token=$1 AND offer_id='rapidoreach-wall' AND created_at>now()-interval '90 days'",
         [rapidReachUid]
       )).rows[0] : null;
-      const directTestMemberId = UUID_RE.test(rapidReachUid) ? rapidReachUid : "";
-      const memberId = String(click?.member_id || directTestMemberId).trim();
+      const memberId = String(click?.member_id || "").trim();
+      const endUserId = String(p.endUserId || "").trim();
+      if (endUserId && (!UUID_RE.test(endUserId) || endUserId !== memberId)) {
+        return res.status(400).type("text").send("0");
+      }
       const status = String(p.status || p.cmd || "").trim().toUpperCase();
       const rewardRaw = String(p.currencyAmt ?? "").trim();
       const payoutRaw = String(p.amt ?? "").trim();
@@ -192,7 +195,7 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
       const offerId = String(p.offerInvitationId || p.offerId || "rapidoreach-survey").slice(0, 180);
       const offerName = String(p.offerTitle || "RapidoReach survey").slice(0, 180);
       const event = {
-        userId: rapidReachUid, transactionId, status, currencyAmt: rewardRaw, amt: payoutRaw,
+        userId: rapidReachUid, endUserId: endUserId || null, transactionId, status, currencyAmt: rewardRaw, amt: payoutRaw,
         offerInvitationId: p.offerInvitationId || null, offerTitle: offerName, signature_verified: true
       };
 
