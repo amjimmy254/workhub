@@ -22,8 +22,8 @@ function moonetixConfig(env = process.env) {
     linkSalt: String(env.MOONETIX_LINK_HASH_SALT || "").trim(),
     postbackSecret: String(env.MOONETIX_POSTBACK_SECRET || "").trim(),
     enabled: env.WORKHUB_MOONETIX_ENABLED === "true",
-    kesPerUsd: Number(env.MOONETIX_KES_PER_USD || 130),
-    memberSharePercent: Number(env.MOONETIX_MEMBER_SHARE_PERCENT || 60)
+    kesPerUsd: 130,
+    memberSharePercent: 60
   };
 }
 
