@@ -198,7 +198,16 @@ function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
           "INSERT INTO rapidoreach_offers_v2_nonces(key_id,nonce) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING nonce",
           [keyId, nonce]
         );
-        if (!nonceResult.rowCount) return { replay: true };
+        if (!nonceResult.rowCount) {
+          const replayed = await db.query(
+            "SELECT id,payload FROM rapidoreach_offers_v2_events WHERE idempotency_key=$1 OR (transaction_id=$2 AND callback_type=$3) LIMIT 1",
+            [idempotencyKey, transactionId, callbackType]
+          );
+          if (replayed.rowCount && canonicalJson(replayed.rows[0].payload) === canonicalJson(body)) {
+            return { duplicate: true, eventId: replayed.rows[0].id };
+          }
+          return { replay: true };
+        }
         const result = await db.query(
           "INSERT INTO rapidoreach_offers_v2_events(idempotency_key,transaction_id,original_transaction_id,callback_type,placement_id,ad_slot_id,external_user_id,member_id,campaign_id,virtual_amount_minor_units,virtual_currency,usd_payout_micros,provider_status,sandbox,occurred_at,processing_status,payload) " +
           "VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'awaiting_reconciliation',$16::jsonb) " +
