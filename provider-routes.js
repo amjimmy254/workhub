@@ -73,6 +73,22 @@ async function ensureProviderSchema(pool) {
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS hubstar_pool_ledger_reversal_once_idx ON hubstar_pool_ledger(reversal_of_id) WHERE reversal_of_id IS NOT NULL");
   await pool.query("CREATE INDEX IF NOT EXISTS hubstar_pool_ledger_created_idx ON hubstar_pool_ledger(created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_leads_member_created ON provider_leads(member_id,created_at DESC)");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS provider_reward_reversals (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      provider_lead_id uuid NOT NULL UNIQUE REFERENCES provider_leads(id) ON DELETE RESTRICT,
+      member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
+      original_reward_kes bigint NOT NULL CHECK(original_reward_kes > 0),
+      recovered_from_wallet_kes bigint NOT NULL DEFAULT 0 CHECK(recovered_from_wallet_kes >= 0),
+      outstanding_member_kes bigint NOT NULL DEFAULT 0 CHECK(outstanding_member_kes >= 0),
+      hubstar_recovery_status text NOT NULL DEFAULT 'not_applicable'
+        CHECK(hubstar_recovery_status IN ('not_applicable','recovered_to_fund','already_matured','recovery_required')),
+      details jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS provider_reward_reversals_member_created_idx ON provider_reward_reversals(member_id,created_at DESC)");
 }
 
 const {refundPreMaturityHubstarContribution,releaseMatureHubstarContributions}=require("./hubstar-reconciliation");
