@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const {
-  registerRapidReach, generateRapidReachUid, verifyRapidReachHashes
+  registerRapidReach, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp
 } = require("../rapidoreach-routes");
 
 const appId = "rr-app-123";
@@ -169,4 +169,11 @@ test("reverses only available earnings and records the unpaid remainder once", a
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
+});
+
+
+test("custom RapidoReach IP configuration cannot remove documented provider IPs", () => {
+  assert.equal(isAllowedRapidReachIp({ ip: "62.171.147.161" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), true);
+  assert.equal(isAllowedRapidReachIp({ ip: "203.0.113.10" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), true);
+  assert.equal(isAllowedRapidReachIp({ ip: "198.51.100.20" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), false);
 });
