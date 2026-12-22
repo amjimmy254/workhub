@@ -64,7 +64,7 @@ function verifyRapidReachHashes(params, config) {
 }
 
 async function autoCreditRapidReach(db, transactionId, ledger) {
-  if (process.env.WORKHUB_RAPIDOREACH_AUTO_CREDIT !== "true") return false;
+  if (process.env.WORKHUB_RAPIDOREACH_APPROVED !== "true" || process.env.WORKHUB_RAPIDOREACH_AUTO_CREDIT !== "true") return false;
   const lead = (await db.query(
     "SELECT * FROM provider_leads WHERE provider='rapidoreach' AND provider_transaction_id=$1 FOR UPDATE",
     [transactionId]
