@@ -770,7 +770,9 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const leadRate=l.provider==="moonetix"?130:rate;
       const leadMemberShare=l.provider==="moonetix"?60:memberShare;
       const leadOwnerShare=l.provider==="moonetix"?40:ownerShare;
-      const grossKes=Math.round(Number(l.provider_payout_usd||0)*leadRate);
+      const grossKes=l.provider==="moonetix"
+        ? Math.round(Number(l.provider_reward_value||0)/0.60)
+        : Math.round(Number(l.provider_payout_usd||0)*leadRate);
       const fixedReward=["theoremreach","moonetix"].includes(l.provider);
       const calculatedRewardKes=fixedReward
         ? Math.round(Number(l.provider_reward_value||0))
@@ -796,7 +798,9 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const payoutUsd=Number(lead.provider_payout_usd);
         if(!Number.isFinite(payoutUsd)||payoutUsd<=0)throw Error("This provider did not report a valid USD payout. No reward can be calculated.");
         if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(memberShare)||!Number.isFinite(ownerShare)||Math.abs(memberShare+ownerShare-100)>0.0001)throw Error("Provider reward settings are invalid. Check the admin payout settings.");
-        const grossKes=Math.round(payoutUsd*rate);
+        const grossKes=lead.provider==="moonetix"
+          ? Math.round(Number(lead.provider_reward_value||0)/0.60)
+          : Math.round(payoutUsd*rate);
         // TheoremReach and Moonetix send the final member-currency reward. Do not
         // apply WORKHUB's member split a second time. Moonetix payout is unsigned
         // metadata, so admins must reconcile it against the provider report before approval.
