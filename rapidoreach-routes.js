@@ -270,11 +270,6 @@ function registerRapidReach(app, { pool, tx, auth, ledger }) {
                     : "RapidoReach reversed a KSh " + originalReward.toLocaleString("en-KE") +
                       " reward. The amount was removed from your available earnings."]
                 );
-                await db.query(
-                  "INSERT INTO admin_audit_logs(action,target_type,target_id,details) VALUES('rapidoreach_reward_reversed','provider_lead',$1,$2::jsonb)",
-                  [prior.id, JSON.stringify({ memberId: prior.member_id, transactionId, originalRewardKes: originalReward,
-                    recoveredFromWalletKes: recovered, outstandingMemberKes: outstanding, hubstarRecoveryStatus: hubstarStatus })]
-                );
               }
             } else {
               await db.query(
