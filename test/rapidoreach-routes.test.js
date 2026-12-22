@@ -23,9 +23,9 @@ test("rejects incomplete or invalid UID inputs", () => {
 
 test("verifies RapidoReach transaction and offer hashes", () => {
   const params = {
-    transactionId: "rr-tx-001",
+    transactionId: "rr-tx-001", offerInvitationId: "invite-1",
     txnHash: md5("rr-tx-001" + transactionKey),
-    offerHash: md5("rr-tx-001" + appKey)
+    offerHash: md5("invite-1" + appKey)
   };
   assert.equal(verifyRapidReachHashes(params, { appKey, transactionKey }), true);
   assert.equal(verifyRapidReachHashes({ ...params, currencyAmt: "9999" }, { appKey, transactionKey }), true);
@@ -75,7 +75,7 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
     transactionId: "rr-completion-001", userId: memberId, status: "COMPLETE",
     currencyAmt: "70", amt: "1.00", offerInvitationId: "offer-1",
     txnHash: md5("rr-completion-001" + transactionKey),
-    offerHash: md5("rr-completion-001" + appKey)
+    offerHash: md5("offer-1" + appKey)
   };
   const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
     type() { return this; }, send(value) { this.body=value; return this; } });
