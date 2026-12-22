@@ -113,3 +113,60 @@ test("stores a verified completion once and acknowledges duplicate callbacks", a
     }
   }
 });
+
+
+test("reverses only available earnings and records the unpaid remainder once", async () => {
+  const keys = ["RAPIDOREACH_APP_KEY", "RAPIDOREACH_TRANSACTION_KEY", "WORKHUB_RAPIDOREACH_AUTO_CREDIT"];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, { RAPIDOREACH_APP_KEY: appKey, RAPIDOREACH_TRANSACTION_KEY: transactionKey,
+    WORKHUB_RAPIDOREACH_AUTO_CREDIT: "false" });
+  try {
+    const handlers = {};
+    const app = { get(path, ...args) { handlers["GET " + path] = args[args.length - 1]; },
+      post(path, ...args) { handlers["POST " + path] = args[args.length - 1]; } };
+    const lead = { id: "lead-paid-1", member_id: memberId, status: "paid", reward_kes: 70,
+      funding_id: "fund-1", settlement_id: "settlement-1" };
+    const wallet = { id: "wallet-1", earnings_balance: 20, available_balance: 20 };
+    let reversalRow = null, walletUpdates = 0, fundRestores = 0, ledgerEntries = [];
+    const pool = { query: async () => ({ rows: [] }) };
+    const tx = async fn => fn({ query: async (sql, args = []) => {
+      if (sql.includes("SELECT id FROM members")) return { rows: [{ id: memberId }] };
+      if (sql.includes("SELECT * FROM provider_leads")) return { rows: [lead] };
+      if (sql.includes("SELECT * FROM provider_reward_reversals")) return { rows: reversalRow ? [reversalRow] : [] };
+      if (sql.includes("SELECT * FROM wallets")) return { rows: [wallet] };
+      if (sql.includes("SELECT id,amount_kes,business_fund_id,released_at,reversed_at FROM hubstar_pool_ledger")) return { rows: [] };
+      if (sql.includes("INSERT INTO provider_reward_reversals")) {
+        reversalRow = { provider_lead_id: args[0], original_reward_kes: args[2],
+          recovered_from_wallet_kes: args[3], outstanding_member_kes: args[4] };
+        return { rows: [] };
+      }
+      if (sql.includes("UPDATE wallets SET earnings_balance")) { walletUpdates++; return { rows: [] }; }
+      if (sql.includes("UPDATE business_funds SET available_amount=available_amount+")) { fundRestores++; return { rows: [] }; }
+      return { rows: [] };
+    }});
+    registerRapidReach(app, { pool, tx, auth: (req,res,next) => next(),
+      ledger: async (db, entry) => { ledgerEntries.push(entry); } });
+    const transactionId = "rr-reversal-001";
+    const params = { transactionId, userId: memberId, status: "R", currencyAmt: "-70", amt: "1.00",
+      txnHash: md5(transactionId + transactionKey), offerHash: md5(transactionId + appKey) };
+    const makeRes = () => ({ statusCode: 200, status(n) { this.statusCode=n; return this; },
+      type() { return this; }, send(value) { this.body=value; return this; } });
+    const handler = handlers["GET /api/providers/rapidoreach/callback"];
+    for (let i = 0; i < 2; i++) {
+      const res = makeRes();
+      await handler({ method: "GET", ip: "62.171.147.161", query: params }, res);
+      assert.equal(res.statusCode, 200);
+    }
+    assert.equal(walletUpdates, 1, "duplicate reversal must not debit the wallet twice");
+    assert.equal(fundRestores, 1, "recovered wallet funds must be restored once");
+    assert.equal(ledgerEntries.length, 1);
+    assert.equal(ledgerEntries[0].amount, -20);
+    assert.equal(reversalRow.original_reward_kes, 70);
+    assert.equal(reversalRow.recovered_from_wallet_kes, 20);
+    assert.equal(reversalRow.outstanding_member_kes, 50);
+  } finally {
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
