@@ -396,7 +396,7 @@ async function loadProviderOffers(){
   if(!providerOffersCache.length){status.textContent="No eligible partner offers are available for your account right now. Availability depends on provider approval, live campaigns and your eligibility. Check again later.";return;}
   status.textContent="Offers supplied by "+(d.provider||"a connected partner")+". Search, filter and sort the campaigns available to your account.";
   const cpPanel=$("#cpagripWallPanel"),cpStatus=$("#cpagripWallStatus"),cpButton=$("#cpagripWallOpen"),cp=d.cpagrip||{};
-  if(cpPanel)cpPanel.hidden=false;
+  if(cpPanel)cpPanel.hidden=!cp.canLaunch;
   if(cpStatus)cpStatus.textContent=cp.message||"CPAGrip offers are awaiting provider approval.";
   if(cpButton){
    cpButton.disabled=!cp.canLaunch;
