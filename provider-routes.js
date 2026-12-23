@@ -184,7 +184,6 @@ function providerConnectionStatus(env = process.env) {
   const pubscaleReady = truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") && /^[0-9]{8}$/.test(String(env.PUBSCALE_OFFERWALL_APP_ID || "").trim()) && present("PUBSCALE_OFFERWALL_PUB_KEY");
   const bitlabsReady = truth("WORKHUB_BITLABS_ENABLED") && truth("WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED") && present("BITLABS_APP_TOKEN") && present("BITLABS_APP_SECRET");
   const timewallCallbackReady = present("TIMEWALL_SECRET_KEY");
-  const moonetixReady = truth("WORKHUB_MOONETIX_ENABLED") && present("MOONETIX_APP_ID") && present("MOONETIX_LINK_HASH_SALT") && present("MOONETIX_POSTBACK_SECRET");
   const cpagrip = cpagripConfig(env);
 
   return {
@@ -193,7 +192,6 @@ function providerConnectionStatus(env = process.env) {
     bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
     timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
     cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." },
-    moonetix: { status: moonetixReady ? "configured" : (truth("WORKHUB_MOONETIX_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: moonetixReady, callbackConfigured: present("MOONETIX_POSTBACK_SECRET"), message: moonetixReady ? "Moonetix signed offerwall and postback are configured. Rewards still require settlement reconciliation before payout." : "Moonetix is not enabled until its app ID, link hash salt and postback secret are securely configured." },
     theoremreach: { status: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(env.THEOREMREACH_PLACEMENT_ID || "").trim()) ? "configured" : (truth("WORKHUB_THEOREMREACH_APPROVED") ? "credentials_required" : "pending_approval"), canLaunch: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(env.THEOREMREACH_PLACEMENT_ID || "").trim()), callbackConfigured: present("THEOREMREACH_SECRET_KEY"), message: truth("WORKHUB_THEOREMREACH_APPROVED") ? "Approval is recorded; add the TheoremReach placement ID and confirm app credentials and callback signing key to enable the survey wall." : "TheoremReach is awaiting publisher approval. Callback endpoints are installed but rewards remain inactive until approval and credentials are configured." }
   };
 }
@@ -767,13 +765,14 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     const memberShare=Number(settings.rows[0]?.provider_member_share_percent??43);
     const ownerShare=Number(settings.rows[0]?.provider_owner_share_percent??57);
     const leads=r.rows.map(l=>{
-      const leadRate=l.provider==="moonetix"?130:rate;
-      const leadMemberShare=l.provider==="moonetix"?60:memberShare;
-      const leadOwnerShare=l.provider==="moonetix"?40:ownerShare;
-      const grossKes=l.provider==="moonetix"
-        ? Math.round(Number(l.provider_reward_value||0)/0.60)
-        : Math.round(Number(l.provider_payout_usd||0)*leadRate);
-      const fixedReward=["theoremreach","moonetix"].includes(l.provider);
+      // Retain legacy Moonetix transactions for financial audit only; the retired
+      // integration has no live reward calculation or approval path.
+      if(l.provider==="moonetix") return {...l,integrationRetired:true,calculatedGrossKes:null,calculatedRewardKes:null,calculationRate:null,calculationMemberSharePercent:null,calculationOwnerSharePercent:null};
+      const leadRate=rate;
+      const leadMemberShare=memberShare;
+      const leadOwnerShare=ownerShare;
+      const grossKes=Math.round(Number(l.provider_payout_usd||0)*leadRate);
+      const fixedReward=l.provider==="theoremreach";
       const calculatedRewardKes=fixedReward
         ? Math.round(Number(l.provider_reward_value||0))
         : Math.round(grossKes*leadMemberShare/100);
@@ -790,26 +789,25 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       let paidSummary;
       await tx(async db=>{
         const lead=(await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
-        if(!lead||lead.status!=="provider_confirmed")throw Error("Only a provider-confirmed lead can be approved and paid.");
+        if(!lead)throw Error("Provider lead not found.");
+        if(lead.provider==="moonetix")throw Error("Moonetix has been removed from WORKHUB. Its historical record is retained for audit and cannot be paid through the retired integration.");
+        if(lead.status!=="provider_confirmed")throw Error("Only a provider-confirmed lead can be approved and paid.");
         const settings=(await db.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true FOR SHARE")).rows[0];
-        const rate=lead.provider==="moonetix"?130:Number(settings?.provider_kes_per_usd??130);
-        const memberShare=lead.provider==="moonetix"?60:Number(settings?.provider_member_share_percent??43);
-        const ownerShare=lead.provider==="moonetix"?40:Number(settings?.provider_owner_share_percent??57);
+        const rate=Number(settings?.provider_kes_per_usd??130);
+        const memberShare=Number(settings?.provider_member_share_percent??43);
+        const ownerShare=Number(settings?.provider_owner_share_percent??57);
         const payoutUsd=Number(lead.provider_payout_usd);
         if(!Number.isFinite(payoutUsd)||payoutUsd<=0)throw Error("This provider did not report a valid USD payout. No reward can be calculated.");
         if(!Number.isFinite(rate)||rate<=0||!Number.isFinite(memberShare)||!Number.isFinite(ownerShare)||Math.abs(memberShare+ownerShare-100)>0.0001)throw Error("Provider reward settings are invalid. Check the admin payout settings.");
-        const grossKes=lead.provider==="moonetix"
-          ? Math.round(Number(lead.provider_reward_value||0)/0.60)
-          : Math.round(payoutUsd*rate);
-        // TheoremReach and Moonetix send the final member-currency reward. Do not
-        // apply WORKHUB's member split a second time. Moonetix payout is unsigned
-        // metadata, so admins must reconcile it against the provider report before approval.
-        const reward=["theoremreach","moonetix"].includes(lead.provider)
+        const grossKes=Math.round(payoutUsd*rate);
+        // TheoremReach sends the final member-currency reward. Do not
+        // apply WORKHUB's member split a second time.
+        const reward=lead.provider==="theoremreach"
           ? Math.round(Number(lead.provider_reward_value||0))
           : Math.round(grossKes*memberShare/100);
         const ownerShareKes=grossKes-reward;
         if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
-        if(["theoremreach","moonetix"].includes(lead.provider)&&reward>grossKes)throw Error("The provider-reported member reward exceeds the calculated gross KSh value. Reconcile the provider payout before approval.");
+        if(lead.provider==="theoremreach"&&reward>grossKes)throw Error("The provider-reported member reward exceeds the calculated gross KSh value. Reconcile the provider payout before approval.");
         if(!settlementId)throw Error("Select the converted provider settlement that funded this partner task.");
         const settlement=(await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE",[settlementId])).rows[0];
         if(!settlement||settlement.status!=="converted"||!settlement.business_fund_id)throw Error("Choose a provider settlement converted into verified KES.");
