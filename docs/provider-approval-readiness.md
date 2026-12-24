@@ -42,6 +42,10 @@ Members see KSh-denominated balances and may request M-Pesa withdrawals when the
 
 The policy review is a screening assessment, not legal advice and not a substitute for the provider's written approval of WORKHUB's exact website, country, traffic sources and cash-redemption model. Re-check the current terms immediately before each launch.
 
+### CPAlead implementation note
+
+The publisher account was reported by WORKHUB's owner as approved for the free performance path on 23 December 2026, with a $25 earned-revenue target within 14 days. The current repository does not contain a CPAlead-specific offerwall route or CPAlead postback handler. Account approval therefore does not mean the integration is ready. If CPAlead is implemented, use its approved offerwall placement and server-to-server postback, keep offers voluntary and member-selected, and do not attach CPAlead offers to WORKHUB-created task quotas or referral incentives without written permission.
+
 ## Launch checklist for every provider
 
 Do not set the provider's launch/approval environment flags until the following are documented:
