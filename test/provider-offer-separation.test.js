@@ -42,7 +42,8 @@ test("public FAQ uses the WORKHUB domain contact and current task and payout gui
 
 
 test("public page inline JavaScript remains syntactically valid", () => {
-  const match = legacyHome.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, "main inline script should exist");
-  assert.doesNotThrow(() => new vm.Script(match[1]));
+  const scriptStart = legacyHome.indexOf("<script>") + "<script>".length;
+  const scriptEnd = legacyHome.indexOf("</script>", scriptStart);
+  assert.ok(scriptEnd > scriptStart, "main inline script should exist");
+  assert.doesNotThrow(() => new vm.Script(legacyHome.slice(scriptStart, scriptEnd)));
 });
