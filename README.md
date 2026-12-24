@@ -1,6 +1,6 @@
 # WORKHUB Kenya
 
-WORKHUB is a Kenya-only digital task marketplace with free registration and free task participation, hourly draft-task generation, admin review and approved task earnings.
+WORKHUB is an online opportunities and rewards platform currently open to eligible adults in Kenya. It separates optional, member-selected third-party partner experiences from separately reviewed and funded WORKHUB-created assignments.
 
 ## Important financial separation
 
@@ -9,6 +9,15 @@ WORKHUB is a Kenya-only digital task marketplace with free registration and free
 - Approved submissions credit the worker's earnings balance from the reserved business-revenue budget.
 - Withdrawals are only from approved task earnings.
 - The platform must not advertise guaranteed earnings or make recruitment a condition of payment.
+
+## Partner-offer separation and compliance
+
+- Partner offers and surveys are optional, provider-hosted experiences. Members choose whether to open them; WORKHUB must not assign a named third-party offer, set completion quotas, or recruit people to complete offers.
+- WORKHUB-created assignments are a separate product flow with their own business purpose, deliverable, acceptance criteria and fully reserved external reward budget.
+- A provider integration must remain disabled until the provider has approved the actual publisher traffic, geography and reward model where required. Do not relabel assigned offer completions as voluntary activity.
+- Members must use accurate information and their own account/device. VPN or proxy circumvention, automation, duplicate accounts, false survey answers and tracking manipulation are prohibited.
+- Provider callbacks are not the same as cash settlement. A provider-confirmed event is reconciled against actual settlement and available funding before any member reward becomes withdrawable.
+- Authentication endpoints use separate per-IP rate limits in addition to the general API limit. These limits use the process-local memory store; if WORKHUB scales to multiple app instances, replace it with a shared store such as Render Key Value or another supported shared limiter store before scaling.
 
 ## Local setup
 
