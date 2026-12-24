@@ -1,0 +1,20 @@
+/* Lightweight, accessible styles for public information pages */
+:root{color-scheme:light;--ink:#263b4d;--muted:#4d6071;--line:#dce5ec;--accent:#315f86;--canvas:#f3f6f9;--soft:#f5f8fa}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body.wh-document{margin:0;min-height:100vh;padding:32px 18px;background:var(--canvas);color:var(--ink);font:16px/1.75 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wh-document .wrap{max-width:860px;margin:0 auto;padding:36px 42px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 32px rgba(29,55,78,.065)}
+.wh-document h1{margin:22px 0 12px;color:#263e51;font-size:clamp(30px,5vw,42px);line-height:1.12;letter-spacing:-.045em}
+.wh-document h2{margin:30px 0 8px;color:#263e51;font-size:21px;line-height:1.3;letter-spacing:-.025em}
+.wh-document p,.wh-document li{color:var(--muted)}
+.wh-document .intro{font-size:18px;line-height:1.7}
+.wh-document a{color:var(--accent);font-weight:700;text-underline-offset:3px}
+.wh-document a:focus-visible{outline:3px solid #8bb5d4;outline-offset:3px;border-radius:3px}
+.wh-document .note,.wh-document .card{margin:18px 0;padding:16px 18px;border:1px solid var(--line);border-radius:13px;background:var(--soft);color:var(--ink)}
+.wh-document .note{border-left:4px solid #568b88}
+.wh-document .card h2,.wh-document .card h3{margin-top:0}
+.wh-document ul{padding-left:22px}
+.wh-document li{padding:2px 0}
+.wh-document .updated{margin-top:30px;color:#536779;font-size:13px}
+@media(max-width:600px){body.wh-document{padding:12px}.wh-document .wrap{padding:24px 18px;border-radius:14px}.wh-document h1{font-size:clamp(29px,8vw,36px)}.wh-document .intro{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
