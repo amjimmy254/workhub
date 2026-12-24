@@ -12,9 +12,9 @@ Members see KSh-denominated balances and may request M-Pesa withdrawals when the
 
 | Provider | Publicly documented position reviewed | WORKHUB decision |
 |---|---|---|
-| BitLabs | Its publisher terms say publishers may incentivize surveys and rewarded activities, including monetary rewards, subject to applicable law. Its terms also reserve integrity checks and withholding for invalid conversions. | **Best policy fit to pursue.** Still require publisher approval for workhub.co.ke/Kenya, provider credentials, confirmation that paid-entry/deposit offers are excluded, and review of the actual M-Pesa cash-reward flow. Do not infer approval from the general terms. |
+| BitLabs | Its publisher terms say publishers may incentivize surveys and rewarded activities, including monetary rewards, subject to applicable law. Its terms also reserve integrity checks and withholding for invalid conversions. | **Best policy fit to pursue.** Its publisher terms explicitly permit monetary incentives for surveys and rewarded activities, subject to applicable law. Still require publisher approval for workhub.co.ke/Kenya, provider credentials, confirmation that paid-entry/deposit offers are excluded, and review of the actual M-Pesa cash-reward flow. Do not infer approval from general terms alone. |
 | CPAlead | Its current rules allow users to choose offerwall offers and earn cash or points exchangeable for cash when the individual offer allows that reward. It expressly prohibits hiring/recruiting people to complete specific offers as assigned tasks, including through microwork/task sites. | **Potentially compatible with a voluntary offerwall, not assigned offer tasks.** User reported publisher approval for the free performance path on 23 Dec 2026; this does not mean each offer or the WORKHUB placement is approved. Maintain the $25/14-day performance condition and follow each offer's reward rules. |
-| RapidoReach | Its publisher requirements identify verified loyalty/rewards platforms with transparent reward-redemption catalogs as accepted traffic. The public material reviewed does not conclusively say that every cash-redeemable KSh wallet is permitted. | **Strong candidate, cash model needs written confirmation.** Keep both legacy and Offers V2 launches blocked until publisher/placement approval and written permission for KSh cash redemption are recorded. |
+| RapidoReach | Its publisher requirements identify verified loyalty/rewards platforms with transparent reward-redemption catalogs as accepted traffic. The public material reviewed does not conclusively say that every cash-redeemable KSh wallet is permitted. | **Not compatible by default.** RapidoReach’s current public publisher material says respondents earn in-app rewards that can only be redeemed in the app they are using. Keep both legacy and Offers V2 launches blocked unless RapidoReach grants a written exception explicitly permitting WORKHUB’s KSh cash redemption. |
 | Monlix | Public publisher material describes offerwalls, surveys, rewarded activities and reward platforms; its integration documentation describes publisher-defined virtual currency. The reviewed public material does not explicitly settle cash redemption to M-Pesa. | **Candidate pending written cash-redemption permission and publisher approval.** |
 | PubScale | Public material describes offerwall monetization, principally for games and engaged users. The public terms/material reviewed do not conclusively authorize a third-party web rewards site with KSh cash redemption. | **Candidate pending written approval for the WORKHUB property, Kenyan web traffic and cash-redemption model.** |
 | CPAGrip | Public terms describe affiliate programs and publisher media. The reviewed public terms do not conclusively authorize WORKHUB's exact cash-redeemable offerwall model or Kenyan placement. | **Do not launch until incentive traffic, Kenya, cash redemption and exclusion of paid-entry/purchase offers are all confirmed in writing.** |
@@ -22,6 +22,25 @@ Members see KSh-denominated balances and may request M-Pesa withdrawals when the
 | CPX Research | Current publisher terms prohibit incentives including cash, points and prizes to attract visitors and generate commissions, and separately discuss virtual currency and user tracking disclosures. The reviewed text does not establish permission for WORKHUB's cash-redeemable KSh wallet. | **Do not enable for cash-redeemable rewards without an explicit written exception/addendum.** Past application review or a technical integration is not permission. |
 | TimeWall | WORKHUB's placement was previously reported as submitted/pending. The public material reviewed here did not settle the cash-redemption question. | **Pending placement approval and written confirmation of cash-redemption permission.** |
 | Moonetix | Public publisher pages explicitly discuss rewards sites and publisher-defined currencies, but the material reviewed does not conclusively authorize cash redemption to M-Pesa. The WORKHUB integration was previously retired. | **Keep retired** unless a new written approval explicitly covers WORKHUB's cash-redemption model. Preserve historical records; do not reactivate the old integration. |
+
+## Official policy references reviewed
+
+- BitLabs / Prodege publisher terms: https://dashboard.bitlabs.ai/termsOfService
+- BitLabs end-user privacy notice: https://bitlabs.ai/offerwall-privacy-policy
+- CPAlead network rules: https://www.cpalead.com/en/rules
+- CPAlead offerwall documentation: https://www.cpalead.com/en/offerwall/documentation
+- RapidoReach publisher research/reward model: https://www.rapidoreach.com/research
+- RapidoReach privacy notice: https://www.rapidoreach.com/privacypolicy
+- TheoremReach publisher terms: https://info.theoremreach.com/terms-of-service/
+- TheoremReach participant terms: https://info.theoremreach.com/user-terms-of-use/
+- TheoremReach privacy notice: https://info.theoremreach.com/privacy-policy/
+- CPX Research publisher terms: https://cpx-research.com/en/terms.php
+- CPAGrip publisher terms: https://www.cpagrip.com/terms.php
+- CPAGrip offerwall description: https://www.cpagrip.com/tools-offer-walls.php
+- Monlix publisher FAQ: https://docs.monlix.com/docs/faq
+- Monlix publisher offerwall page: https://monlix.com/publishers
+
+The policy review is a screening assessment, not legal advice and not a substitute for the provider's written approval of WORKHUB's exact website, country, traffic sources and cash-redemption model. Re-check the current terms immediately before each launch.
 
 ## Launch checklist for every provider
 
