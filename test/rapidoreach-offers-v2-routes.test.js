@@ -107,6 +107,8 @@ test("Offers V2 session refuses to create a session before placement approval", 
 test("Offers V2 session requires explicit consent after approval", async () => {
   const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
   process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = "true";
+  process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_APPROVED = "true";
+  process.env.WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED = "true";
   const originalFetch = global.fetch;
   let fetchCalled = false;
   global.fetch = async () => { fetchCalled = true; throw new Error("fetch must not run"); };
@@ -127,6 +129,8 @@ test("Offers V2 session requires explicit consent after approval", async () => {
 test("Offers V2 session binds the authenticated member and rejects non-provider hosted URLs", async () => {
   const prior = process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED;
   process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED = "true";
+  process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_APPROVED = "true";
+  process.env.WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED = "true";
   const originalFetch = global.fetch;
   let requestBody;
   let consentArgs;

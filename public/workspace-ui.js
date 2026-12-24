@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cash=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
 let current="overview";
-const workspacePages=new Set(["overview","wallet","tasks","work","membership","academy","updates","profile","settings","support","hub-iq","growth","social","providers","watch"]);
+const workspacePages=new Set(["overview","wallet","tasks","work","membership","academy","updates","profile","settings","support","growth","social","providers","watch"]);
 function workspaceRouteFromUrl(){const route=new URLSearchParams(window.location.search).get("workspace");return workspacePages.has(route)?route:"overview";}
 function saveWorkspaceRoute(name,replace=false){if(!workspacePages.has(name))return;const url=new URL(window.location.href);if(url.searchParams.get("workspace")===name)return;url.searchParams.set("workspace",name);const method=replace?"replaceState":"pushState";history[method]({...history.state,workhubWorkspace:name},"",url.pathname+url.search+url.hash);}
 const css=`
@@ -894,31 +894,31 @@ document.head.appendChild(visualStyle);
   </nav><div class="wh-content"><header class="wh-page-context" aria-live="polite"><div class="wh-page-context-crumb">WORKHUB <span>/</span> <span id="whPageCrumb">OVERVIEW</span></div><h1 id="whPageTitle">Overview</h1><p id="whPageDescription">Your work, earnings and account activity at a glance.</p></header>
  <section class="wh-page active" id="wh-overview"><section class="wh-member-earth" aria-label="WORKHUB member promise"><div class="wh-member-earth-copy"><span class="wh-member-earth-kicker">WORKHUB MEMBER PROMISE</span><h2 id="whHomeTitle">Welcome to your WORKHUB</h2><p>Your member workspace for genuine earning opportunities. Partner campaigns appear when eligible, and WORKHUB assignments appear when they are approved and fully funded. Track every submission and approved reward here.</p><div class="wh-member-earth-pills"><span>✓ Free to participate</span><span>✓ Reviewed submissions</span><span>✓ Clear earnings records</span></div></div><aside class="wh-member-earth-promise"><b>Work. Complete. Earn.</b><span>Clear assignments, transparent reviews and an earnings record you can follow.</span></aside></section><div class="wh-home-balances"><article class="wh-home-balance available"><span>Available earnings</span><strong id="whHomeAvailable">KSh 0</strong><small>Approved and available to withdraw</small></article><article class="wh-home-balance pending"><span>Pending earnings</span><strong id="whHomePending">KSh 0</strong><small>Awaiting review or confirmation</small></article></div><section class="wh-card wh-home-engagement" aria-label="Daily engagement"><div class="wh-row"><div><span class="wh-kicker">DAILY CASH REWARD</span><h3>Check in and grow your balance</h3><p class="wh-muted">Earn KSh 5 on normal days. Earn KSh 20 on Friday when you complete all five weekday check-ins.</p></div><span class="wh-pill">Free · Daily</span></div><div class="wh-home-balances"><article class="wh-home-balance available"><span>Current streak</span><strong id="whHomeEngagementStreak">— days</strong><small>Consecutive check-in days</small></article><article class="wh-home-balance pending"><span>Cash rewards earned</span><strong id="whHomeEngagementPoints">KSh 0</strong><small>Added to your WORKHUB balance</small></article><article class="wh-home-balance available"><span>Available balance</span><strong id="whHomeCashBalance">KSh 0</strong><small>Approved rewards available for payout</small></article></div><p id="whHomeRewardWeek" class="wh-muted">Weekday streak: 0 of 5 check-ins</p><div class="wh-row"><p id="whHomeEngagementMessage" class="wh-muted" aria-live="polite">Loading your daily rewards…</p><div class="wh-dashboard-actions"><button type="button" id="whHomeDailyCheckin">Claim daily reward</button><button type="button" class="wh-secondary" data-wh="wallet">Open wallet →</button></div></div></section><section class="wh-card wh-starter-activities" aria-label="Starter activities"><span class="wh-kicker">GET STARTED</span><h3>Your first three WORKHUB activities</h3><p class="wh-muted">Start with these simple activities to learn how WORKHUB works. They are member activities, not cash-paying job listings; each follows its own eligibility and reward rules.</p><div class="wh-grid"><article class="wh-card"><span class="wh-kicker">01 · INVITE</span><h4>Refer a friend</h4><p class="wh-muted">Share your HUBSTAR referral code. A referral reward is conditional on an eligible partner-task completion, approval, settlement and the reversal period.</p><button type="button" class="wh-action wh-secondary" data-wh="profile">View referral code →</button></article><article class="wh-card"><span class="wh-kicker">02 · DAILY</span><h4>Daily check-in</h4><p class="wh-muted">Check in daily to build your streak and claim the reward shown in the daily check-in panel.</p><button type="button" class="wh-action wh-secondary" data-wh="growth">Open daily check-in →</button></article><article class="wh-card"><span class="wh-kicker">03 · LEARN</span><h4>WORKHUB Academy</h4><p class="wh-muted">Complete free learning lessons and assessments to build practical online-work skills. Cash awards are available only when a verified reward pool is funded.</p><button type="button" class="wh-action wh-secondary" data-wh="academy">Start learning →</button></article></div></section><div class="wh-home-section-head"><div><span class="wh-kicker">YOUR WORK</span><h3>Work overview</h3></div><button type="button" class="wh-home-link" data-wh="work">View my work →</button></div><div class="wh-grid wh-home-stats" id="whStats"></div><div class="wh-home-opportunity"><div class="wh-home-opportunity-copy"><span class="wh-kicker">FIND YOUR NEXT TASK</span><h3>Ready for your next opportunity?</h3><p>Your opportunity feed updates as genuine partner campaigns become eligible and fully funded WORKHUB assignments are published. Availability varies by country, device, profile and live provider campaigns. We never display invented tasks or activity.</p><div class="wh-dashboard-actions"><button type="button" data-wh="tasks">Browse available tasks</button><button type="button" class="wh-secondary" data-wh="work">Track my submissions</button></div></div><div class="wh-home-opportunity-mark" aria-hidden="true">↗</div></div><div class="wh-home-lower"><article class="wh-card wh-home-quick"><span class="wh-kicker">QUICK ACCESS</span><h3>Manage your account</h3><button type="button" data-wh="wallet"><span>Wallet & withdrawals</span><b>→</b></button><button type="button" data-wh="updates"><span>Notifications & updates</span><b>→</b></button><button type="button" data-wh="profile"><span>Account profile</span><b>→</b></button><button type="button" data-wh="support"><span>Help & support</span><b>→</b></button></article><article class="wh-card wh-home-support"><span class="wh-kicker">MEMBER SUPPORT</span><h3>Need a hand?</h3><p>Contact the WORKHUB team through your secure support centre and track your request, or email <a href="mailto:support@workhub.co.ke">support@workhub.co.ke</a>.</p><button type="button" class="wh-action" data-wh="support">Open support centre →</button></article></div><div class="wh-card"><div class="wh-row"><div><span class="wh-kicker">LATEST UPDATES</span><h3>Recent account activity</h3></div><button type="button" class="wh-home-link" data-wh="wallet">Open wallet</button></div><div id="whTrend" class="wh-chart"></div><div id="whActivity"></div></div></section>
  <section class="wh-page" id="wh-tasks"><div class="wh-task-market">
-<div class="wh-task-market-hero"><div><span class="wh-kicker">WORKHUB-MANAGED ASSIGNMENTS</span><h2>Find your next task</h2><p>Browse independently sourced WORKHUB assignments. These are separate from TimeWall surveys, games and partner offers. Every published assignment shows its reward, requirements and available places before you join.</p></div><div class="wh-task-market-trust"><b>Free to join</b><span>No access fees or deposits</span></div></div><div class="wh-task-controls"><label class="wh-task-search-label" for="whTaskSearch">Search assignments</label><input id="whTaskSearch" type="search" placeholder="Search by task title, description or category…"><div class="wh-task-control-row"><span class="wh-task-filter-label">Browse by category</span><select id="whTaskSort" aria-label="Sort assignments"><option value="recommended">Recommended</option><option value="reward">Highest reward</option><option value="closing">Closing soon</option></select></div><div id="whTaskCategories" class="wh-task-categories" aria-label="Task categories"></div><p id="whTaskCount" class="wh-task-count" aria-live="polite"></p></div><div id="whTaskList"><div class="wh-empty">WORKHUB displays only reviewed, published and fully funded assignments here. Your available list refreshes from the live task board.</div></div><p id="whTaskMsg" class="wh-muted" role="status"></p></div></section>
+<div class="wh-task-market-hero"><div><span class="wh-kicker">WORKHUB-MANAGED ASSIGNMENTS</span><h2>Find your next task</h2><p>Browse independently sourced WORKHUB assignments. These are separate from optional third-party surveys, games and partner offers. Every published assignment shows its reward, requirements and available places before you join.</p></div><div class="wh-task-market-trust"><b>Free to join</b><span>No access fees or deposits</span></div></div><div class="wh-task-controls"><label class="wh-task-search-label" for="whTaskSearch">Search assignments</label><input id="whTaskSearch" type="search" placeholder="Search by task title, description or category…"><div class="wh-task-control-row"><span class="wh-task-filter-label">Browse by category</span><select id="whTaskSort" aria-label="Sort assignments"><option value="recommended">Recommended</option><option value="reward">Highest reward</option><option value="closing">Closing soon</option></select></div><div id="whTaskCategories" class="wh-task-categories" aria-label="Task categories"></div><p id="whTaskCount" class="wh-task-count" aria-live="polite"></p></div><div id="whTaskList"><div class="wh-empty">WORKHUB displays only reviewed, published and fully funded assignments here. Your available list refreshes from the live task board.</div></div><p id="whTaskMsg" class="wh-muted" role="status"></p></div></section>
  <section class="wh-page" id="wh-providers">
  <div class="wh-card" data-wh-keep-intro>
   <span class="wh-kicker">OPTIONAL PARTNER EXPERIENCES</span>
   <h2>Partner offers and surveys</h2>
   <p class="wh-muted">These provider-hosted experiences are separate from WORKHUB-created assignments. You choose whether to open an offer or survey; WORKHUB does not assign a named provider offer or require completion. Each provider controls its eligibility, privacy notice and final completion decision. Read the provider’s terms before continuing. Do not use VPNs, proxies, false information, automation or duplicate accounts to bypass campaign rules.</p>
  </div>
- <section class="wh-card" id="whTheoremReachCard">
+ <section class="wh-card" id="whTheoremReachCard" hidden>
   <span class="wh-kicker">PARTNER SURVEYS · THEOREMREACH</span>
   <h2>TheoremReach surveys</h2>
-  <p class="wh-muted">Optional provider-hosted research surveys. You choose whether to participate. TheoremReach determines survey eligibility and completion.</p>
+  <p class="wh-muted">Optional provider-hosted research surveys. You choose whether to participate. TheoremReach determines survey eligibility and completion. Read the <a href="https://info.theoremreach.com/user-terms-of-use/" target="_blank" rel="noopener noreferrer">participant terms</a> and <a href="https://info.theoremreach.com/privacy-policy/" target="_blank" rel="noopener noreferrer">privacy notice</a>.</p>
   <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600">
    <input id="whTheoremReachConsent" type="checkbox" style="width:auto;margin:3px 0 0">
-   <span>I have reviewed TheoremReach’s privacy notice and consent to the information needed to create a survey session and attribute eligible activity.</span>
+   <span>I have reviewed TheoremReach’s participant terms and privacy notice and consent to the information needed to create a survey session and attribute eligible activity.</span>
   </label>
   <p id="whTheoremReachStatus" class="wh-muted" role="status" aria-live="polite">Checking provider approval…</p>
   <button type="button" class="wh-action" id="whTheoremReachOpen" disabled>Checking availability…</button>
  </section>
- <section class="wh-card" id="whRapidReachOffersV2Card">
+ <section class="wh-card" id="whRapidReachOffersV2Card" hidden>
   <span class="wh-kicker">PARTNER OFFERS · RAPIDOREACH</span>
   <h2>RapidoReach offers</h2>
-  <p class="wh-muted">Explore eligible app, game, registration and other partner offers through RapidoReach. This offerwall is separate from RapidoReach surveys.</p>
+  <p class="wh-muted">Explore eligible app, game, registration and other partner offers through RapidoReach. This offerwall is separate from RapidoReach surveys. Read the <a href="https://www.rapidoreach.com/privacypolicy" target="_blank" rel="noopener noreferrer">RapidoReach privacy notice</a>; campaign-specific terms are shown by the provider before participation.</p>
   <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600">
    <input id="whRapidReachOffersConsent" type="checkbox" style="width:auto;margin:3px 0 0">
-   <span>I consent to RapidoReach processing the information needed to create my offerwall session and show eligible offers.</span>
+   <span>I have reviewed the RapidoReach privacy notice and consent to the information needed to create my offerwall session and show eligible offers.</span>
   </label>
   <p id="whRapidReachOffersV2Status" class="wh-muted" role="status" aria-live="polite">Checking offer placement approval…</p>
   <div class="wh-row" style="gap:10px;flex-wrap:wrap">
@@ -930,10 +930,10 @@ document.head.appendChild(visualStyle);
   </div>
   <p class="wh-muted">Offer rewards are recorded from verified provider callbacks. They are not automatically added to your withdrawable wallet until confirmed and reconciled by WORKHUB.</p>
  </section>
- <section class="wh-card" id="whRapidReachCard">
+ <section class="wh-card" id="whRapidReachCard" hidden>
   <span class="wh-kicker">PARTNER SURVEYS · RAPIDOREACH</span>
   <h2>RapidoReach surveys</h2>
-  <p class="wh-muted">Optional provider-hosted surveys. You choose whether to participate; the provider sets eligibility and completion rules.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whRapidReachConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to create my survey session and verify eligible activity.</span></label>
+  <p class="wh-muted">Optional provider-hosted surveys. You choose whether to participate; the provider sets eligibility and completion rules. Read the <a href="https://www.rapidoreach.com/privacypolicy" target="_blank" rel="noopener noreferrer">RapidoReach privacy notice</a> before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whRapidReachConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to create my survey session and verify eligible activity.</span></label>
   <p id="whRapidReachStatus" class="wh-muted" role="status" aria-live="polite">Checking RapidoReach availability…</p>
   <div class="wh-row" style="gap:10px;flex-wrap:wrap">
    <button type="button" class="wh-action" id="whRapidReachOpen" disabled>Loading surveys…</button>
@@ -944,7 +944,7 @@ document.head.appendChild(visualStyle);
   </div>
   <p class="wh-muted">Provider-confirmed completions are verified server-to-server. Opening the survey or returning from the provider does not itself create a reward.</p>
  </section>
- <section class="wh-card" id="whCpagripCard"><span class="wh-kicker">PARTNER OFFERS · CPAGRIP</span><h2>CPAGrip offers</h2><p class="wh-muted">Optional provider-hosted campaigns. You decide whether to open an offer and must review the provider’s terms before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whCpagripConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to open this offerwall and attribute eligible activity.</span></label><p id="whCpagripStatus" class="wh-muted" role="status" aria-live="polite"></p><button type="button" class="wh-action" id="whCpagripOpen" hidden style="display:none">Open CPAGrip offers</button><p class="wh-muted">Completed offers are verified by the provider. Rewards remain subject to WORKHUB review, settlement and available funding before becoming withdrawable.</p></section>
+ <section class="wh-card" id="whCpagripCard" hidden><span class="wh-kicker">PARTNER OFFERS · CPAGRIP</span><h2>CPAGrip offers</h2><p class="wh-muted">Optional provider-hosted campaigns. You decide whether to open an offer and must review the <a href="https://www.cpagrip.com/privacy.php" target="_blank" rel="noopener noreferrer">CPAGrip privacy notice</a> and the individual offer requirements before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whCpagripConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to open this offerwall and attribute eligible activity.</span></label><p id="whCpagripStatus" class="wh-muted" role="status" aria-live="polite"></p><button type="button" class="wh-action" id="whCpagripOpen" hidden style="display:none">Open CPAGrip offers</button><p class="wh-muted">Completed offers are verified by the provider. Rewards remain subject to WORKHUB review, settlement and available funding before becoming withdrawable.</p></section>
 </section>
 <section class="wh-page" id="wh-wallet"><section class="wh-wallet-page-intro"><div><span class="wh-kicker">MEMBER FINANCES</span><h2>Withdraw your earnings</h2><p>Manage your payout details, request an eligible withdrawal and track every payment from one place.</p></div><span class="wh-wallet-page-tag">Secure payout centre</span></section><section class="wh-wallet-guide" aria-label="Withdrawal process"><article><span class="wh-wallet-guide-icon">①</span><div><b>Check your balance</b><p>Only approved and available earnings count toward withdrawal eligibility.</p></div></article><article><span class="wh-wallet-guide-icon">②</span><div><b>Choose your payout</b><p>Register a payout method, then choose it when you request a withdrawal.</p></div></article><article><span class="wh-wallet-guide-icon">③</span><div><b>Track your request</b><p>Follow your withdrawal status and payment records in your account activity.</p></div></article></section><div id="whWalletMount"></div><div class="wh-wallet-history-card"><div class="wh-row"><div><h3>Account statement</h3><p class="wh-muted">Download a record of your wallet activity.</p></div><button class="wh-action wh-secondary" id="whStatement">Download statement</button></div><div id="whWalletHistoryMount"></div></div></section>
  <section class="wh-page" id="wh-work"><div class="wh-card"><span class="wh-kicker">YOUR ASSIGNMENTS</span><h2>Active tasks</h2><p class="wh-muted">Complete each task using its instructions and submit your own work for review.</p><div id="whActiveTasks"><div class="wh-empty">Loading your active tasks…</div></div></div><div class="wh-card"><span class="wh-kicker">TRACK YOUR PROGRESS</span><h2>Applications and submissions</h2><div id="whSubmissionHistory"><div class="wh-empty">Loading submission history…</div></div></div></section>
@@ -956,121 +956,9 @@ document.head.appendChild(visualStyle);
 
 
 
- <section class="wh-page" id="wh-hub-iq">
- <style>
- #wh-hub-iq .wh-iq-shell{display:grid;gap:14px}
- #wh-hub-iq .wh-iq-intro{display:flex;align-items:center;gap:13px}
- #wh-hub-iq .wh-iq-logo{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:16px;background:linear-gradient(145deg,#eaf1ff,#e7f8f5);font-size:30px}
- #wh-hub-iq .wh-iq-chat{display:flex;flex-direction:column;gap:11px;max-height:54vh;min-height:220px;overflow:auto;padding:14px;background:#f5f8fd;border:1px solid #e0e9f4;border-radius:14px}
- #wh-hub-iq .wh-iq-message{max-width:min(88%,680px);padding:12px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13px}
- #wh-hub-iq .wh-iq-message.assistant{align-self:flex-start;background:#fff;border:1px solid #e0e9f4;color:#263e59;border-top-left-radius:5px}
- #wh-hub-iq .wh-iq-message.user{align-self:flex-end;background:#2864d8;color:#fff;border-top-right-radius:5px}
- #wh-hub-iq .wh-iq-message small{display:block;margin-bottom:4px;font-weight:850;opacity:.72}
- #wh-hub-iq .wh-iq-message-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
- #wh-hub-iq .wh-iq-message-tools button,#wh-hub-iq .wh-iq-message-tools a{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid #dce5ef;border-radius:8px;background:#f7f9fc;color:#3c5877;font-size:10px;font-weight:750;text-decoration:none;cursor:pointer}
- #wh-hub-iq .wh-iq-thinking{align-self:flex-start;padding:10px 13px;border:1px solid #dce7f2;border-radius:12px;background:#fff;color:#647991;font-size:12px}
- #wh-hub-iq .wh-iq-prompts{display:flex;gap:8px;flex-wrap:wrap}
- #wh-hub-iq .wh-iq-prompts button{padding:8px 11px;font-size:11px;border-radius:999px}
- #wh-hub-iq .wh-iq-compose{display:block;width:100%;margin:0}
- #wh-hub-iq .wh-iq-composer-box{display:flex;align-items:flex-end;gap:10px;width:100%;min-height:64px;padding:9px 10px 9px 16px;border:1.5px solid #cbd8e8;border-radius:18px;background:#fff;box-shadow:0 3px 12px rgba(27,55,91,.06);box-sizing:border-box;transition:border-color .18s ease,box-shadow .18s ease}
- #wh-hub-iq .wh-iq-composer-box:focus-within{border-color:#356bc1;box-shadow:0 0 0 3px rgba(53,107,193,.12)}
- #wh-hub-iq .wh-iq-compose textarea{display:block;flex:1 1 auto;width:100%;min-width:0;min-height:42px;max-height:132px;resize:vertical;margin:0;padding:10px 0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:#203650;font:500 14px/1.5 inherit}
- #wh-hub-iq .wh-iq-compose textarea:focus{outline:0!important;box-shadow:none!important}
- #wh-hub-iq .wh-iq-compose button{flex:0 0 46px;min-height:46px;width:46px;padding:0;display:grid;place-items:center;border:0;border-radius:14px;background:linear-gradient(135deg,#245fc2,#173f8e);color:#fff;font-size:0;box-shadow:0 5px 12px rgba(31,76,151,.2)}
- #wh-hub-iq .wh-iq-compose button svg{width:20px;height:20px;display:block}#wh-hub-iq .wh-iq-compose button:disabled{opacity:.65;cursor:wait}
- #wh-hub-iq .wh-iq-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:#647991}
- @media(max-width:520px){#wh-hub-iq .wh-iq-composer-box{min-height:60px;padding:7px 8px 7px 13px;gap:8px}#wh-hub-iq .wh-iq-compose textarea{font-size:14px;min-height:42px}#wh-hub-iq .wh-iq-compose button{width:44px;flex-basis:44px;min-height:44px;border-radius:13px}#wh-hub-iq .wh-iq-chat{max-height:52vh}}
- </style>
- <div class="wh-card wh-iq-shell">
-  <div class="wh-iq-intro"><div class="wh-iq-logo" aria-hidden="true">🤖</div><div><span class="wh-kicker">YOUR WORKHUB COMPANION</span><h2 style="margin:2px 0">HUB IQ</h2><p class="wh-muted" style="margin:0">Your private guide to tasks, earnings and getting things done.</p></div></div>
-  <div class="wh-iq-meta"><span>Verified WORKHUB guidance · Private account context</span><span id="whIqUsage">Loading daily message allowance…</span></div>
-  <div id="whIqChat" class="wh-iq-chat" role="log" aria-live="polite" aria-label="HUB IQ conversation"><div class="wh-empty"><strong>Welcome to HUB IQ</strong><br>Ask a question about your WORKHUB account, or choose a topic below. I will use verified platform information and the account details you are authorised to see.</div></div>
-  <div class="wh-iq-prompts" aria-label="Suggested questions"><button type="button" class="wh-secondary" data-hub-iq-prompt="How much have I earned?">My earnings</button><button type="button" class="wh-secondary" data-hub-iq-prompt="Find tasks I can do">Find tasks</button><button type="button" class="wh-secondary" data-hub-iq-prompt="Why is my submission pending?">Submission status</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do withdrawals work?">Withdrawals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do referrals work?">Referrals</button><button type="button" class="wh-secondary" data-hub-iq-prompt="How do I contact support?">Get support</button></div>
-  <form id="whIqForm" class="wh-iq-compose"><label class="sr-only" for="whIqInput">Ask HUB IQ a question</label><div class="wh-iq-composer-box"><textarea id="whIqInput" maxlength="800" rows="2" placeholder="Write your question here…" required></textarea><button id="whIqSend" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-4.5 16-3.2-6.8L4 12Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="m12.3 13.2 7.7-9.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div></form>
-  <p id="whIqStatus" class="wh-muted" role="status">HUB IQ uses verified WORKHUB rules and account records. It cannot change your balance, approve tasks or make payments.</p>
- </div>
-</section>
 <section class="wh-page" id="wh-support"><div class="wh-card"><h3>Contact support</h3><p class="wh-muted">You can also email <a href="mailto:support@workhub.co.ke">support@workhub.co.ke</a>. For requests you want to track here, create a support ticket below.</p><form id="whTicket" class="wh-form"><label>Subject<input name="subject" minlength="5" maxlength="120" required></label><label>Related task submission (optional)<select name="submissionId" id="whTicketSubmission"><option value="">No specific submission</option></select><small class="wh-muted">Choose the submission this dispute is about.</small></label><label>Category<select name="category"><option value="account">Account</option><option value="tasks">Tasks and submissions</option><option value="wallet">Wallet and payments</option><option value="technical">Technical issue</option><option value="dispute">Task or reward dispute</option><option value="general">General</option></select></label><label>Describe the issue<textarea name="message" minlength="15" maxlength="4000" required></textarea></label><button>Create support ticket</button><p id="whTicketMsg" class="wh-muted"></p></form></div><div class="wh-card"><h3>Your support tickets</h3><div id="whTickets"></div></div></section><section class="wh-page" id="wh-growth"><div class="wh-card wh-engagement-card"><span class="wh-kicker">DAILY MOMENTUM</span><h3>Your daily check-in</h3><div class="wh-home-balances"><article class="wh-home-balance available"><span>Current streak</span><strong id="whEngagementStreak">— days</strong><small>Consecutive days checked in</small></article><article class="wh-home-balance pending"><span>Recognition points</span><strong id="whEngagementPoints">—</strong><small>Non-cash points · no withdrawal value</small></article></div><div class="wh-row" style="gap:12px;flex-wrap:wrap"><p id="whEngagementMessage" class="wh-muted" aria-live="polite">Check in once each day to build your streak.</p><button id="whDailyCheckin" class="wh-action" type="button">Daily check-in · +5 points</button></div><p class="wh-muted">Points are recognition only. They cannot be converted to cash, withdrawn or exchanged. They never affect your approved task earnings.</p></div><div class="wh-card"><span class="wh-kicker">YOUR WORK JOURNEY</span><h3 id="whGrowthLevel">Loading your level…</h3><p id="whGrowthSummary" class="wh-muted">Progress is based on approved genuine assignments, not referrals or deposits.</p><div class="wh-home-balances"><article class="wh-home-balance available"><span>Approved assignments</span><strong id="whGrowthApproved">—</strong><small>Verified task submissions</small></article><article class="wh-home-balance pending"><span>Next level</span><strong id="whGrowthNext">—</strong><small id="whGrowthRemaining">Progress to your next milestone</small></article></div><div id="whGrowthBadges" class="wh-grid"></div></div><div class="wh-card"><span class="wh-kicker">TODAY’S FOCUS</span><h3>Daily challenges</h3><p class="wh-muted">Challenges encourage consistent learning and genuine work. They award recognition only; they do not promise cash rewards.</p><div id="whGrowthChallenges"><div class="wh-empty">Loading challenges…</div></div></div><div class="wh-card"><span class="wh-kicker">POINTS LEADERBOARD</span><h3>Consistent community members</h3><p class="wh-muted">Recognition points only. Wallet balances and private account details are never displayed.</p><div id="whEngagementLeaderboard"><div class="wh-empty">Loading points leaderboard…</div></div></div><div class="wh-card"><span class="wh-kicker">COMMUNITY RECOGNITION</span><h3>Top task contributors</h3><p class="wh-muted">Rankings are based on approved task submissions only. Earnings and private account details are never displayed.</p><div id="whGrowthLeaderboard"><div class="wh-empty">Loading leaderboard…</div></div></section>
  </div>`;
  area.appendChild(shell);
- // HUB IQ is a floating assistant, not a destination in the main navigation.
- const hubIqPage=shell.querySelector("#wh-hub-iq");
- if(hubIqPage){
-  const iqDialog=document.createElement("section");
-  iqDialog.className="wh-iq-dialog";
-  iqDialog.id="whIqDialog";
-  iqDialog.hidden=true;
-  iqDialog.setAttribute("role","dialog");
-  iqDialog.setAttribute("aria-modal","false");
-  iqDialog.setAttribute("aria-label","HUB IQ assistant");
-  const iqClose=document.createElement("button");
-  iqClose.type="button";
-  iqClose.className="wh-iq-close";
-  iqClose.textContent="×";
-  iqClose.setAttribute("aria-label","Close HUB IQ");
-  iqDialog.appendChild(iqClose);
-  hubIqPage.hidden=false;
-  hubIqPage.classList.add("wh-iq-floating-page");
-  hubIqPage.style.cssText="display:block!important;visibility:visible!important;margin:0!important;padding:0!important;";
-  iqDialog.appendChild(hubIqPage);
-  shell.appendChild(iqDialog);
-  const iqLauncher=document.createElement("button");
-  iqLauncher.type="button";
-  iqLauncher.className="wh-iq-launcher";
-  iqLauncher.innerHTML='<span aria-hidden="true">🤖</span><span>Ask HUB IQ</span>';
-  iqLauncher.setAttribute("aria-controls","whIqDialog");
-  iqLauncher.setAttribute("aria-expanded","false");
-  iqLauncher.setAttribute("aria-label","Open HUB IQ assistant");
-  shell.appendChild(iqLauncher);
-  const closeIq=()=>{iqDialog.hidden=true;iqLauncher.setAttribute("aria-expanded","false");};
-  iqLauncher.addEventListener("click",()=>{iqDialog.hidden=false;iqLauncher.setAttribute("aria-expanded","true");loadHubIq();});
-  iqClose.addEventListener("click",closeIq);
-  iqDialog.addEventListener("click",e=>{if(e.target===iqDialog)closeIq();});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!iqDialog.hidden)closeIq();});
-  const iqStyle=document.createElement("style");
-  iqStyle.textContent=`
-   #whShell .wh-iq-launcher{position:fixed!important;z-index:10020!important;right:24px!important;bottom:22px!important;display:flex!important;align-items:center!important;gap:9px!important;padding:13px 18px!important;border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#2457c5,#173d91)!important;color:#fff!important;font-weight:800!important;font-size:14px!important;box-shadow:0 10px 30px rgba(23,61,145,.28)!important;cursor:pointer!important}
-   #whShell .wh-iq-launcher span:first-child{font-size:19px}
-   #whShell .wh-iq-dialog[hidden]{display:none!important}
-   #whShell .wh-iq-dialog{position:fixed!important;z-index:10019!important;right:24px!important;bottom:88px!important;width:min(430px,calc(100vw - 32px))!important;max-height:min(690px,calc(100dvh - 120px))!important;overflow:auto!important;padding:12px!important;background:#fff!important;border:1px solid #dce5f1!important;border-radius:20px!important;box-shadow:0 22px 70px rgba(15,35,65,.25)!important}
-   #whShell .wh-iq-dialog .wh-iq-close{position:sticky!important;top:0!important;float:right!important;z-index:2!important;width:34px!important;height:34px!important;border:1px solid #e0e7f0!important;border-radius:50%!important;background:#fff!important;color:#263e59!important;font-size:23px!important;line-height:1!important;cursor:pointer!important}
-   #whShell .wh-iq-dialog #wh-hub-iq{display:block!important;visibility:visible!important;margin:0!important;padding:0!important}
-   #whShell .wh-iq-dialog #wh-hub-iq>.wh-card{padding:12px!important;box-shadow:none!important;border:0!important}
-   #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-chat{max-height:42vh!important;min-height:180px!important}
-   @media(max-width:600px){
-    #whShell .wh-iq-launcher{right:14px!important;bottom:14px!important;padding:12px 16px!important}
-    #whShell .wh-iq-dialog{inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:14px!important;border:0!important;border-radius:0!important;overflow-y:auto!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-chat{max-height:48dvh!important}
-   /* Desktop: a polished, spacious support panel with a clear conversation hierarchy. */
-   @media(min-width:761px){
-    #whShell .wh-iq-launcher{right:30px!important;bottom:26px!important;padding:14px 20px!important;border-radius:16px!important;background:linear-gradient(135deg,#183b69,#245b9b)!important;box-shadow:0 12px 34px rgba(17,48,83,.25),0 2px 8px rgba(17,48,83,.12)!important;letter-spacing:.01em}
-    #whShell .wh-iq-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(17,48,83,.3)!important}
-    #whShell .wh-iq-dialog{right:30px!important;bottom:94px!important;width:520px!important;max-width:calc(100vw - 64px)!important;max-height:min(760px,calc(100dvh - 132px))!important;padding:14px!important;border:1px solid #d9e3ee!important;border-radius:22px!important;background:#f7f9fc!important;box-shadow:0 28px 90px rgba(14,34,58,.28),0 5px 18px rgba(14,34,58,.08)!important}
-    #whShell .wh-iq-dialog #wh-hub-iq>.wh-card{padding:10px!important;background:transparent!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-shell{gap:14px!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro{padding:18px 54px 17px 17px!important;border:1px solid #dce7f2!important;border-radius:16px!important;background:linear-gradient(125deg,#edf4ff 0%,#f3f8fc 58%,#edf8f6 100%)!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-logo{width:48px!important;height:48px!important;flex-basis:48px!important;border-radius:15px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro h2{font-size:22px!important;letter-spacing:-.035em!important;color:#183653!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-intro .wh-muted{font-size:12px!important;line-height:1.5!important;color:#5e7185!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-meta{padding:0 3px!important;font-size:10px!important;color:#718197!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-chat{height:360px!important;min-height:260px!important;max-height:44vh!important;padding:16px!important;gap:13px!important;border:1px solid #e0e8f0!important;border-radius:16px!important;background:linear-gradient(180deg,#f1f5fa,#f7f9fc)!important;scrollbar-width:thin}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message{max-width:88%!important;padding:12px 15px!important;font-size:13px!important;line-height:1.6!important;border-radius:15px!important;box-shadow:0 2px 6px rgba(27,48,70,.045)!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message.assistant{border-color:#e0e8f0!important;border-top-left-radius:5px!important;background:#fff!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-message.user{background:linear-gradient(135deg,#2864c8,#1d4f9d)!important;border-top-right-radius:5px!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts{gap:7px!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts button{border:1px solid #d8e3ee!important;border-radius:10px!important;background:#fff!important;color:#355675!important;padding:8px 11px!important;font-size:11px!important;font-weight:700!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-prompts button:hover{background:#edf4fb!important;border-color:#b9cee2!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose{gap:10px!important;align-items:stretch!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose textarea{min-height:52px!important;max-height:110px!important;padding:13px 14px!important;border:1px solid #d7e1eb!important;border-radius:13px!important;background:#fff!important;font-size:13px!important;box-shadow:0 2px 7px rgba(25,48,70,.035)!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose textarea:focus{outline:3px solid rgba(54,112,177,.13)!important;border-color:#7da5ce!important}
-    #whShell .wh-iq-dialog #wh-hub-iq .wh-iq-compose button{min-height:52px!important;padding:0 18px!important;border-radius:13px!important;background:#24578f!important;box-shadow:none!important;font-weight:750!important}
-    #whShell .wh-iq-dialog #wh-hub-iq #whIqStatus{margin:0!important;padding:10px 12px!important;border-radius:10px!important;background:#eef3f8!important;color:#65778a!important;font-size:10px!important;line-height:1.5!important}
-    #whShell .wh-iq-dialog .wh-iq-close{position:absolute!important;top:20px!important;right:20px!important;float:none!important;width:32px!important;height:32px!important;border-color:#d5e0eb!important;background:rgba(255,255,255,.9)!important;color:#39536d!important}
-   }
-   }
-  `;
-  document.head.appendChild(iqStyle);
- }
  // Bind navigation immediately after the shell is mounted. This must happen
  // before wallet/profile setup so a later widget error cannot leave a dead menu.
  const menu=$("#whMenuToggle");
@@ -1240,8 +1128,9 @@ function mountPayoutMethods(walletPane){
  update();load();
 }
 async function loadRapidReachOffersV2(){
- const status=$("#whRapidReachOffersV2Status"),button=$("#whRapidReachOffersV2Open"),close=$("#whRapidReachOffersV2Close"),consent=$("#whRapidReachOffersConsent"),wrap=$("#whRapidReachOffersV2FrameWrap"),frame=$("#whRapidReachOffersV2Frame");
+ const status=$("#whRapidReachOffersV2Status"),button=$("#whRapidReachOffersV2Open"),close=$("#whRapidReachOffersV2Close"),consent=$("#whRapidReachOffersConsent"),wrap=$("#whRapidReachOffersV2FrameWrap"),frame=$("#whRapidReachOffersV2Frame"),card=$("#whRapidReachOffersV2Card");
  if(!status||!button||!close||!consent||!wrap||!frame)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";
@@ -1269,6 +1158,7 @@ async function loadRapidReachOffersV2(){
    status.textContent=d.message||"RapidoReach is reviewing the WORKHUB offer placement. Offers will appear here after approval.";
    button.textContent="Awaiting provider approval";button.dataset.enabled="0";button.disabled=true;return;
   }
+  if(card)card.hidden=false;
   status.textContent="RapidoReach offers are available. Give consent to open your secure offer session.";
   button.textContent="Open RapidoReach offers";button.dataset.enabled="1";updateButton();
  }catch(error){
@@ -1277,8 +1167,9 @@ async function loadRapidReachOffersV2(){
  }
 }
 async function loadRapidReach(){
- const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose"),consent=$("#whRapidReachConsent");
+ const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose"),consent=$("#whRapidReachConsent"),card=$("#whRapidReachCard");
  if(!status||!button||!wrap||!frame||!close||!consent)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";consent.addEventListener("change",updateButton);
@@ -1298,13 +1189,15 @@ async function loadRapidReach(){
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.rapidoreach||{};
   if(p.status==="disabled"||p.canLaunch===false){status.textContent=p.message||"RapidoReach is not available for member accounts yet.";button.textContent="Surveys unavailable";return;}
+  if(card)card.hidden=false;
   status.textContent="RapidoReach is ready. Review its privacy notice and give consent to open surveys.";
   button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();
  }catch(e){status.textContent="RapidoReach availability will be checked securely when you open surveys.";button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();}
 }
 async function loadTheoremReach(){
- const status=$("#whTheoremReachStatus"),button=$("#whTheoremReachOpen"),consent=$("#whTheoremReachConsent");
+ const status=$("#whTheoremReachStatus"),button=$("#whTheoremReachOpen"),consent=$("#whTheoremReachConsent"),card=$("#whTheoremReachCard");
  if(!status||!button||!consent)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";consent.addEventListener("change",updateButton);
@@ -1321,19 +1214,22 @@ async function loadTheoremReach(){
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.theoremreach||{};
   if(!p.canLaunch){status.textContent=p.message||"TheoremReach is unavailable until publisher approval and configuration are complete.";button.textContent="Awaiting provider approval";return;}
+  if(card)card.hidden=false;
   status.textContent="TheoremReach is available. Review its privacy notice and give consent to open surveys.";
   button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();
  }catch(error){status.textContent="TheoremReach availability could not be checked. Please try again later.";button.textContent="Surveys temporarily unavailable";}
 }
 async function loadCpagrip(){
- const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent");
+ const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent"),card=$("#whCpagripCard");
  if(!status||!button||!consent)return;
+ if(card)card.hidden=true;
  button.hidden=true;button.style.display="none";button.disabled=true;button.dataset.enabled="0";
  if(consent.dataset.bound!=="1"){consent.dataset.bound="1";consent.addEventListener("change",()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;});}
  status.textContent="";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.cpagrip||{};
   if(!p.canLaunch){status.textContent="CPAGrip campaigns will appear here when they become available.";return;}
+  if(card)card.hidden=false;
   status.textContent="CPAGrip is connected. Review its privacy notice and consent before opening eligible offers.";
   button.hidden=false;button.style.display="";button.dataset.enabled="1";button.disabled=!consent.checked;button.textContent="Open CPAGrip offers";
   if(!button.dataset.bound){
@@ -1351,46 +1247,7 @@ async function loadCpagrip(){
   }
  }catch(e){status.textContent="CPAGrip availability could not be checked. Please try again later.";button.hidden=true;button.style.display="none";}
 }
-function show(name,options={}){if(!workspacePages.has(name))name="overview";current=name;if(options.persist!==false)saveWorkspaceRoute(name,Boolean(options.replace));const pageName=name;const shell=$("#whShell");if(!shell)return;shell.classList.toggle("wh-section-open",name!=="overview");const content=shell.querySelector(".wh-content");if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}const pageMeta={overview:["Overview","Your work, earnings and account activity at a glance."],wallet:["My Earnings & Withdrawals","Review your approved balance, pending rewards and payout activity."],tasks:["Find Jobs","Explore reviewed and funded WORKHUB-created assignments."],providers:["Partner Offers & Surveys","Choose whether to explore optional provider-hosted offers and surveys."],work:["My Work","Track applications, active tasks and submitted work."],membership:["Membership","View your WORKHUB membership information."],academy:["WORKHUB Academy","Build skills and learn how WORKHUB assignments work."],updates:["Notifications","Stay informed about account activity and announcements."],profile:["My Profile","Manage your personal details and referral information."],settings:["Account Settings","Manage your account details and sign-in security."],support:["Help & Support","Get assistance and follow your support requests."],"hub-iq":["HUB IQ","Your free WORKHUB intelligent assistant."],growth:["Progress & Challenges","Track your verified work milestones and community recognition."],social:["Post & Earn","Share funded campaign content and earn after public-post verification."]};const meta=pageMeta[name]||pageMeta[pageName]||pageMeta.overview;const title=shell.querySelector("#whPageTitle"),crumb=shell.querySelector("#whPageCrumb"),description=shell.querySelector("#whPageDescription");const compactPageHeading=name==="providers"||name==="watch";const pageHeading=shell.querySelector(".wh-page-context");if(pageHeading){pageHeading.hidden=compactPageHeading;pageHeading.style.setProperty("display",compactPageHeading?"none":"block","important");}if(compactPageHeading){const compactPage=shell.querySelector("#wh-"+pageName),intro=compactPage?.firstElementChild;if(intro&&!intro.hasAttribute("data-wh-keep-intro")&&!intro.dataset.whCompactIntroRemoved){intro.querySelector(":scope > .wh-kicker")?.remove();intro.querySelector(":scope > h3")?.remove();intro.querySelector(":scope > p")?.remove();intro.classList.remove("wh-card");intro.style.setProperty("margin","0","important");intro.style.setProperty("padding","0","important");intro.style.setProperty("border","0","important");intro.style.setProperty("background","transparent","important");intro.dataset.whCompactIntroRemoved="1";}if(compactPage?.firstElementChild)compactPage.firstElementChild.style.setProperty("margin-top","0","important");}if(title)title.textContent=meta[0];if(crumb)crumb.textContent=meta[0].toUpperCase();if(description){description.textContent=meta[1];description.hidden=compactPageHeading;description.style.removeProperty("display");if(compactPageHeading)description.style.setProperty("display","none","important");}const activeNav=shell.querySelector(`#whNavigation [data-wh="${name}"]`);shell.querySelectorAll("#whNavigation [data-wh]").forEach(b=>{const active=b===activeNav;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});shell.querySelectorAll(".wh-page:not(#wh-hub-iq)").forEach(p=>{const active=p.id==="wh-"+pageName;p.classList.toggle("active",active);p.hidden=!active;p.style.display=active?"block":"none";p.style.visibility=active?"visible":"hidden";});if(name==="providers"||name==="watch"||name==="social"){const activePage=shell.querySelector("#wh-"+pageName);const resetSectionScroll=()=>{if(content)content.scrollTop=0;if(activePage)activePage.scrollTop=0;shell.scrollTop=0;document.scrollingElement?.scrollTo(0,0);};resetSectionScroll();requestAnimationFrame(resetSectionScroll);const page=shell.querySelector("#wh-"+pageName),pageHeading=shell.querySelector(".wh-page-context");content?.style.setProperty("padding-top","0","important");content?.style.setProperty("gap","0","important");content?.style.setProperty("row-gap","0","important");content?.style.setProperty("column-gap","0","important");pageHeading?.style.setProperty("margin","0","important");pageHeading?.style.setProperty("padding","0","important");pageHeading?.style.setProperty("border","0","important");pageHeading?.style.setProperty("height","auto","important");pageHeading?.style.setProperty("min-height","0","important");page?.style.setProperty("margin","0","important");page?.style.setProperty("padding-top","0","important");page?.firstElementChild?.style.setProperty("margin-top","0","important");}if(name==="overview")loadOverview();if(name==="membership")loadMembership();if(name==="academy")loadAcademy();if(name==="updates")loadUpdates();if(name==="profile")loadProfile();if(name==="settings")loadSettings();if(name==="support")loadTickets();if(name==="growth")loadGrowth();if(name==="tasks"){loadTasks();}if(name==="providers"){loadTheoremReach();loadCpagrip();loadRapidReach();loadRapidReachOffersV2();}if(name==="wallet")window.loadWallet?.();if(name==="work")loadWork();if(name==="social")loadSocial();if(name==="hub-iq")loadHubIq();}
-async function loadHubIq(){
- const chat=$("#whIqChat"),form=$("#whIqForm"),input=$("#whIqInput"),send=$("#whIqSend"),usage=$("#whIqUsage"),status=$("#whIqStatus");
- if(!chat||!form||!input||!send)return;
- const render=messages=>{
-  chat.innerHTML=(messages||[]).map(m=>{
-   const tools=m.role!=="assistant"?"":'<div class="wh-iq-message-tools"><button type="button" data-iq-copy="'+esc(m.id||"")+'">Copy answer</button>'+(m.intent==="unknown"?'<a href="mailto:support@workhub.co.ke?subject=WORKHUB%20support%20question">Email support</a>':"")+"</div>";
-   return '<div class="wh-iq-message '+(m.role==="user"?"user":"assistant")+'"><small>'+(m.role==="user"?"You":"🤖 HUB IQ")+'</small>'+esc(m.message)+tools+"</div>";
-  }).join("")||'<div class="wh-empty"><strong>Welcome to HUB IQ</strong><br>Ask a WORKHUB question or choose a topic below.</div>';
-  chat.scrollTop=chat.scrollHeight;
-  chat.querySelectorAll("[data-iq-copy]").forEach(button=>button.addEventListener("click",async()=>{const item=(messages||[]).find(m=>String(m.id)===button.dataset.iqCopy);if(!item)return;try{await navigator.clipboard.writeText(item.message);button.textContent="Copied";}catch{button.textContent="Copy unavailable";}}));
- };
- const refresh=async()=>{
-  const d=await api("/api/hub-iq/history");
-  render(d.messages||[]);
-  if(usage)usage.textContent="Daily messages remaining: "+Number(d.remaining??d.dailyLimit??20)+" of "+Number(d.dailyLimit||20);
- };
- if(!form.dataset.bound){
-  form.dataset.bound="1";
-  form.addEventListener("submit",async e=>{
-   e.preventDefault();
-   const message=input.value.trim();if(!message)return;
-   send.disabled=true;status.textContent="HUB IQ is checking its WORKHUB rules…";
-   const thinking=document.createElement("div");thinking.className="wh-iq-thinking";thinking.textContent="HUB IQ is thinking…";chat.appendChild(thinking);chat.scrollTop=chat.scrollHeight;
-   try{
-    const d=await api("/api/hub-iq/chat",{method:"POST",body:JSON.stringify({message})});
-    input.value="";
-    thinking.remove();
-    await refresh();
-    if(usage)usage.textContent="Daily messages remaining: "+Number(d.remaining||0)+" of "+Number(d.limit||20);
-    status.textContent="HUB IQ answered using the "+String(d.intent||"general").replace(/_/g," ")+" rule.";
-   }catch(error){
-    thinking.remove();
-    status.textContent=error.message||"HUB IQ could not answer. Please try again.";
-   }finally{send.disabled=false;}
-  });
-  chat.closest(".wh-iq-shell")?.querySelectorAll("[data-hub-iq-prompt]").forEach(button=>button.addEventListener("click",()=>{input.value=button.dataset.hubIqPrompt||"";input.focus();}));
- }
- try{await refresh();}catch(error){status.textContent=error.message||"HUB IQ is temporarily unavailable.";}
-}
+function show(name,options={}){if(!workspacePages.has(name))name="overview";current=name;if(options.persist!==false)saveWorkspaceRoute(name,Boolean(options.replace));const pageName=name;const shell=$("#whShell");if(!shell)return;shell.classList.toggle("wh-section-open",name!=="overview");const content=shell.querySelector(".wh-content");if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}const pageMeta={overview:["Overview","Your work, earnings and account activity at a glance."],wallet:["My Earnings & Withdrawals","Review your approved balance, pending rewards and payout activity."],tasks:["Find Jobs","Explore reviewed and funded WORKHUB-created assignments."],providers:["Partner Offers & Surveys","Choose whether to explore optional provider-hosted offers and surveys."],work:["My Work","Track applications, active tasks and submitted work."],membership:["Membership","View your WORKHUB membership information."],academy:["WORKHUB Academy","Build skills and learn how WORKHUB assignments work."],updates:["Notifications","Stay informed about account activity and announcements."],profile:["My Profile","Manage your personal details and referral information."],settings:["Account Settings","Manage your account details and sign-in security."],support:["Help & Support","Get assistance and follow your support requests."],growth:["Progress & Challenges","Track your verified work milestones and community recognition."],social:["Post & Earn","Share funded campaign content and earn after public-post verification."]};const meta=pageMeta[name]||pageMeta[pageName]||pageMeta.overview;const title=shell.querySelector("#whPageTitle"),crumb=shell.querySelector("#whPageCrumb"),description=shell.querySelector("#whPageDescription");const compactPageHeading=name==="providers"||name==="watch";const pageHeading=shell.querySelector(".wh-page-context");if(pageHeading){pageHeading.hidden=compactPageHeading;pageHeading.style.setProperty("display",compactPageHeading?"none":"block","important");}if(compactPageHeading){const compactPage=shell.querySelector("#wh-"+pageName),intro=compactPage?.firstElementChild;if(intro&&!intro.hasAttribute("data-wh-keep-intro")&&!intro.dataset.whCompactIntroRemoved){intro.querySelector(":scope > .wh-kicker")?.remove();intro.querySelector(":scope > h3")?.remove();intro.querySelector(":scope > p")?.remove();intro.classList.remove("wh-card");intro.style.setProperty("margin","0","important");intro.style.setProperty("padding","0","important");intro.style.setProperty("border","0","important");intro.style.setProperty("background","transparent","important");intro.dataset.whCompactIntroRemoved="1";}if(compactPage?.firstElementChild)compactPage.firstElementChild.style.setProperty("margin-top","0","important");}if(title)title.textContent=meta[0];if(crumb)crumb.textContent=meta[0].toUpperCase();if(description){description.textContent=meta[1];description.hidden=compactPageHeading;description.style.removeProperty("display");if(compactPageHeading)description.style.setProperty("display","none","important");}const activeNav=shell.querySelector(`#whNavigation [data-wh="${name}"]`);shell.querySelectorAll("#whNavigation [data-wh]").forEach(b=>{const active=b===activeNav;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});shell.querySelectorAll(".wh-page:not(#wh-hub-iq)").forEach(p=>{const active=p.id==="wh-"+pageName;p.classList.toggle("active",active);p.hidden=!active;p.style.display=active?"block":"none";p.style.visibility=active?"visible":"hidden";});if(name==="providers"||name==="watch"||name==="social"){const activePage=shell.querySelector("#wh-"+pageName);const resetSectionScroll=()=>{if(content)content.scrollTop=0;if(activePage)activePage.scrollTop=0;shell.scrollTop=0;document.scrollingElement?.scrollTo(0,0);};resetSectionScroll();requestAnimationFrame(resetSectionScroll);const page=shell.querySelector("#wh-"+pageName),pageHeading=shell.querySelector(".wh-page-context");content?.style.setProperty("padding-top","0","important");content?.style.setProperty("gap","0","important");content?.style.setProperty("row-gap","0","important");content?.style.setProperty("column-gap","0","important");pageHeading?.style.setProperty("margin","0","important");pageHeading?.style.setProperty("padding","0","important");pageHeading?.style.setProperty("border","0","important");pageHeading?.style.setProperty("height","auto","important");pageHeading?.style.setProperty("min-height","0","important");page?.style.setProperty("margin","0","important");page?.style.setProperty("padding-top","0","important");page?.firstElementChild?.style.setProperty("margin-top","0","important");}if(name==="overview")loadOverview();if(name==="membership")loadMembership();if(name==="academy")loadAcademy();if(name==="updates")loadUpdates();if(name==="profile")loadProfile();if(name==="settings")loadSettings();if(name==="support")loadTickets();if(name==="growth")loadGrowth();if(name==="tasks"){loadTasks();}if(name==="providers"){loadTheoremReach();loadCpagrip();loadRapidReach();loadRapidReachOffersV2();}if(name==="wallet")window.loadWallet?.();if(name==="work")loadWork();if(name==="social")loadSocial();}
 const memberAvatars=[
  {id:"leaf",emoji:"🌿",label:"Fresh",bg:"#e3f5ec",color:"#16734b"},
  {id:"rocket",emoji:"🚀",label:"Ambition",bg:"#e8efff",color:"#3157a8"},
@@ -1616,14 +1473,14 @@ async function loadProviders(){
  const statusHost=$("#whProviderStatus"), bitLabsButton=$("#whBitLabsOpen");
  try{
   const statusData=await api("/api/my/provider-status"), providers=statusData.providers||{};
-  const approved={monlix:providers.monlix?.status==="configured",pubscale:providers.pubscale?.status==="configured",bitlabs:providers.bitlabs?.status==="configured",timewall:providers.timewall?.status==="configured"};
+  const approved={monlix:providers.monlix?.canLaunch===true,pubscale:providers.pubscale?.canLaunch===true,bitlabs:providers.bitlabs?.canLaunch===true,timewall:providers.timewall?.canLaunch===true};
   const anyApproved=Object.values(approved).some(Boolean);
   const approvedCard=$("#whApprovedPartnersCard"),noApproved=$("#whNoApprovedPartners");
   if(approvedCard)approvedCard.hidden=!anyApproved;
   if(noApproved)noApproved.hidden=anyApproved;
   [["whMonlixCard","monlix"],["whPubScaleCard","pubscale"],["whBitLabsCard","bitlabs"],["whTimeWallCard","timewall"]].forEach(([id,key])=>{const el=$("#"+id);if(el)el.hidden=!approved[key];});
   const earningSummary=$("#whEarningSummary");
-  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Monlix offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
+  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Available offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
   const labels={monlix:"Monlix",pubscale:"PubScale",bitlabs:"BitLabs",timewall:"TimeWall"};
   if(statusHost)statusHost.innerHTML=Object.entries(labels).filter(([key])=>approved[key]).map(([key,label])=>{
    const p=providers[key]||{};

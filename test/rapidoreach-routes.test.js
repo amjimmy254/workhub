@@ -93,12 +93,13 @@ test("acknowledges signed quota-full and termination callbacks without payout fi
 
 test("stores a verified completion once and acknowledges duplicate callbacks", async () => {
   const keys = ["RAPIDOREACH_APP_ID", "RAPIDOREACH_APP_KEY", "RAPIDOREACH_TRANSACTION_KEY",
-    "WORKHUB_RAPIDOREACH_APPROVED", "WORKHUB_RAPIDOREACH_AUTO_CREDIT"];
+    "WORKHUB_RAPIDOREACH_APPROVED", "WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED", "WORKHUB_RAPIDOREACH_AUTO_CREDIT"];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   Object.assign(process.env, {
     RAPIDOREACH_APP_ID: appId, RAPIDOREACH_APP_KEY: appKey,
     RAPIDOREACH_TRANSACTION_KEY: transactionKey,
     WORKHUB_RAPIDOREACH_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_RAPIDOREACH_AUTO_CREDIT: "false"
   });
   try {

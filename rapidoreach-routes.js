@@ -16,6 +16,7 @@ function rapidoreachConfig(env = process.env) {
     appKey: String(env.RAPIDOREACH_APP_KEY || "").trim(),
     transactionKey: String(env.RAPIDOREACH_TRANSACTION_KEY || env.RAPIDOREACH_APP_SECRET || "").trim(),
     approved: env.WORKHUB_RAPIDOREACH_APPROVED === "true",
+    cashRedemptionApproved: env.WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED === "true",
     autoCredit: env.WORKHUB_RAPIDOREACH_AUTO_CREDIT === "true"
   };
 }
@@ -106,7 +107,7 @@ function verifyRapidReachHashes(params, config) {
 }
 
 async function autoCreditRapidReach(db, transactionId, ledger) {
-  if (process.env.WORKHUB_RAPIDOREACH_APPROVED !== "true" || process.env.WORKHUB_RAPIDOREACH_AUTO_CREDIT !== "true") return false;
+  if (process.env.WORKHUB_RAPIDOREACH_APPROVED !== "true" || process.env.WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED !== "true" || process.env.WORKHUB_RAPIDOREACH_AUTO_CREDIT !== "true") return false;
   const lead = (await db.query(
     "SELECT * FROM provider_leads WHERE provider='rapidoreach' AND provider_transaction_id=$1 FOR UPDATE",
     [transactionId]
@@ -188,7 +189,7 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
   app.get("/api/my/rapidoreach-wall", auth, async (req, res) => {
     try {
       const c = rapidoreachConfig();
-      if (!c.approved || !c.appId || !c.appKey || !c.transactionKey) {
+      if (!c.approved || !c.cashRedemptionApproved || !c.appId || !c.appKey || !c.transactionKey) {
         return res.status(503).json({ error: "RapidoReach is unavailable until publisher approval and secure WORKHUB credentials are configured." });
       }
       const memberId = String(req.user?.id || "");

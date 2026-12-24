@@ -85,7 +85,7 @@ function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
   const adSlotId = "slot_ikt1ThqEVGf";
   const placementIdConfigured = placementId;
   const adSlotIdConfigured = adSlotId;
-  const enabled = () => String(process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED || "").toLowerCase() === "true";
+  const enabled = () => String(process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_ENABLED || "").toLowerCase() === "true" && process.env.WORKHUB_RAPIDOREACH_OFFERS_V2_APPROVED === "true" && process.env.WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED === "true";
 
   app.get("/api/my/rapidoreach-offers-v2/status", auth, (req, res) => {
     return json(res, {

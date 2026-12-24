@@ -5,7 +5,7 @@ const { providerConnectionStatus } = require("../provider-routes");
 
 test("provider statuses default to pending without credentials or approval", () => {
   const status = providerConnectionStatus({});
-  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall"]) {
+  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall", "theoremreach", "rapidoreach"]) {
     assert.equal(status[provider].status, "pending_approval");
     assert.equal(status[provider].canLaunch, false);
   }
@@ -14,23 +14,31 @@ test("provider statuses default to pending without credentials or approval", () 
 test("BitLabs cannot be marked ready without the explicit free-only confirmation", () => {
   const status = providerConnectionStatus({
     WORKHUB_BITLABS_ENABLED: "true",
+    WORKHUB_BITLABS_APPROVED: "true",
+    WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED: "true",
     BITLABS_APP_TOKEN: "token",
     BITLABS_APP_SECRET: "BITLABS_PRIVATE_SENTINEL"
   });
   assert.equal(status.bitlabs.canLaunch, false);
-  assert.equal(status.bitlabs.status, "pending_approval");
+  assert.equal(status.bitlabs.status, "pending_policy_confirmation");
 });
 
 test("configured provider credentials are reported without exposing secret values", () => {
   const status = providerConnectionStatus({
     WORKHUB_MONLIX_ENABLED: "true",
+    WORKHUB_MONLIX_APPROVED: "true",
+    WORKHUB_MONLIX_CASH_REDEMPTION_APPROVED: "true",
     MONLIX_APP_ID: "app",
     MONLIX_API_KEY: "key",
     MONLIX_SECRET_KEY: "MONLIX_PRIVATE_SENTINEL",
     WORKHUB_PUBSCALE_OFFERS_ENABLED: "true",
+    WORKHUB_PUBSCALE_APPROVED: "true",
+    WORKHUB_PUBSCALE_CASH_REDEMPTION_APPROVED: "true",
     PUBSCALE_OFFERWALL_APP_ID: "12345678",
     PUBSCALE_OFFERWALL_PUB_KEY: "PUBSCALE_PRIVATE_SENTINEL",
     WORKHUB_BITLABS_ENABLED: "true",
+    WORKHUB_BITLABS_APPROVED: "true",
+    WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED: "true",
     BITLABS_APP_TOKEN: "token",
     BITLABS_APP_SECRET: "secret"
@@ -42,6 +50,25 @@ test("configured provider credentials are reported without exposing secret value
   for (const credential of ["MONLIX_PRIVATE_SENTINEL", "PUBSCALE_PRIVATE_SENTINEL", "BITLABS_PRIVATE_SENTINEL"]) {
     assert.equal(serialized.includes(credential), false, `provider status leaked ${credential}`);
   }
+});
+
+test("RapidoReach remains unavailable until cash-redemption permission and credentials are present", () => {
+  const pending = providerConnectionStatus({
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    RAPIDOREACH_APP_ID: "app",
+    RAPIDOREACH_APP_KEY: "key",
+    RAPIDOREACH_TRANSACTION_KEY: "transaction"
+  });
+  assert.equal(pending.rapidoreach.canLaunch, false);
+  assert.equal(pending.rapidoreach.status, "pending_policy_confirmation");
+  const approved = providerConnectionStatus({
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED: "true",
+    RAPIDOREACH_APP_ID: "app",
+    RAPIDOREACH_APP_KEY: "key",
+    RAPIDOREACH_TRANSACTION_KEY: "transaction"
+  });
+  assert.equal(approved.rapidoreach.canLaunch, true);
 });
 
 test("TimeWall approval and callback readiness are reported separately", () => {
