@@ -176,7 +176,7 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
     const webhookConfigured=webhookSecret.startsWith("whsec_")&&Buffer.from(webhookSecret.slice(6),"base64").length>=24&&publicUrlOk;
     if(!key) return json(res,{configured:false,keyMode:"missing",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"not_configured",message:"PalPluss API key is not configured."});
     if(!key.startsWith("pp_live_")&&!key.startsWith("pp_test_")) return json(res,{configured:true,keyMode:"unrecognized",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"blocked",message:"The configured PalPluss key prefix is not recognized."});
-    const base=(process.env.PALPLUSS_API_BASE_URL||"https://api.palpluss.com/v1").replace(/\\/$/,"");
+    const base=(process.env.PALPLUSS_API_BASE_URL||"https://api.palpluss.com/v1").replace(/\/$/,"");
     const headers={Authorization:"Basic "+Buffer.from(key+":").toString("base64"),Accept:"application/json"};
     try {
       const keyResponse=await fetch(base+"/api-key",{headers,cache:"no-store",signal:AbortSignal.timeout(12000)});
