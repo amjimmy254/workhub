@@ -20,7 +20,7 @@ test("BitLabs cannot be marked ready without the explicit free-only confirmation
     BITLABS_APP_SECRET: "BITLABS_PRIVATE_SENTINEL"
   });
   assert.equal(status.bitlabs.canLaunch, false);
-  assert.equal(status.bitlabs.status, "pending_approval");
+  assert.equal(status.bitlabs.status, "pending_policy_confirmation");
 });
 
 test("configured provider credentials are reported without exposing secret values", () => {
