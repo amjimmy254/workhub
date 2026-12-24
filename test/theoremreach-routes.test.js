@@ -128,10 +128,12 @@ test("acknowledges a ban event without changing lead or wallet state", async () 
 
 
 test("creates a signed TheoremReach entry URL bound to the authenticated WORKHUB member", async () => {
-  const keys = ["WORKHUB_THEOREMREACH_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PLACEMENT_ID"];
+  const keys = ["WORKHUB_THEOREMREACH_APPROVED","WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED","WORKHUB_THEOREMREACH_AGGREGATION_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PLACEMENT_ID"];
   const old = Object.fromEntries(keys.map(k => [k, process.env[k]]));
   Object.assign(process.env, {
     WORKHUB_THEOREMREACH_APPROVED: "true",
+    WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED: "true",
+    WORKHUB_THEOREMREACH_AGGREGATION_APPROVED: "true",
     THEOREMREACH_APP_ID: "app-test",
     THEOREMREACH_API_KEY: "api-test",
     THEOREMREACH_SECRET_KEY: secret,
