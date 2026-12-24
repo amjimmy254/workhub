@@ -1277,81 +1277,79 @@ async function loadRapidReachOffersV2(){
  }
 }
 async function loadRapidReach(){
- const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose");
- if(!status||!button||!wrap||!frame||!close)return;
+ const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose"),consent=$("#whRapidReachConsent");
+ if(!status||!button||!wrap||!frame||!close||!consent)return;
+ const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
-  button.dataset.bound="1";
+  button.dataset.bound="1";consent.addEventListener("change",updateButton);
   button.addEventListener("click",async()=>{
+   if(!consent.checked){status.textContent="Please review the provider privacy notice and give consent before opening surveys.";return;}
    button.disabled=true;button.textContent="Opening surveys…";status.textContent="Preparing your secure survey session…";
    try{
     const d=await api("/api/my/rapidoreach-wall");
     if(!d.url||!/^https:\/\/www\.rapidoreach\.com\/ofw\//i.test(d.url))throw Error("WORKHUB received an invalid RapidoReach offerwall URL.");
-    frame.src=d.url;wrap.hidden=false;close.hidden=false;status.textContent="RapidoReach surveys are loaded below. Complete surveys in the offerwall.";
-    button.textContent="Refresh survey session";button.disabled=false;
-   }catch(e){
-    status.textContent=e.message||"RapidoReach surveys are unavailable right now.";
-    button.textContent="Try again";button.disabled=false;
-   }
+    frame.src=d.url;wrap.hidden=false;close.hidden=false;status.textContent="RapidoReach surveys are loaded below. The provider controls eligibility and completion.";
+    button.textContent="Refresh survey session";button.dataset.enabled="1";updateButton();
+   }catch(e){status.textContent=e.message||"RapidoReach surveys are unavailable right now.";button.textContent="Try again";button.dataset.enabled="1";updateButton();}
   });
-  close.addEventListener("click",()=>{frame.src="about:blank";wrap.hidden=true;close.hidden=true;status.textContent="Survey session closed. Your provider-confirmed rewards are unaffected.";});
+  close.addEventListener("click",()=>{frame.src="about:blank";wrap.hidden=true;close.hidden=true;status.textContent="Survey session closed. Provider reward records are unaffected.";});
  }
- button.disabled=true;button.textContent="Checking availability…";
+ button.disabled=true;button.dataset.enabled="0";button.textContent="Checking availability…";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.rapidoreach||{};
-  if(p.status==="disabled"||p.canLaunch===false){
-   status.textContent=p.message||"RapidoReach is not available for member accounts yet.";
-   button.textContent="Surveys unavailable";return;
-  }
-  status.textContent="RapidoReach is ready. Open the offerwall to see surveys available to your account.";
-  button.textContent="Open RapidoReach surveys";button.disabled=false;
- }catch(e){
-  status.textContent="RapidoReach availability will be checked securely when you open surveys.";
-  button.textContent="Open RapidoReach surveys";button.disabled=false;
+  if(p.status==="disabled"||p.canLaunch===false){status.textContent=p.message||"RapidoReach is not available for member accounts yet.";button.textContent="Surveys unavailable";return;}
+  status.textContent="RapidoReach is ready. Review its privacy notice and give consent to open surveys.";
+  button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();
+ }catch(e){status.textContent="RapidoReach availability will be checked securely when you open surveys.";button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();}
+}
+async function loadTheoremReach(){
+ const status=$("#whTheoremReachStatus"),button=$("#whTheoremReachOpen"),consent=$("#whTheoremReachConsent");
+ if(!status||!button||!consent)return;
+ const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
+ if(button.dataset.bound!=="1"){
+  button.dataset.bound="1";consent.addEventListener("change",updateButton);
+  button.addEventListener("click",async()=>{
+   if(!consent.checked){status.textContent="Please review TheoremReach’s privacy notice and give consent before opening surveys.";return;}
+   const popup=window.open("about:blank","_blank");if(!popup){status.textContent="Allow pop-ups for WORKHUB, then try again.";return;}popup.opener=null;
+   button.disabled=true;button.textContent="Opening surveys…";
+   try{const launch=await api("/api/my/theoremreach-wall");if(!launch.url||!launch.url.startsWith("https://theoremreach.com/respondent_entry/"))throw Error("TheoremReach did not return a valid survey link.");popup.location.replace(launch.url);status.textContent="TheoremReach opened in a new tab. Its eligibility and completion rules apply.";}
+   catch(error){popup.close();status.textContent=error.message||"TheoremReach surveys are temporarily unavailable.";}
+   finally{button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();}
+  });
  }
+ button.dataset.enabled="0";button.disabled=true;button.textContent="Checking availability…";
+ try{
+  const d=await api("/api/my/provider-status"),p=d.providers?.theoremreach||{};
+  if(!p.canLaunch){status.textContent=p.message||"TheoremReach is unavailable until publisher approval and configuration are complete.";button.textContent="Awaiting provider approval";return;}
+  status.textContent="TheoremReach is available. Review its privacy notice and give consent to open surveys.";
+  button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();
+ }catch(error){status.textContent="TheoremReach availability could not be checked. Please try again later.";button.textContent="Surveys temporarily unavailable";}
 }
 async function loadCpagrip(){
- const status=$("#whCpagripStatus"),button=$("#whCpagripOpen");
- if(!status||!button)return;
- button.hidden=true;
- button.style.display="none";
- button.disabled=true;
+ const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent");
+ if(!status||!button||!consent)return;
+ button.hidden=true;button.style.display="none";button.disabled=true;button.dataset.enabled="0";
+ consent.addEventListener("change",()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;});
  status.textContent="Checking partner offer availability…";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.cpagrip||{};
-  if(!p.canLaunch){
-   status.textContent="CPAGrip campaigns will appear here when they become available.";
-   return;
-  }
-  status.textContent="CPAGrip is connected. Open the wall to load eligible offers for your account.";
-  button.hidden=false;
-  button.style.display="";
-  button.disabled=false;
-  button.textContent="Open CPAGrip offers";
+  if(!p.canLaunch){status.textContent="CPAGrip campaigns will appear here when they become available.";return;}
+  status.textContent="CPAGrip is connected. Review its privacy notice and consent before opening eligible offers.";
+  button.hidden=false;button.style.display="";button.dataset.enabled="1";button.disabled=!consent.checked;button.textContent="Open CPAGrip offers";
   if(!button.dataset.bound){
    button.dataset.bound="1";
    button.addEventListener("click",async()=>{
-    button.disabled=true;
-    button.textContent="Opening CPAGrip…";
+    if(!consent.checked){status.textContent="Please review the provider privacy notice and give consent before opening CPAGrip.";return;}
+    button.disabled=true;button.textContent="Opening CPAGrip…";
     try{
-     const popup=window.open("about:blank","_blank");
-     if(!popup)throw Error("Allow pop-ups for WORKHUB, then try again.");
-     popup.opener=null;
+     const popup=window.open("about:blank","_blank");if(!popup)throw Error("Allow pop-ups for WORKHUB, then try again.");popup.opener=null;
      const launch=await api("/api/my/cpagrip-wall",{method:"POST",body:"{}"});
      if(!launch.url||!/^\/cpagrip\/wall\/[a-f0-9]{48}$/i.test(launch.url))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
-     popup.location.replace(launch.url);
-     status.textContent="CPAGrip offer wall opened in a new tab.";
-    }catch(e){
-     status.textContent=e.message||"CPAGrip could not be opened.";
-     button.disabled=false;
-     button.textContent="Retry CPAGrip offers";
-    }
+     popup.location.replace(launch.url);status.textContent="CPAGrip offer wall opened in a new tab.";
+    }catch(e){status.textContent=e.message||"CPAGrip could not be opened.";button.textContent="Retry CPAGrip offers";button.disabled=!consent.checked;}
    });
   }
- }catch(e){
-  status.textContent="CPAGrip availability could not be checked. Please try again later.";
-  button.hidden=true;
-  button.style.display="none";
- }
+ }catch(e){status.textContent="CPAGrip availability could not be checked. Please try again later.";button.hidden=true;button.style.display="none";}
 }
 function show(name,options={}){if(!workspacePages.has(name))name="overview";current=name;if(options.persist!==false)saveWorkspaceRoute(name,Boolean(options.replace));const pageName=name;const shell=$("#whShell");if(!shell)return;shell.classList.toggle("wh-section-open",name!=="overview");const content=shell.querySelector(".wh-content");if(content){content.hidden=false;content.style.display="block";content.style.visibility="visible";}const pageMeta={overview:["Overview","Your work, earnings and account activity at a glance."],wallet:["My Earnings & Withdrawals","Review your approved balance, pending rewards and payout activity."],tasks:["Find Jobs","Explore reviewed and funded WORKHUB-created assignments."],providers:["Partner Offers & Surveys","Choose whether to explore optional provider-hosted offers and surveys."],work:["My Work","Track applications, active tasks and submitted work."],membership:["Membership","View your WORKHUB membership information."],academy:["WORKHUB Academy","Build skills and learn how WORKHUB assignments work."],updates:["Notifications","Stay informed about account activity and announcements."],profile:["My Profile","Manage your personal details and referral information."],settings:["Account Settings","Manage your account details and sign-in security."],support:["Help & Support","Get assistance and follow your support requests."],"hub-iq":["HUB IQ","Your free WORKHUB intelligent assistant."],growth:["Progress & Challenges","Track your verified work milestones and community recognition."],social:["Post & Earn","Share funded campaign content and earn after public-post verification."]};const meta=pageMeta[name]||pageMeta[pageName]||pageMeta.overview;const title=shell.querySelector("#whPageTitle"),crumb=shell.querySelector("#whPageCrumb"),description=shell.querySelector("#whPageDescription");const compactPageHeading=name==="providers"||name==="watch";const pageHeading=shell.querySelector(".wh-page-context");if(pageHeading){pageHeading.hidden=compactPageHeading;pageHeading.style.setProperty("display",compactPageHeading?"none":"block","important");}if(compactPageHeading){const compactPage=shell.querySelector("#wh-"+pageName),intro=compactPage?.firstElementChild;if(intro&&!intro.hasAttribute("data-wh-keep-intro")&&!intro.dataset.whCompactIntroRemoved){intro.querySelector(":scope > .wh-kicker")?.remove();intro.querySelector(":scope > h3")?.remove();intro.querySelector(":scope > p")?.remove();intro.classList.remove("wh-card");intro.style.setProperty("margin","0","important");intro.style.setProperty("padding","0","important");intro.style.setProperty("border","0","important");intro.style.setProperty("background","transparent","important");intro.dataset.whCompactIntroRemoved="1";}if(compactPage?.firstElementChild)compactPage.firstElementChild.style.setProperty("margin-top","0","important");}if(title)title.textContent=meta[0];if(crumb)crumb.textContent=meta[0].toUpperCase();if(description){description.textContent=meta[1];description.hidden=compactPageHeading;description.style.removeProperty("display");if(compactPageHeading)description.style.setProperty("display","none","important");}const activeNav=shell.querySelector(`#whNavigation [data-wh="${name}"]`);shell.querySelectorAll("#whNavigation [data-wh]").forEach(b=>{const active=b===activeNav;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});shell.querySelectorAll(".wh-page:not(#wh-hub-iq)").forEach(p=>{const active=p.id==="wh-"+pageName;p.classList.toggle("active",active);p.hidden=!active;p.style.display=active?"block":"none";p.style.visibility=active?"visible":"hidden";});if(name==="providers"||name==="watch"||name==="social"){const activePage=shell.querySelector("#wh-"+pageName);const resetSectionScroll=()=>{if(content)content.scrollTop=0;if(activePage)activePage.scrollTop=0;shell.scrollTop=0;document.scrollingElement?.scrollTo(0,0);};resetSectionScroll();requestAnimationFrame(resetSectionScroll);const page=shell.querySelector("#wh-"+pageName),pageHeading=shell.querySelector(".wh-page-context");content?.style.setProperty("padding-top","0","important");content?.style.setProperty("gap","0","important");content?.style.setProperty("row-gap","0","important");content?.style.setProperty("column-gap","0","important");pageHeading?.style.setProperty("margin","0","important");pageHeading?.style.setProperty("padding","0","important");pageHeading?.style.setProperty("border","0","important");pageHeading?.style.setProperty("height","auto","important");pageHeading?.style.setProperty("min-height","0","important");page?.style.setProperty("margin","0","important");page?.style.setProperty("padding-top","0","important");page?.firstElementChild?.style.setProperty("margin-top","0","important");}if(name==="overview")loadOverview();if(name==="membership")loadMembership();if(name==="academy")loadAcademy();if(name==="updates")loadUpdates();if(name==="profile")loadProfile();if(name==="settings")loadSettings();if(name==="support")loadTickets();if(name==="growth")loadGrowth();if(name==="tasks"){loadTasks();}if(name==="providers"){loadTheoremReach();loadCpagrip();loadRapidReach();loadRapidReachOffersV2();}if(name==="wallet")window.loadWallet?.();if(name==="work")loadWork();if(name==="social")loadSocial();if(name==="hub-iq")loadHubIq();}
 async function loadHubIq(){
