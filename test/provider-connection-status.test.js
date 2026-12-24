@@ -5,7 +5,7 @@ const { providerConnectionStatus } = require("../provider-routes");
 
 test("provider statuses default to pending without credentials or approval", () => {
   const status = providerConnectionStatus({});
-  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall", "theoremreach"]) {
+  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall", "theoremreach", "rapidoreach"]) {
     assert.equal(status[provider].status, "pending_approval");
     assert.equal(status[provider].canLaunch, false);
   }
