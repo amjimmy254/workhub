@@ -11,7 +11,7 @@ test("provider statuses default to pending without credentials or approval", () 
   }
 });
 
-test("BitLabs cannot be marked ready without publisher and cash-redemption approval", () => {
+test("BitLabs cannot be marked ready without the explicit free-only confirmation", () => {
   const status = providerConnectionStatus({
     WORKHUB_BITLABS_ENABLED: "true",
     WORKHUB_BITLABS_APPROVED: "true",
