@@ -167,6 +167,44 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
     });
   });
 
+  // Read-only PalPluss diagnostics. This never initiates a payment or changes provider settings.
+  app.get("/api/admin/finance/palpluss-readiness", auth, admin, async (req, res) => {
+    const key=String(process.env.PALPLUSS_API_KEY||"").trim();
+    const webhookSecret=String(process.env.PALPLUSS_WEBHOOK_SECRET||"").trim();
+    let publicUrlOk=false;
+    try { const u=new URL(String(process.env.WORKHUB_PUBLIC_URL||"")); publicUrlOk=u.protocol==="https:"&&u.hostname=== "workhub.co.ke"; } catch {}
+    const webhookConfigured=webhookSecret.startsWith("whsec_")&&Buffer.from(webhookSecret.slice(6),"base64").length>=24&&publicUrlOk;
+    if(!key) return json(res,{configured:false,keyMode:"missing",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"not_configured",message:"PalPluss API key is not configured."});
+    if(!key.startsWith("pp_live_")&&!key.startsWith("pp_test_")) return json(res,{configured:true,keyMode:"unrecognized",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"blocked",message:"The configured PalPluss key prefix is not recognized."});
+    const base=(process.env.PALPLUSS_API_BASE_URL||"https://api.palpluss.com/v1").replace(/\\/$/,"");
+    const headers={Authorization:"Basic "+Buffer.from(key+":").toString("base64"),Accept:"application/json"};
+    try {
+      const keyResponse=await fetch(base+"/api-key",{headers,cache:"no-store",signal:AbortSignal.timeout(12000)});
+      const keyBody=await keyResponse.json().catch(()=>({}));
+      if(!keyResponse.ok||keyBody.success!==true) return json(res,{configured:true,keyMode:key.startsWith("pp_live_")?"live":"test",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"blocked",message:"PalPluss did not validate the configured API key."});
+      const liveMode=keyBody.data?.livemode===true&&keyBody.data?.mode==="live";
+      let serviceWalletBalanceKes=null,serviceWalletChecked=false;
+      let walletMessage=null;
+      if(liveMode){
+        const walletResponse=await fetch(base+"/wallets/service/balance",{headers,cache:"no-store",signal:AbortSignal.timeout(12000)});
+        const walletBody=await walletResponse.json().catch(()=>({}));
+        serviceWalletChecked=walletResponse.ok&&walletBody.success===true;
+        if(serviceWalletChecked&&Number.isFinite(Number(walletBody.data?.availableBalance)))serviceWalletBalanceKes=Number(walletBody.data.availableBalance);
+        else walletMessage="Service-wallet balance could not be verified.";
+      }
+      const ready=liveMode&&webhookConfigured&&serviceWalletChecked&&serviceWalletBalanceKes!==null&&serviceWalletBalanceKes>0;
+      return json(res,{
+        configured:true,keyMode:liveMode?"live":"test",liveMode,
+        webhookConfigured,serviceWalletChecked,serviceWalletBalanceKes,
+        collectionReadiness:ready?"preflight_passed":"needs_attention",
+        message:!liveMode?"The key is not in live mode.":!webhookConfigured?"Configure the signed PalPluss webhook secret and WORKHUB public URL.":!serviceWalletChecked?(walletMessage||"Service-wallet check failed."):serviceWalletBalanceKes===null?"PalPluss did not return a usable service-wallet balance.":serviceWalletBalanceKes<=0?"The service wallet has no available balance; confirm transaction fees can be covered.":"Live key, signed webhook configuration and service-wallet balance were verified. This check does not confirm KYC, payment-channel approval or campaign checkout."
+      });
+    } catch(e) {
+      console.error("WORKHUB_PALPLUSS_READINESS_FAILED",{name:e?.name||"Error"});
+      return json(res,{configured:true,keyMode:key.startsWith("pp_live_")?"live":"test",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"check_failed",message:"PalPluss could not be reached. No payment was initiated."},503);
+    }
+  });
+
   app.put("/api/admin/finance/provider-reward-settings", auth, admin, async (req, res) => {
     const rate = Number(req.body.kesPerUsd);
     const memberShare = Number(req.body.memberSharePercent);
