@@ -232,23 +232,35 @@ async function loadSocial(){
 async function loadAdvertiserRequests(){
  const host=$("#awAdvertiserQueue"),status=$("#awAdvertiserStatus");if(!host)return;
  try{
-  const d=await get("/api/admin/advertiser/campaign-requests"),items=d.requests||[];
-  if(status)status.textContent=items.length+" enquiries · refreshed "+new Date().toLocaleTimeString("en-KE");
+  const [d,p]=await Promise.all([get("/api/admin/advertiser/campaign-requests"),get("/api/admin/advertiser/payments")]);
+  const items=d.requests||[],payments=p.payments||[];
+  if(status)status.textContent=items.length+" enquiries · "+(p.collectionsEnabled?"PalPluss collections enabled":"PalPluss collections locked pending approval")+" · refreshed "+new Date().toLocaleTimeString("en-KE");
   host.innerHTML=items.length?items.map(x=>{
-   const id=esc(x.id),ref=esc(x.request_reference);
-   const states=["received","reviewing","quoted","approved","declined"];
-   return '<article style="padding:15px;border:1px solid #e1e7ed;border-radius:14px;margin:12px 0;background:#f8fbf9"><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><b>'+esc(x.business_name)+' · '+ref+'</b><span class="muted">'+esc(x.status)+' · '+esc(x.created_at||"")+'</span></div><p><b>Contact:</b> '+esc(x.contact_name)+' · <a href="mailto:'+encodeURIComponent(String(x.contact_email||""))+'">'+esc(x.contact_email)+'</a>'+(x.contact_phone?' · '+esc(x.contact_phone):"")+'</p>'+(x.business_website?'<p><b>Website:</b> <a href="'+esc(x.business_website)+'" target="_blank" rel="noopener noreferrer">'+esc(x.business_website)+'</a></p>':"")+'<p><b>Type:</b> '+esc(String(x.campaign_type||"").replaceAll("_"," "))+' · <b>Proposed budget:</b> '+kes(x.proposed_budget_kes)+' · <b>Preferred start:</b> '+esc(x.target_start_date||"Not specified")+'</p><p><b>Objective:</b> '+esc(x.campaign_objective)+'</p><p><b>Audience:</b> '+esc(x.target_audience)+'</p><p><b>Brief:</b><br>'+esc(x.campaign_brief)+'</p><label for="awAdvertiserState-'+id+'">Review status</label><select id="awAdvertiserState-'+id+'">'+states.map(v=>'<option value="'+v+'" '+(x.status===v?"selected":"")+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select><label for="awAdvertiserNotes-'+id+'">Internal review notes</label><textarea id="awAdvertiserNotes-'+id+'" maxlength="3000" placeholder="Record feasibility, proposed price, scope and policy checks.">'+esc(x.admin_notes||"")+'</textarea><button type="button" data-save-advertiser="'+id+'">Save review</button></article>';
+   const id=esc(x.id),ref=esc(x.request_reference),related=payments.filter(v=>v.request_id===x.id);
+   const active=related.find(v=>["creating","awaiting_payment","funded"].includes(v.status));
+   const paymentRows=related.map(v=>'<div style="padding:10px;margin:8px 0;border:1px solid #d8e3e8;border-radius:10px"><b>Invoice '+esc(v.external_reference)+'</b> · '+esc(v.status)+'<p>Total '+kes(v.total_amount_kes)+' · Member reward budget '+kes(v.reward_budget_kes)+' · WORKHUB fee '+kes(v.workhub_fee_kes)+'</p>'+(v.provider_link_url?'<p><a href="'+esc(v.provider_link_url)+'" target="_blank" rel="noopener noreferrer">Open PalPluss payment link</a></p>':"")+(v.business_fund_id?'<p>Reward fund recorded: '+esc(v.business_fund_id)+'</p>':"")+(v.reconciliation_note?'<p class="muted">'+esc(v.reconciliation_note)+'</p>':"")+'</div>').join("");
+   const quote=x.status==="approved"&&!active?'<form data-advertiser-payment="'+id+'" style="margin-top:14px;padding:12px;border:1px solid #dce8df;border-radius:12px"><b>Create payment link on existing PalPluss account</b><p class="muted">Enter the agreed invoice total and the amount reserved for member rewards. The difference is recorded as WORKHUB’s fee. No new wallet or payment channel is created.</p><label>Agreed total (KES)</label><input name="totalAmountKes" type="number" min="1" max="10000000" step="1" required><label>Member reward budget (KES)</label><input name="rewardBudgetKes" type="number" min="1" step="1" required><label>WORKHUB fee (KES)</label><input name="workhubFeeKes" type="number" min="0" step="1" required><button type="submit">Create PalPluss payment link</button><p class="muted" role="status"></p></form>':(x.status==="approved"&&active?'<p class="muted">An active or funded invoice already exists for this enquiry.</p>':"");
+   return '<article style="padding:15px;border:1px solid #e1e7ed;border-radius:14px;margin:12px 0;background:#f8fbf9"><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><b>'+esc(x.business_name)+' · '+ref+'</b><span class="muted">'+esc(x.status)+' · '+esc(x.created_at||"")+'</span></div><p><b>Contact:</b> '+esc(x.contact_name)+' · <a href="mailto:'+encodeURIComponent(String(x.contact_email||""))+'">'+esc(x.contact_email)+'</a>'+(x.contact_phone?' · '+esc(x.contact_phone):"")+'</p>'+(x.business_website?'<p><b>Website:</b> <a href="'+esc(x.business_website)+'" target="_blank" rel="noopener noreferrer">'+esc(x.business_website)+'</a></p>':"")+'<p><b>Type:</b> '+esc(String(x.campaign_type||"").replaceAll("_"," "))+' · <b>Proposed budget:</b> '+kes(x.proposed_budget_kes)+' · <b>Preferred start:</b> '+esc(x.target_start_date||"Not specified")+'</p><p><b>Objective:</b> '+esc(x.campaign_objective)+'</p><p><b>Audience:</b> '+esc(x.target_audience)+'</p><p><b>Brief:</b><br>'+esc(x.campaign_brief)+'</p><label for="awAdvertiserState-'+id+'">Review status</label><select id="awAdvertiserState-'+id+'">'+["received","reviewing","quoted","approved","declined"].map(v=>'<option value="'+v+'" '+(x.status===v?"selected":"")+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select><label for="awAdvertiserNotes-'+id+'">Internal review notes</label><textarea id="awAdvertiserNotes-'+id+'" maxlength="3000" placeholder="Record feasibility, agreed price, scope and policy checks.">'+esc(x.admin_notes||"")+'</textarea><button type="button" data-save-advertiser="'+id+'">Save review</button>'+quote+ (paymentRows?'<h4>Payment history</h4>'+paymentRows:"")+'</article>';
   }).join(""):'<p class="muted">No advertiser enquiries have been submitted yet.</p>';
   host.querySelectorAll("[data-save-advertiser]").forEach(button=>button.onclick=async()=>{
    const id=button.dataset.saveAdvertiser,reviewStatus=$("#awAdvertiserState-"+id).value,adminNotes=$("#awAdvertiserNotes-"+id).value;
    button.disabled=true;
    try{
     const response=await fetch("/api/admin/advertiser/campaign-requests/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status:reviewStatus,adminNotes})});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw Error(result.error||"Could not save review.");
-    if(status)status.textContent="Saved "+result.request.request_reference+" · "+result.request.status;
-    await loadAdvertiserRequests();
+    const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||"Could not save review.");
+    if(status)status.textContent="Saved "+result.request.request_reference+" · "+result.request.status;await loadAdvertiserRequests();
    }catch(error){alert(error.message);}finally{button.disabled=false;}
+  });
+  host.querySelectorAll("form[data-advertiser-payment]").forEach(form=>form.onsubmit=async e=>{
+   e.preventDefault();const button=form.querySelector("button"),msg=form.querySelector("[role=status]"),values=Object.fromEntries(new FormData(form));
+   const totalAmountKes=Number(values.totalAmountKes),rewardBudgetKes=Number(values.rewardBudgetKes),workhubFeeKes=Number(values.workhubFeeKes);
+   if(totalAmountKes!==rewardBudgetKes+workhubFeeKes){msg.textContent="Total must equal member reward budget plus WORKHUB fee.";return;}
+   button.disabled=true;button.textContent="Creating payment link…";
+   try{
+    const response=await fetch("/api/admin/advertiser/campaign-requests/"+encodeURIComponent(form.dataset.advertiserPayment)+"/payment-link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({totalAmountKes,rewardBudgetKes,workhubFeeKes})});
+    const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||"Could not create payment link.");
+    msg.textContent=result.message||"Payment link created.";await loadAdvertiserRequests();
+   }catch(error){msg.textContent=error.message;button.disabled=false;button.textContent="Create PalPluss payment link";}
   });
  }catch(error){host.textContent=error.message;if(status)status.textContent="Could not load enquiries.";}
 }
