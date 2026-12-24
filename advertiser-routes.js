@@ -109,7 +109,7 @@ function registerAdvertisers(app, deps) {
   app.get("/api/admin/advertiser/payments",auth,admin,async(req,res)=>{
     try {
       const r=await pool.query("SELECT id,request_id,request_reference,business_name,external_reference,total_amount_kes,reward_budget_kes,workhub_fee_kes,status,provider_link_url,provider_transaction_id,business_fund_id,paid_at,reconciliation_note,created_at FROM advertiser_campaign_payments ORDER BY created_at DESC LIMIT 200");
-      return json(res,{payments:r.rows,collectionsEnabled:process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED==="true"&&process.env.PALPLUSS_BUSINESS_KYC_APPROVED==="true"&&process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED==="true"});
+      return json(res,{payments:r.rows,collectionsEnabled:process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED==="true"&&process.env.PALPLUSS_BUSINESS_KYC_APPROVED==="true"&&process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED==="true"&&process.env.PALPLUSS_SIGNING_DOMAIN_CONFIRMED==="true"&&process.env.PALPLUSS_ADVERTISER_COLLECTIONS_APPROVED==="true"});
     } catch(e) { return json(res,{error:"Advertiser payment records are temporarily unavailable."},503); }
   });
 
@@ -118,8 +118,10 @@ function registerAdvertisers(app, deps) {
     try {
       if(process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED!=="true" ||
          process.env.PALPLUSS_BUSINESS_KYC_APPROVED!=="true" ||
-         process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED!=="true") {
-        return json(res,{error:"Advertiser collections are locked. Confirm PalPluss business KYC, the existing collection channel and written collection approval, then enable the production collection switches."},423);
+         process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED!=="true" ||
+         process.env.PALPLUSS_SIGNING_DOMAIN_CONFIRMED!=="true" ||
+         process.env.PALPLUSS_ADVERTISER_COLLECTIONS_APPROVED!=="true") {
+        return json(res,{error:"Advertiser collections are locked. Confirm PalPluss business KYC, the existing collection channel, signing domain and written permission for advertiser collections, then enable the production collection switches."},423);
       }
       const key=String(process.env.PALPLUSS_API_KEY||"").trim();
       const secret=String(process.env.PALPLUSS_WEBHOOK_SECRET||"").trim();
