@@ -894,14 +894,14 @@ document.head.appendChild(visualStyle);
   </nav><div class="wh-content"><header class="wh-page-context" aria-live="polite"><div class="wh-page-context-crumb">WORKHUB <span>/</span> <span id="whPageCrumb">OVERVIEW</span></div><h1 id="whPageTitle">Overview</h1><p id="whPageDescription">Your work, earnings and account activity at a glance.</p></header>
  <section class="wh-page active" id="wh-overview"><section class="wh-member-earth" aria-label="WORKHUB member promise"><div class="wh-member-earth-copy"><span class="wh-member-earth-kicker">WORKHUB MEMBER PROMISE</span><h2 id="whHomeTitle">Welcome to your WORKHUB</h2><p>Your member workspace for genuine earning opportunities. Partner campaigns appear when eligible, and WORKHUB assignments appear when they are approved and fully funded. Track every submission and approved reward here.</p><div class="wh-member-earth-pills"><span>✓ Free to participate</span><span>✓ Reviewed submissions</span><span>✓ Clear earnings records</span></div></div><aside class="wh-member-earth-promise"><b>Work. Complete. Earn.</b><span>Clear assignments, transparent reviews and an earnings record you can follow.</span></aside></section><div class="wh-home-balances"><article class="wh-home-balance available"><span>Available earnings</span><strong id="whHomeAvailable">KSh 0</strong><small>Approved and available to withdraw</small></article><article class="wh-home-balance pending"><span>Pending earnings</span><strong id="whHomePending">KSh 0</strong><small>Awaiting review or confirmation</small></article></div><section class="wh-card wh-home-engagement" aria-label="Daily engagement"><div class="wh-row"><div><span class="wh-kicker">DAILY CASH REWARD</span><h3>Check in and grow your balance</h3><p class="wh-muted">Earn KSh 5 on normal days. Earn KSh 20 on Friday when you complete all five weekday check-ins.</p></div><span class="wh-pill">Free · Daily</span></div><div class="wh-home-balances"><article class="wh-home-balance available"><span>Current streak</span><strong id="whHomeEngagementStreak">— days</strong><small>Consecutive check-in days</small></article><article class="wh-home-balance pending"><span>Cash rewards earned</span><strong id="whHomeEngagementPoints">KSh 0</strong><small>Added to your WORKHUB balance</small></article><article class="wh-home-balance available"><span>Available balance</span><strong id="whHomeCashBalance">KSh 0</strong><small>Approved rewards available for payout</small></article></div><p id="whHomeRewardWeek" class="wh-muted">Weekday streak: 0 of 5 check-ins</p><div class="wh-row"><p id="whHomeEngagementMessage" class="wh-muted" aria-live="polite">Loading your daily rewards…</p><div class="wh-dashboard-actions"><button type="button" id="whHomeDailyCheckin">Claim daily reward</button><button type="button" class="wh-secondary" data-wh="wallet">Open wallet →</button></div></div></section><section class="wh-card wh-starter-activities" aria-label="Starter activities"><span class="wh-kicker">GET STARTED</span><h3>Your first three WORKHUB activities</h3><p class="wh-muted">Start with these simple activities to learn how WORKHUB works. They are member activities, not cash-paying job listings; each follows its own eligibility and reward rules.</p><div class="wh-grid"><article class="wh-card"><span class="wh-kicker">01 · INVITE</span><h4>Refer a friend</h4><p class="wh-muted">Share your HUBSTAR referral code. A referral reward is conditional on an eligible partner-task completion, approval, settlement and the reversal period.</p><button type="button" class="wh-action wh-secondary" data-wh="profile">View referral code →</button></article><article class="wh-card"><span class="wh-kicker">02 · DAILY</span><h4>Daily check-in</h4><p class="wh-muted">Check in daily to build your streak and claim the reward shown in the daily check-in panel.</p><button type="button" class="wh-action wh-secondary" data-wh="growth">Open daily check-in →</button></article><article class="wh-card"><span class="wh-kicker">03 · LEARN</span><h4>WORKHUB Academy</h4><p class="wh-muted">Complete free learning lessons and assessments to build practical online-work skills. Cash awards are available only when a verified reward pool is funded.</p><button type="button" class="wh-action wh-secondary" data-wh="academy">Start learning →</button></article></div></section><div class="wh-home-section-head"><div><span class="wh-kicker">YOUR WORK</span><h3>Work overview</h3></div><button type="button" class="wh-home-link" data-wh="work">View my work →</button></div><div class="wh-grid wh-home-stats" id="whStats"></div><div class="wh-home-opportunity"><div class="wh-home-opportunity-copy"><span class="wh-kicker">FIND YOUR NEXT TASK</span><h3>Ready for your next opportunity?</h3><p>Your opportunity feed updates as genuine partner campaigns become eligible and fully funded WORKHUB assignments are published. Availability varies by country, device, profile and live provider campaigns. We never display invented tasks or activity.</p><div class="wh-dashboard-actions"><button type="button" data-wh="tasks">Browse available tasks</button><button type="button" class="wh-secondary" data-wh="work">Track my submissions</button></div></div><div class="wh-home-opportunity-mark" aria-hidden="true">↗</div></div><div class="wh-home-lower"><article class="wh-card wh-home-quick"><span class="wh-kicker">QUICK ACCESS</span><h3>Manage your account</h3><button type="button" data-wh="wallet"><span>Wallet & withdrawals</span><b>→</b></button><button type="button" data-wh="updates"><span>Notifications & updates</span><b>→</b></button><button type="button" data-wh="profile"><span>Account profile</span><b>→</b></button><button type="button" data-wh="support"><span>Help & support</span><b>→</b></button></article><article class="wh-card wh-home-support"><span class="wh-kicker">MEMBER SUPPORT</span><h3>Need a hand?</h3><p>Contact the WORKHUB team through your secure support centre and track your request, or email <a href="mailto:support@workhub.co.ke">support@workhub.co.ke</a>.</p><button type="button" class="wh-action" data-wh="support">Open support centre →</button></article></div><div class="wh-card"><div class="wh-row"><div><span class="wh-kicker">LATEST UPDATES</span><h3>Recent account activity</h3></div><button type="button" class="wh-home-link" data-wh="wallet">Open wallet</button></div><div id="whTrend" class="wh-chart"></div><div id="whActivity"></div></div></section>
  <section class="wh-page" id="wh-tasks"><div class="wh-task-market">
-<div class="wh-task-market-hero"><div><span class="wh-kicker">WORKHUB-MANAGED ASSIGNMENTS</span><h2>Find your next task</h2><p>Browse independently sourced WORKHUB assignments. These are separate from TimeWall surveys, games and partner offers. Every published assignment shows its reward, requirements and available places before you join.</p></div><div class="wh-task-market-trust"><b>Free to join</b><span>No access fees or deposits</span></div></div><div class="wh-task-controls"><label class="wh-task-search-label" for="whTaskSearch">Search assignments</label><input id="whTaskSearch" type="search" placeholder="Search by task title, description or category…"><div class="wh-task-control-row"><span class="wh-task-filter-label">Browse by category</span><select id="whTaskSort" aria-label="Sort assignments"><option value="recommended">Recommended</option><option value="reward">Highest reward</option><option value="closing">Closing soon</option></select></div><div id="whTaskCategories" class="wh-task-categories" aria-label="Task categories"></div><p id="whTaskCount" class="wh-task-count" aria-live="polite"></p></div><div id="whTaskList"><div class="wh-empty">WORKHUB displays only reviewed, published and fully funded assignments here. Your available list refreshes from the live task board.</div></div><p id="whTaskMsg" class="wh-muted" role="status"></p></div></section>
+<div class="wh-task-market-hero"><div><span class="wh-kicker">WORKHUB-MANAGED ASSIGNMENTS</span><h2>Find your next task</h2><p>Browse independently sourced WORKHUB assignments. These are separate from optional third-party surveys, games and partner offers. Every published assignment shows its reward, requirements and available places before you join.</p></div><div class="wh-task-market-trust"><b>Free to join</b><span>No access fees or deposits</span></div></div><div class="wh-task-controls"><label class="wh-task-search-label" for="whTaskSearch">Search assignments</label><input id="whTaskSearch" type="search" placeholder="Search by task title, description or category…"><div class="wh-task-control-row"><span class="wh-task-filter-label">Browse by category</span><select id="whTaskSort" aria-label="Sort assignments"><option value="recommended">Recommended</option><option value="reward">Highest reward</option><option value="closing">Closing soon</option></select></div><div id="whTaskCategories" class="wh-task-categories" aria-label="Task categories"></div><p id="whTaskCount" class="wh-task-count" aria-live="polite"></p></div><div id="whTaskList"><div class="wh-empty">WORKHUB displays only reviewed, published and fully funded assignments here. Your available list refreshes from the live task board.</div></div><p id="whTaskMsg" class="wh-muted" role="status"></p></div></section>
  <section class="wh-page" id="wh-providers">
  <div class="wh-card" data-wh-keep-intro>
   <span class="wh-kicker">OPTIONAL PARTNER EXPERIENCES</span>
   <h2>Partner offers and surveys</h2>
   <p class="wh-muted">These provider-hosted experiences are separate from WORKHUB-created assignments. You choose whether to open an offer or survey; WORKHUB does not assign a named provider offer or require completion. Each provider controls its eligibility, privacy notice and final completion decision. Read the provider’s terms before continuing. Do not use VPNs, proxies, false information, automation or duplicate accounts to bypass campaign rules.</p>
  </div>
- <section class="wh-card" id="whTheoremReachCard">
+ <section class="wh-card" id="whTheoremReachCard" hidden>
   <span class="wh-kicker">PARTNER SURVEYS · THEOREMREACH</span>
   <h2>TheoremReach surveys</h2>
   <p class="wh-muted">Optional provider-hosted research surveys. You choose whether to participate. TheoremReach determines survey eligibility and completion.</p>
@@ -912,7 +912,7 @@ document.head.appendChild(visualStyle);
   <p id="whTheoremReachStatus" class="wh-muted" role="status" aria-live="polite">Checking provider approval…</p>
   <button type="button" class="wh-action" id="whTheoremReachOpen" disabled>Checking availability…</button>
  </section>
- <section class="wh-card" id="whRapidReachOffersV2Card">
+ <section class="wh-card" id="whRapidReachOffersV2Card" hidden>
   <span class="wh-kicker">PARTNER OFFERS · RAPIDOREACH</span>
   <h2>RapidoReach offers</h2>
   <p class="wh-muted">Explore eligible app, game, registration and other partner offers through RapidoReach. This offerwall is separate from RapidoReach surveys.</p>
@@ -930,7 +930,7 @@ document.head.appendChild(visualStyle);
   </div>
   <p class="wh-muted">Offer rewards are recorded from verified provider callbacks. They are not automatically added to your withdrawable wallet until confirmed and reconciled by WORKHUB.</p>
  </section>
- <section class="wh-card" id="whRapidReachCard">
+ <section class="wh-card" id="whRapidReachCard" hidden>
   <span class="wh-kicker">PARTNER SURVEYS · RAPIDOREACH</span>
   <h2>RapidoReach surveys</h2>
   <p class="wh-muted">Optional provider-hosted surveys. You choose whether to participate; the provider sets eligibility and completion rules.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whRapidReachConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to create my survey session and verify eligible activity.</span></label>
@@ -944,7 +944,7 @@ document.head.appendChild(visualStyle);
   </div>
   <p class="wh-muted">Provider-confirmed completions are verified server-to-server. Opening the survey or returning from the provider does not itself create a reward.</p>
  </section>
- <section class="wh-card" id="whCpagripCard"><span class="wh-kicker">PARTNER OFFERS · CPAGRIP</span><h2>CPAGrip offers</h2><p class="wh-muted">Optional provider-hosted campaigns. You decide whether to open an offer and must review the provider’s terms before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whCpagripConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to open this offerwall and attribute eligible activity.</span></label><p id="whCpagripStatus" class="wh-muted" role="status" aria-live="polite"></p><button type="button" class="wh-action" id="whCpagripOpen" hidden style="display:none">Open CPAGrip offers</button><p class="wh-muted">Completed offers are verified by the provider. Rewards remain subject to WORKHUB review, settlement and available funding before becoming withdrawable.</p></section>
+ <section class="wh-card" id="whCpagripCard" hidden><span class="wh-kicker">PARTNER OFFERS · CPAGRIP</span><h2>CPAGrip offers</h2><p class="wh-muted">Optional provider-hosted campaigns. You decide whether to open an offer and must review the provider’s terms before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whCpagripConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to open this offerwall and attribute eligible activity.</span></label><p id="whCpagripStatus" class="wh-muted" role="status" aria-live="polite"></p><button type="button" class="wh-action" id="whCpagripOpen" hidden style="display:none">Open CPAGrip offers</button><p class="wh-muted">Completed offers are verified by the provider. Rewards remain subject to WORKHUB review, settlement and available funding before becoming withdrawable.</p></section>
 </section>
 <section class="wh-page" id="wh-wallet"><section class="wh-wallet-page-intro"><div><span class="wh-kicker">MEMBER FINANCES</span><h2>Withdraw your earnings</h2><p>Manage your payout details, request an eligible withdrawal and track every payment from one place.</p></div><span class="wh-wallet-page-tag">Secure payout centre</span></section><section class="wh-wallet-guide" aria-label="Withdrawal process"><article><span class="wh-wallet-guide-icon">①</span><div><b>Check your balance</b><p>Only approved and available earnings count toward withdrawal eligibility.</p></div></article><article><span class="wh-wallet-guide-icon">②</span><div><b>Choose your payout</b><p>Register a payout method, then choose it when you request a withdrawal.</p></div></article><article><span class="wh-wallet-guide-icon">③</span><div><b>Track your request</b><p>Follow your withdrawal status and payment records in your account activity.</p></div></article></section><div id="whWalletMount"></div><div class="wh-wallet-history-card"><div class="wh-row"><div><h3>Account statement</h3><p class="wh-muted">Download a record of your wallet activity.</p></div><button class="wh-action wh-secondary" id="whStatement">Download statement</button></div><div id="whWalletHistoryMount"></div></div></section>
  <section class="wh-page" id="wh-work"><div class="wh-card"><span class="wh-kicker">YOUR ASSIGNMENTS</span><h2>Active tasks</h2><p class="wh-muted">Complete each task using its instructions and submit your own work for review.</p><div id="whActiveTasks"><div class="wh-empty">Loading your active tasks…</div></div></div><div class="wh-card"><span class="wh-kicker">TRACK YOUR PROGRESS</span><h2>Applications and submissions</h2><div id="whSubmissionHistory"><div class="wh-empty">Loading submission history…</div></div></div></section>
@@ -1240,8 +1240,9 @@ function mountPayoutMethods(walletPane){
  update();load();
 }
 async function loadRapidReachOffersV2(){
- const status=$("#whRapidReachOffersV2Status"),button=$("#whRapidReachOffersV2Open"),close=$("#whRapidReachOffersV2Close"),consent=$("#whRapidReachOffersConsent"),wrap=$("#whRapidReachOffersV2FrameWrap"),frame=$("#whRapidReachOffersV2Frame");
+ const status=$("#whRapidReachOffersV2Status"),button=$("#whRapidReachOffersV2Open"),close=$("#whRapidReachOffersV2Close"),consent=$("#whRapidReachOffersConsent"),wrap=$("#whRapidReachOffersV2FrameWrap"),frame=$("#whRapidReachOffersV2Frame"),card=$("#whRapidReachOffersV2Card");
  if(!status||!button||!close||!consent||!wrap||!frame)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";
@@ -1269,6 +1270,7 @@ async function loadRapidReachOffersV2(){
    status.textContent=d.message||"RapidoReach is reviewing the WORKHUB offer placement. Offers will appear here after approval.";
    button.textContent="Awaiting provider approval";button.dataset.enabled="0";button.disabled=true;return;
   }
+  if(card)card.hidden=false;
   status.textContent="RapidoReach offers are available. Give consent to open your secure offer session.";
   button.textContent="Open RapidoReach offers";button.dataset.enabled="1";updateButton();
  }catch(error){
@@ -1277,8 +1279,9 @@ async function loadRapidReachOffersV2(){
  }
 }
 async function loadRapidReach(){
- const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose"),consent=$("#whRapidReachConsent");
+ const status=$("#whRapidReachStatus"),button=$("#whRapidReachOpen"),wrap=$("#whRapidReachFrameWrap"),frame=$("#whRapidReachFrame"),close=$("#whRapidReachClose"),consent=$("#whRapidReachConsent"),card=$("#whRapidReachCard");
  if(!status||!button||!wrap||!frame||!close||!consent)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";consent.addEventListener("change",updateButton);
@@ -1298,13 +1301,15 @@ async function loadRapidReach(){
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.rapidoreach||{};
   if(p.status==="disabled"||p.canLaunch===false){status.textContent=p.message||"RapidoReach is not available for member accounts yet.";button.textContent="Surveys unavailable";return;}
+  if(card)card.hidden=false;
   status.textContent="RapidoReach is ready. Review its privacy notice and give consent to open surveys.";
   button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();
  }catch(e){status.textContent="RapidoReach availability will be checked securely when you open surveys.";button.textContent="Open RapidoReach surveys";button.dataset.enabled="1";updateButton();}
 }
 async function loadTheoremReach(){
- const status=$("#whTheoremReachStatus"),button=$("#whTheoremReachOpen"),consent=$("#whTheoremReachConsent");
+ const status=$("#whTheoremReachStatus"),button=$("#whTheoremReachOpen"),consent=$("#whTheoremReachConsent"),card=$("#whTheoremReachCard");
  if(!status||!button||!consent)return;
+ if(card)card.hidden=true;
  const updateButton=()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;};
  if(button.dataset.bound!=="1"){
   button.dataset.bound="1";consent.addEventListener("change",updateButton);
@@ -1321,19 +1326,22 @@ async function loadTheoremReach(){
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.theoremreach||{};
   if(!p.canLaunch){status.textContent=p.message||"TheoremReach is unavailable until publisher approval and configuration are complete.";button.textContent="Awaiting provider approval";return;}
+  if(card)card.hidden=false;
   status.textContent="TheoremReach is available. Review its privacy notice and give consent to open surveys.";
   button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();
  }catch(error){status.textContent="TheoremReach availability could not be checked. Please try again later.";button.textContent="Surveys temporarily unavailable";}
 }
 async function loadCpagrip(){
- const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent");
+ const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent"),card=$("#whCpagripCard");
  if(!status||!button||!consent)return;
+ if(card)card.hidden=true;
  button.hidden=true;button.style.display="none";button.disabled=true;button.dataset.enabled="0";
  if(consent.dataset.bound!=="1"){consent.dataset.bound="1";consent.addEventListener("change",()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;});}
  status.textContent="";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.cpagrip||{};
   if(!p.canLaunch){status.textContent="CPAGrip campaigns will appear here when they become available.";return;}
+  if(card)card.hidden=false;
   status.textContent="CPAGrip is connected. Review its privacy notice and consent before opening eligible offers.";
   button.hidden=false;button.style.display="";button.dataset.enabled="1";button.disabled=!consent.checked;button.textContent="Open CPAGrip offers";
   if(!button.dataset.bound){
@@ -1616,14 +1624,14 @@ async function loadProviders(){
  const statusHost=$("#whProviderStatus"), bitLabsButton=$("#whBitLabsOpen");
  try{
   const statusData=await api("/api/my/provider-status"), providers=statusData.providers||{};
-  const approved={monlix:providers.monlix?.status==="configured",pubscale:providers.pubscale?.status==="configured",bitlabs:providers.bitlabs?.status==="configured",timewall:providers.timewall?.status==="configured"};
+  const approved={monlix:providers.monlix?.canLaunch===true,pubscale:providers.pubscale?.canLaunch===true,bitlabs:providers.bitlabs?.canLaunch===true,timewall:providers.timewall?.canLaunch===true};
   const anyApproved=Object.values(approved).some(Boolean);
   const approvedCard=$("#whApprovedPartnersCard"),noApproved=$("#whNoApprovedPartners");
   if(approvedCard)approvedCard.hidden=!anyApproved;
   if(noApproved)noApproved.hidden=anyApproved;
   [["whMonlixCard","monlix"],["whPubScaleCard","pubscale"],["whBitLabsCard","bitlabs"],["whTimeWallCard","timewall"]].forEach(([id,key])=>{const el=$("#"+id);if(el)el.hidden=!approved[key];});
   const earningSummary=$("#whEarningSummary");
-  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Monlix offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
+  if(earningSummary)earningSummary.innerHTML=[["Connected partners",String(Object.values(approved).filter(Boolean).length)],["Available offers","Loading…"],["Reward status","Verified first"]].map(x=>'<div class="wh-stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
   const labels={monlix:"Monlix",pubscale:"PubScale",bitlabs:"BitLabs",timewall:"TimeWall"};
   if(statusHost)statusHost.innerHTML=Object.entries(labels).filter(([key])=>approved[key]).map(([key,label])=>{
    const p=providers[key]||{};
