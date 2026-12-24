@@ -881,6 +881,52 @@ document.head.appendChild(visualStyle);
  @media(max-width:480px){body.wh-authenticated #whShell .wh-account-identity #whGreeting{max-width:44vw!important;font-size:15px!important;}body.wh-authenticated #whShell .wh-verification-status{font-size:9px!important;}}
  `;
  document.head.appendChild(accountIdentityStyle);
+ // Final member-workspace polish: consistent spacing, accessible drawer and
+ // responsive cards without changing account, wallet, task or provider logic.
+ const workspacePolishStyle=document.createElement("style");
+ workspacePolishStyle.textContent=`
+  body.wh-authenticated #whShell{width:100%;max-width:100%;min-width:0;background:#f3f7fd!important;color:#172b45!important}
+  body.wh-authenticated #whShell>.wh-head{position:relative;z-index:3001;display:flex;align-items:center;gap:12px;min-height:66px;padding:10px clamp(12px,2.4vw,28px)!important}
+  body.wh-authenticated #whShell .wh-menu-toggle{display:inline-flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;border-radius:12px;font-size:19px;font-weight:800}
+  body.wh-authenticated #whShell .wh-account-identity{flex:1 1 auto;min-width:0}
+  body.wh-authenticated #whShell .wh-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;min-width:0}
+  body.wh-authenticated #whShell .wh-header-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 11px;border-radius:11px;font-size:12px;font-weight:750}
+  body.wh-authenticated #whShell>.wh-nav{position:fixed!important;top:calc(env(safe-area-inset-top) + 74px)!important;left:12px!important;bottom:12px!important;width:min(340px,calc(100vw - 24px))!important;height:auto!important;max-height:calc(100dvh - 86px - env(safe-area-inset-top))!important;padding:16px 14px 22px!important;gap:12px!important;border:1px solid #dce6f2!important;border-radius:18px!important;background:#fff!important;box-shadow:0 24px 70px rgba(23,43,69,.2)!important;z-index:3003!important;overscroll-behavior:contain}
+  body.wh-authenticated #whShell.wh-menu-open:before{content:"";position:fixed;inset:0;z-index:3002;background:rgba(21,39,63,.28);backdrop-filter:blur(2px);pointer-events:none}
+  body.wh-authenticated #whShell>.wh-nav .wh-nav-group{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;width:100%!important;padding:0 0 11px!important;border-bottom:1px solid #edf1f6!important}
+  body.wh-authenticated #whShell>.wh-nav .wh-nav-heading{display:block!important;padding:5px 10px 7px!important;color:#8191a5!important;font-size:10px!important;font-weight:850!important;letter-spacing:1.1px!important}
+  body.wh-authenticated #whShell>.wh-nav button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-height:43px!important;height:auto!important;padding:7px 10px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#405873!important;font-size:13px!important;line-height:1.3!important;text-align:left!important;white-space:normal!important}
+  body.wh-authenticated #whShell>.wh-nav button.active{background:#edf3ff!important;border-color:#d7e4fa!important;color:#2457a6!important}
+  body.wh-authenticated #whShell .wh-nav-icon{display:inline-grid!important;flex:0 0 28px!important;width:28px!important;height:28px!important;place-items:center!important;border-radius:9px!important;background:#edf3ff!important;color:#2864d8!important}
+  body.wh-authenticated #whShell>.wh-content{width:100%;max-width:1480px;margin:0 auto;padding:clamp(14px,2.3vw,28px)!important}
+  body.wh-authenticated #whShell .wh-page{min-width:0}
+  body.wh-authenticated #whShell .wh-card,body.wh-authenticated #whShell .wh-stat,body.wh-authenticated #whShell .wh-dashboard-panel{min-width:0;border-radius:16px!important}
+  body.wh-authenticated #whShell .wh-card{padding:clamp(14px,1.8vw,20px)!important;margin:0 0 14px}
+  body.wh-authenticated #whShell .wh-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+  body.wh-authenticated #whShell .wh-form{width:100%;max-width:720px}
+  body.wh-authenticated #whShell :is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid rgba(40,100,216,.28)!important;outline-offset:2px!important}
+  @media(max-width:760px){
+   body.wh-authenticated #whShell>.wh-head{gap:8px!important;min-height:60px;padding:8px 11px!important}
+   body.wh-authenticated #whShell .wh-menu-toggle{flex-basis:40px;width:40px;height:40px;min-height:40px}
+   body.wh-authenticated #whShell .wh-account-identity #whGreeting{max-width:42vw!important;font-size:15px!important}
+   body.wh-authenticated #whShell .wh-header-action{min-width:38px;width:38px;height:38px;min-height:38px;padding:5px;font-size:0}
+   body.wh-authenticated #whShell .wh-header-action span,body.wh-authenticated #whShell .wh-header-action b{font-size:15px}
+   body.wh-authenticated #whShell>.wh-nav{top:calc(env(safe-area-inset-top) + 66px)!important;left:8px!important;bottom:8px!important;width:min(320px,calc(100vw - 16px))!important;max-height:calc(100dvh - 74px - env(safe-area-inset-top))!important;padding:14px 12px 20px!important}
+   body.wh-authenticated #whShell>.wh-content{padding:14px 12px max(20px,env(safe-area-inset-bottom))!important}
+   body.wh-authenticated #whShell .wh-home-balances{grid-template-columns:repeat(2,minmax(0,1fr))}
+   body.wh-authenticated #whShell .wh-home-lower{grid-template-columns:1fr}
+   body.wh-authenticated #whShell .wh-opportunity-grid{grid-template-columns:1fr}
+   body.wh-authenticated #whShell .wh-membership-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:390px){
+   body.wh-authenticated #whShell .wh-account-identity #whGreeting{max-width:36vw!important;font-size:14px!important}
+   body.wh-authenticated #whShell .wh-header-action{width:34px;min-width:34px}
+   body.wh-authenticated #whShell .wh-membership-plans{grid-template-columns:1fr}
+   body.wh-authenticated #whShell .wh-home-stats{gap:6px}
+  }
+  @media(prefers-reduced-motion:reduce){body.wh-authenticated #whShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+ `;
+ document.head.appendChild(workspacePolishStyle);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><h2 id="whGreeting">Member</h2><span id="whVerificationStatus" class="wh-verification-status" aria-live="polite">Checking account status…</span></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span><b id="whHeaderNotificationCount" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile" aria-label="My Profile" title="My Profile"><span class="wh-header-avatar"><img id="whHeaderAvatarImage" alt="" hidden><span id="whHeaderAvatarFallback">M</span></span></button></div></div>
  <nav class="wh-nav wh-nav-organized" id="whNavigation" aria-label="Member navigation">
