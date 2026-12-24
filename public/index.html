@@ -27,7 +27,8 @@
     {
       "@type": "Organization",
       "name": "WORKHUB",
-      "url": "https://workhub.co.ke/"
+      "url": "https://workhub.co.ke/",
+      "contactPoint": {"@type":"ContactPoint","contactType":"customer support","email":"support@workhub.co.ke","availableLanguage":["English","Swahili"]}
     }
   ]
 }
@@ -234,7 +235,7 @@ label{color:#354e6b!important}
 </section>
 <section class="section" id="how"><h2>How to use WORKHUB</h2><div class="grid"><div class="panel"><b>1. Register free</b><p class="muted">Registration is open to adults aged 18 and older in Kenya. Verify your email and protect your account.</p></div><div class="panel"><b>2. Read before starting</b><p class="muted">Review the provider's eligibility, requirements, deadline and terms. Do not pay to participate.</p></div><div class="panel"><b>3. Complete honestly</b><p class="muted">Follow the instructions using your own account and device. Avoid duplicate, automated or misleading activity.</p></div><div class="panel"><b>4. Wait for verification</b><p class="muted">The provider reviews partner offers; WORKHUB reviews internal assignments. Funding must also be reconciled.</p></div><div class="panel"><b>5. Check your wallet</b><p class="muted">Track pending, available, withdrawn and reversed entries in your reward wallet and activity history.</p></div><div class="panel"><b>6. Request payout when eligible</b><p class="muted">Use the minimum and payout options displayed in your wallet. Processing is subject to account and payment checks.</p></div></div></section>
 <div class="notice">WORKHUB never asks members to pay to unlock or complete a task. Only start assignments shown in your signed-in workspace, and report anyone requesting payment in exchange for access.</div>
-<footer class="footer">© WORKHUB. All rights reserved. Payments and withdrawals are subject to provider availability, account verification and applicable Kenyan laws.<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px"><a href="/resources.html">Guides &amp; resources</a><a href="/help.html">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></div></footer>
+<footer class="footer">© WORKHUB. All rights reserved. Payments and withdrawals are subject to provider availability, account verification and applicable Kenyan laws.<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px"><a href="/about.html">About WORKHUB</a><a href="/contact.html">Contact</a><a href="/resources.html">Guides &amp; resources</a><a href="/help.html">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></div></footer>
 </main>
 <script>
 const $=s=>document.querySelector(s);let token=localStorage.getItem("workhub_token")||"",user=null,mode="register",providerOffersCache=[];const initialAuthPage=new URLSearchParams(location.search).get("page");if(initialAuthPage==="login"||initialAuthPage==="register")document.body.classList.add("wh-auth-page");
