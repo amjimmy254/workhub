@@ -64,7 +64,7 @@ function registerAdvertisers(app, deps) {
       if(!campaignTypes.has(type)) return json(res,{error:"Choose a campaign type."},400);
       if(objective.length<10||objective.length>500||audience.length<5||audience.length>300||brief.length<80||brief.length>5000) return json(res,{error:"Please provide a clear objective, target audience and campaign brief of at least 80 characters."},400);
       if(!Number.isSafeInteger(budget)||budget<1000||budget>10000000) return json(res,{error:"Enter a proposed budget between KSh 1,000 and KSh 10,000,000."},400);
-      if(start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) return json(res,{error:"Enter a valid proposed start date."},400);
+      if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || Number.isNaN(Date.parse(start+"T00:00:00Z")) || new Date(start+"T00:00:00Z").toISOString().slice(0,10)!==start)) return json(res,{error:"Enter a valid proposed start date."},400);
       if(!consent) return json(res,{error:"Please confirm that WORKHUB may contact you about this campaign request."},400);
       const reference="WH-AD-"+crypto.randomBytes(5).toString("hex").toUpperCase();
       await pool.query(
