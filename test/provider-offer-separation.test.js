@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const workspace = fs.readFileSync(path.join(__dirname, "..", "public", "workspace-ui.js"), "utf8");
 const legacyHome = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
@@ -37,4 +38,11 @@ test("public FAQ uses the WORKHUB domain contact and current task and payout gui
   assert.doesNotMatch(legacyHome, /illustrative examples only/i);
   assert.doesNotMatch(legacyHome, /when payout operations are available/i);
   assert.doesNotMatch(legacyHome, /No funded and approved tasks are available right now/i);
+});
+
+
+test("public page inline JavaScript remains syntactically valid", () => {
+  const match = legacyHome.match(/<script>([\\s\\S]*?)<\\/script>/);
+  assert.ok(match, "main inline script should exist");
+  assert.doesNotThrow(() => new vm.Script(match[1]));
 });
