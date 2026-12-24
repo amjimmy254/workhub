@@ -3,6 +3,8 @@ Allow: /
 Allow: /robots.txt
 Allow: /sitemap.xml
 Allow: /privacy.html
+Allow: /about.html
+Allow: /contact.html
 Allow: /terms.html
 Allow: /api/health
 Disallow: /api/
