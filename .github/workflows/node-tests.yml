@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: node --test test/theoremreach-routes.test.js test/provider-connection-status.test.js test/rapidoreach-routes.test.js test/auth-rate-limits.test.js test/provider-offer-separation.test.js
+      - run: node --test $(find test -maxdepth 1 -name '*.test.js' ! -name 'hubstar-reconciliation.test.js' -print)
