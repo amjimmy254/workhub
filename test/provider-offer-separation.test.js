@@ -22,3 +22,19 @@ test("WORKHUB assignment board does not contain a paid-surveys task category or 
   assert.doesNotMatch(legacyHome, /theoremReachJob/);
   assert.doesNotMatch(legacyHome, /SURVEY TASK/);
 });
+
+
+test("public HTML keeps the member dashboard inert until an authenticated session is verified", () => {
+  assert.match(legacyHome, /<template id="memberAreaTemplate"><section id="memberArea"/);
+  assert.match(legacyHome, /template\.content\.cloneNode\(true\)/);
+  assert.doesNotMatch(legacyHome, /<section id="memberArea" class="section hidden">/);
+});
+
+test("public FAQ uses the WORKHUB domain contact and current task and payout guidance", () => {
+  assert.match(legacyHome, /support@workhub\.co\.ke/);
+  assert.doesNotMatch(legacyHome, /@gmail\.com/i);
+  assert.doesNotMatch(legacyHome, /Why can my offer list be empty\?/i);
+  assert.doesNotMatch(legacyHome, /illustrative examples only/i);
+  assert.doesNotMatch(legacyHome, /when payout operations are available/i);
+  assert.doesNotMatch(legacyHome, /No funded and approved tasks are available right now/i);
+});
