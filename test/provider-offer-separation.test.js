@@ -28,7 +28,7 @@ test("WORKHUB assignment board does not contain a paid-surveys task category or 
 test("public HTML keeps the member dashboard inert until an authenticated session is verified", () => {
   assert.match(legacyHome, /<template id="memberAreaTemplate"><section id="memberArea"/);
   assert.match(legacyHome, /template\.content\.cloneNode\(true\)/);
-  const publicMarkup = legacyHome.split("<template id=\"memberAreaTemplate\">")[0] + legacyHome.split("</template>")[1];
+  const publicMarkup = legacyHome.replace(/<template id="memberAreaTemplate">[\\s\\S]*?<\\/template>/, "");
   assert.doesNotMatch(publicMarkup, /id="memberArea"/);
 });
 
