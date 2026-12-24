@@ -29,10 +29,35 @@ async function ensureAdvertiserSchema(pool) {
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_status_created_idx ON advertiser_campaign_requests(status,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_email_created_idx ON advertiser_campaign_requests(lower(contact_email),created_at DESC)");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS advertiser_campaign_payments (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      request_id uuid NOT NULL REFERENCES advertiser_campaign_requests(id) ON DELETE RESTRICT,
+      request_reference text NOT NULL,
+      business_name text NOT NULL,
+      external_reference text NOT NULL UNIQUE,
+      total_amount_kes bigint NOT NULL CHECK (total_amount_kes > 0),
+      reward_budget_kes bigint NOT NULL CHECK (reward_budget_kes > 0),
+      workhub_fee_kes bigint NOT NULL CHECK (workhub_fee_kes >= 0),
+      status text NOT NULL DEFAULT 'creating' CHECK (status IN ('creating','awaiting_payment','link_failed','funded','failed','reversed')),
+      provider_link_id text UNIQUE,
+      provider_link_url text,
+      provider_transaction_id text UNIQUE,
+      business_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT,
+      created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
+      paid_at timestamptz,
+      reconciliation_note text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      CHECK (total_amount_kes = reward_budget_kes + workhub_fee_kes)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_payments_request_created_idx ON advertiser_campaign_payments(request_id,created_at DESC)");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_payments_one_open_idx ON advertiser_campaign_payments(request_id) WHERE status IN ('creating','awaiting_payment','funded')");
 }
 
 function registerAdvertisers(app, deps) {
-  const {pool,admin,json} = deps;
+  const {pool,admin,auth,json} = deps;
   const submitLimit = rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Too many campaign requests. Please try again later."}});
   app.post("/api/advertiser/campaign-requests",submitLimit,async(req,res)=>{
     try {
@@ -75,6 +100,69 @@ function registerAdvertisers(app, deps) {
     } catch(e) {
       console.error("WORKHUB_ADVERTISER_REQUEST_FAILED",{code:e?.code||"UNKNOWN"});
       return json(res,{error:"We could not receive your campaign request right now. Please try again later."},503);
+    }
+  });
+
+
+  // Advertiser collections use the existing PalPluss merchant account and its default channel.
+  // The production switch remains off until business KYC and collection-channel approval are confirmed.
+  app.get("/api/admin/advertiser/payments",auth,admin,async(req,res)=>{
+    try {
+      const r=await pool.query("SELECT id,request_id,request_reference,business_name,external_reference,total_amount_kes,reward_budget_kes,workhub_fee_kes,status,provider_link_url,provider_transaction_id,business_fund_id,paid_at,reconciliation_note,created_at FROM advertiser_campaign_payments ORDER BY created_at DESC LIMIT 200");
+      return json(res,{payments:r.rows,collectionsEnabled:process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED==="true"&&process.env.PALPLUSS_BUSINESS_KYC_APPROVED==="true"&&process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED==="true"});
+    } catch(e) { return json(res,{error:"Advertiser payment records are temporarily unavailable."},503); }
+  });
+
+  app.post("/api/admin/advertiser/campaign-requests/:id/payment-link",auth,admin,async(req,res)=>{
+    let paymentId=null;
+    try {
+      if(process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED!=="true" ||
+         process.env.PALPLUSS_BUSINESS_KYC_APPROVED!=="true" ||
+         process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED!=="true") {
+        return json(res,{error:"Advertiser collections are locked. Confirm PalPluss business KYC, the existing collection channel and written collection approval, then enable the production collection switches."},423);
+      }
+      const key=String(process.env.PALPLUSS_API_KEY||"").trim();
+      const secret=String(process.env.PALPLUSS_WEBHOOK_SECRET||"").trim();
+      const publicUrl=String(process.env.WORKHUB_PUBLIC_URL||"").trim();
+      if(!key.startsWith("pp_live_")||!secret.startsWith("whsec_")) return json(res,{error:"A live PalPluss key and signed webhook secret are required."},503);
+      let callback;
+      try { const base=new URL(publicUrl); if(base.protocol!=="https:"||base.hostname!=="workhub.co.ke") throw Error(); callback=new URL("/api/palpluss/webhook",base).toString(); }
+      catch { return json(res,{error:"WORKHUB_PUBLIC_URL must be the verified HTTPS WORKHUB domain."},503); }
+
+      const total=Number(req.body.totalAmountKes),reward=Number(req.body.rewardBudgetKes),fee=Number(req.body.workhubFeeKes);
+      if(!Number.isSafeInteger(total)||!Number.isSafeInteger(reward)||!Number.isSafeInteger(fee)||total<1||reward<1||fee<0||total!==reward+fee||total>10000000) {
+        return json(res,{error:"Enter whole-KSh amounts where total equals the member reward budget plus WORKHUB fee."},400);
+      }
+      const request=(await pool.query("SELECT * FROM advertiser_campaign_requests WHERE id=$1",[req.params.id])).rows[0];
+      if(!request) return json(res,{error:"Advertiser enquiry not found."},404);
+      if(request.status!=="approved") return json(res,{error:"Approve the agreed campaign scope and price before creating its payment link."},409);
+      const externalReference="WHAD-"+crypto.randomBytes(10).toString("hex").toUpperCase();
+      const inserted=await pool.query(
+        "INSERT INTO advertiser_campaign_payments(request_id,request_reference,business_name,external_reference,total_amount_kes,reward_budget_kes,workhub_fee_kes,status,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,'creating',$8) RETURNING id",
+        [request.id,request.request_reference,request.business_name,externalReference,total,reward,fee,req.user.id]
+      );
+      paymentId=inserted.rows[0].id;
+      const base=(process.env.PALPLUSS_API_BASE_URL||"https://api.palpluss.com/v1").replace(/\/$/,"");
+      const headers={Authorization:"Basic "+Buffer.from(key+":").toString("base64"),"Content-Type":"application/json",Accept:"application/json"};
+      const keyCheck=await fetch(base+"/api-key",{headers,cache:"no-store",signal:AbortSignal.timeout(12000)});
+      const keyBody=await keyCheck.json().catch(()=>({}));
+      if(!keyCheck.ok||keyBody.success!==true||keyBody.data?.livemode!==true||keyBody.data?.mode!=="live") throw Error("PalPluss did not confirm that the existing API key is live.");
+      const response=await fetch(base+"/payment-links",{method:"POST",headers,body:JSON.stringify({
+        amount:total,external_reference:externalReference,customer_name:request.business_name,expiry:"168h",callbackUrl:callback
+      }),cache:"no-store",signal:AbortSignal.timeout(20000)});
+      const body=await response.json().catch(()=>({}));
+      if(!response.ok||body.success!==true||!body.data?.id||!/^https:\/\//i.test(String(body.data?.url||""))) {
+        const message=String(body?.error?.message||"PalPluss did not create the payment link.");
+        await pool.query("UPDATE advertiser_campaign_payments SET status='link_failed',reconciliation_note=$1,updated_at=now() WHERE id=$2",[message.slice(0,500),paymentId]);
+        return json(res,{error:message},502);
+      }
+      await pool.query("UPDATE advertiser_campaign_payments SET status='awaiting_payment',provider_link_id=$1,provider_link_url=$2,updated_at=now() WHERE id=$3",[String(body.data.id),String(body.data.url),paymentId]);
+      await pool.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'advertiser_payment_link_created','advertiser_campaign_payment',$2,$3::jsonb)",[req.user.id,paymentId,JSON.stringify({requestReference:request.request_reference,externalReference,totalAmountKes:total,rewardBudgetKes:reward,workhubFeeKes:fee,provider:"PalPluss existing account/default channel"})]);
+      return json(res,{message:"Payment link created on the existing PalPluss account. No payment has been taken.",payment:{id:paymentId,externalReference,totalAmountKes:total,rewardBudgetKes:reward,workhubFeeKes:fee,status:"awaiting_payment",url:body.data.url}},201);
+    } catch(e) {
+      if(paymentId) await pool.query("UPDATE advertiser_campaign_payments SET status='link_failed',reconciliation_note=$1,updated_at=now() WHERE id=$2 AND status='creating'",[String(e.message||"Payment link creation failed.").slice(0,500),paymentId]).catch(()=>{});
+      console.error("WORKHUB_ADVERTISER_PAYMENT_LINK_FAILED",{name:e?.name||"Error"});
+      return json(res,{error:e.message||"Payment link could not be created."},502);
     }
   });
 
