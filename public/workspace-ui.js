@@ -1329,7 +1329,7 @@ async function loadCpagrip(){
  const status=$("#whCpagripStatus"),button=$("#whCpagripOpen"),consent=$("#whCpagripConsent");
  if(!status||!button||!consent)return;
  button.hidden=true;button.style.display="none";button.disabled=true;button.dataset.enabled="0";
- consent.addEventListener("change",()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;});
+ if(consent.dataset.bound!=="1"){consent.dataset.bound="1";consent.addEventListener("change",()=>{button.disabled=button.dataset.enabled!=="1"||!consent.checked;});}
  status.textContent="Checking partner offer availability…";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.cpagrip||{};
