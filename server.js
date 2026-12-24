@@ -23,7 +23,8 @@ const authLimiters=createAuthRateLimiters();
 const JWT_SECRET=process.env.JWT_SECRET||(process.env.NODE_ENV==="production"?"":"local-development-only-change-me");
 if(!JWT_SECRET)throw new Error("JWT_SECRET must be configured in production.");
 if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL must point to the dedicated WORKHUB Neon database.");
-const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000});
+// Use the PostgreSQL URL's TLS settings so the database certificate is verified.
+const pool=new Pool({connectionString:process.env.DATABASE_URL,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000});
 const DEPARTMENTS=["Data Operations","Research","Content","Digital Testing","Creative","Quality Assurance"];
 const id=()=>crypto.randomUUID();
 const json=(res,data,status=200)=>res.status(status).set("Cache-Control","no-store").json(data);
