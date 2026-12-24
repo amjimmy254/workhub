@@ -67,7 +67,7 @@ function verifyTheoremReachEvent(req, secret, env = process.env) {
   return safeEqual(expected, supplied);
 }
 async function autoCreditTheoremReach(db, transactionId, ledger) {
-  if (process.env.WORKHUB_THEOREMREACH_AUTO_CREDIT !== "true") return false;
+  if (process.env.WORKHUB_THEOREMREACH_AUTO_CREDIT !== "true" || process.env.WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED !== "true" || process.env.WORKHUB_THEOREMREACH_AGGREGATION_APPROVED !== "true") return false;
   const lead = (await db.query(
     "SELECT * FROM provider_leads WHERE provider='theoremreach' AND provider_transaction_id=$1 FOR UPDATE",
     [transactionId]
@@ -136,7 +136,7 @@ function registerTheoremReach(app, { pool, tx, auth, ledger }) {
     try {
       const env = process.env;
       const partnerId = String(env.THEOREMREACH_PARTNER_ID || env.THEOREMREACH_PLACEMENT_ID || "").trim();
-      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^[A-Za-z0-9_-]{1,128}$/.test(partnerId)) {
+      if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || env.WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED !== "true" || env.WORKHUB_THEOREMREACH_AGGREGATION_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^[A-Za-z0-9_-]{1,128}$/.test(partnerId)) {
         return res.status(503).json({ error: "TheoremReach is not fully configured for launch yet." });
       }
       const memberId = String(req.user && req.user.id || "").trim();
