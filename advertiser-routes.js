@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const rateLimit = require("express-rate-limit");
 
 const campaignTypes = new Set(["social_content","website_testing","app_testing","market_research","digital_research","other"]);
-const statuses = new Set(["received","reviewing","quoted","approved","declined","funded","completed"]);
+const statuses = new Set(["received","reviewing","quoted","approved","declined"]);
 
 async function ensureAdvertiserSchema(pool) {
   await pool.query(`
@@ -20,7 +20,7 @@ async function ensureAdvertiserSchema(pool) {
       campaign_brief text NOT NULL,
       proposed_budget_kes bigint NOT NULL CHECK (proposed_budget_kes >= 1000),
       target_start_date date,
-      status text NOT NULL DEFAULT 'received' CHECK (status IN ('received','reviewing','quoted','approved','declined','funded','completed')),
+      status text NOT NULL DEFAULT 'received' CHECK (status IN ('received','reviewing','quoted','approved','declined')),
       admin_notes text,
       consented_at timestamptz NOT NULL DEFAULT now(),
       created_at timestamptz NOT NULL DEFAULT now(),
@@ -79,16 +79,26 @@ function registerAdvertisers(app, deps) {
   });
 
   app.get("/api/admin/advertiser/campaign-requests",deps.auth,admin,async(req,res)=>{
-    const r=await pool.query("SELECT id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests ORDER BY created_at DESC LIMIT 200");
-    return json(res,{requests:r.rows});
+    try {
+      const r=await pool.query("SELECT id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests ORDER BY created_at DESC LIMIT 200");
+      return json(res,{requests:r.rows});
+    } catch(e) {
+      console.error("WORKHUB_ADVERTISER_QUEUE_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Campaign request queue is temporarily unavailable."},503);
+    }
   });
   app.patch("/api/admin/advertiser/campaign-requests/:id",deps.auth,admin,async(req,res)=>{
-    const status=String(req.body.status||"").trim();
-    const notes=String(req.body.adminNotes||"").trim();
-    if(!statuses.has(status)||notes.length>3000) return json(res,{error:"Choose a valid request status and keep notes under 3,000 characters."},400);
-    const r=await pool.query("UPDATE advertiser_campaign_requests SET status=$1,admin_notes=$2,updated_at=now() WHERE id=$3 RETURNING request_reference,status,updated_at",[status,notes||null,req.params.id]);
-    if(!r.rowCount) return json(res,{error:"Campaign request not found."},404);
-    return json(res,{request:r.rows[0]});
+    try {
+      const status=String(req.body.status||"").trim();
+      const notes=String(req.body.adminNotes||"").trim();
+      if(!statuses.has(status)||notes.length>3000) return json(res,{error:"Choose a valid review status and keep notes under 3,000 characters."},400);
+      const r=await pool.query("UPDATE advertiser_campaign_requests SET status=$1,admin_notes=$2,updated_at=now() WHERE id=$3 RETURNING request_reference,status,updated_at",[status,notes||null,req.params.id]);
+      if(!r.rowCount) return json(res,{error:"Campaign request not found."},404);
+      return json(res,{request:r.rows[0]});
+    } catch(e) {
+      console.error("WORKHUB_ADVERTISER_REVIEW_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Campaign request could not be updated."},503);
+    }
   });
 }
 
