@@ -1502,8 +1502,8 @@ function loadCvBuilder(){
  const form=$("#whCvForm"),preview=$("#whCvPreview"),status=$("#whCvStatus");if(!form||!preview||form.dataset.bound)return;form.dataset.bound="1";
  const fields=["name","location","phone","email","profile","education","skills","projects","experience","training","referees"];
  const values=()=>Object.fromEntries(fields.map(key=>[key,form.elements.namedItem(key)?.value.trim()||""]));
- const lines=value=>value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
- const makeText=v=>[v.name||"Your Name",[v.location,v.phone,v.email].filter(Boolean).join(" · "), "PROFILE",v.profile,"EDUCATION",v.education,"SKILLS",v.skills,"PROJECTS / PRACTICAL EXPERIENCE",v.projects,"WORK / VOLUNTEER EXPERIENCE",v.experience,"TRAINING / CERTIFICATES",v.training,"REFEREES",v.referees].filter(Boolean).join("\\n\\n");
+ const lines=value=>value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const makeText=v=>[v.name||"Your Name",[v.location,v.phone,v.email].filter(Boolean).join(" · "), "PROFILE",v.profile,"EDUCATION",v.education,"SKILLS",v.skills,"PROJECTS / PRACTICAL EXPERIENCE",v.projects,"WORK / VOLUNTEER EXPERIENCE",v.experience,"TRAINING / CERTIFICATES",v.training,"REFEREES",v.referees].filter(Boolean).join("\n\n");
  const render=()=>{
   const v=values(),section=(title,body)=>body?'<section><h3>'+esc(title)+'</h3>'+lines(body).map(line=>'<p>'+esc(line)+'</p>').join("")+'</section>':"";
   preview.innerHTML='<h2>'+esc(v.name||"Your Name")+'</h2><p class="wh-cv-contact">'+esc([v.location,v.phone,v.email].filter(Boolean).join(" · ")||"Town or County · Phone · Email")+'</p>'+section("Professional Profile",v.profile)+section("Education",v.education)+section("Skills",v.skills)+section("Projects / Practical Experience",v.projects)+section("Work / Volunteer Experience",v.experience)+section("Training / Certificates",v.training)+section("Referees",v.referees)+(fields.slice(4).every(k=>!v[k])?'<p class="wh-muted">Your CV sections will appear here as you fill in the form.</p>':"");
