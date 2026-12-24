@@ -52,6 +52,25 @@ test("configured provider credentials are reported without exposing secret value
   }
 });
 
+test("RapidoReach remains unavailable until cash-redemption permission and credentials are present", () => {
+  const pending = providerConnectionStatus({
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    RAPIDOREACH_APP_ID: "app",
+    RAPIDOREACH_APP_KEY: "key",
+    RAPIDOREACH_TRANSACTION_KEY: "transaction"
+  });
+  assert.equal(pending.rapidoreach.canLaunch, false);
+  assert.equal(pending.rapidoreach.status, "pending_policy_confirmation");
+  const approved = providerConnectionStatus({
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED: "true",
+    RAPIDOREACH_APP_ID: "app",
+    RAPIDOREACH_APP_KEY: "key",
+    RAPIDOREACH_TRANSACTION_KEY: "transaction"
+  });
+  assert.equal(approved.rapidoreach.canLaunch, true);
+});
+
 test("TimeWall approval and callback readiness are reported separately", () => {
   const pending = providerConnectionStatus({ TIMEWALL_SECRET_KEY: "secret" });
   assert.equal(pending.timewall.status, "pending_approval");
