@@ -127,6 +127,29 @@ test("acknowledges a ban event without changing lead or wallet state", async () 
 });
 
 
+test("TheoremReach launch is blocked without cash-redemption and combined-wall approval", async () => {
+  const keys = ["WORKHUB_THEOREMREACH_APPROVED","WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED","WORKHUB_THEOREMREACH_AGGREGATION_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PLACEMENT_ID"];
+  const old = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  Object.assign(process.env, {
+    WORKHUB_THEOREMREACH_APPROVED: "true",
+    WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED: "false",
+    WORKHUB_THEOREMREACH_AGGREGATION_APPROVED: "false",
+    THEOREMREACH_APP_ID: "app-test",
+    THEOREMREACH_API_KEY: "api-test",
+    THEOREMREACH_SECRET_KEY: secret,
+    THEOREMREACH_PLACEMENT_ID: "287b9b34-7ce5-4cdf-afe5-3b96b3caba5b"
+  });
+  const handlers = {};
+  const app = { get: (path, ...args) => { handlers[path] = args[args.length - 1]; }, post: () => {} };
+  registerTheoremReach(app, { pool: { query: async () => ({ rows: [] }) }, tx: async fn => fn({ query: async () => ({ rows: [] }) }), auth: (req,res,next) => next() });
+  const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, json(v) { this.body=v; return this; } };
+  await handlers["/api/my/theoremreach-wall"]({ user: { id: "11111111-1111-4111-8111-111111111111" } }, res);
+  assert.equal(res.statusCode, 503);
+  for (const key of keys) {
+    if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key];
+  }
+});
+
 test("creates a signed TheoremReach entry URL bound to the authenticated WORKHUB member", async () => {
   const keys = ["WORKHUB_THEOREMREACH_APPROVED","WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED","WORKHUB_THEOREMREACH_AGGREGATION_APPROVED","THEOREMREACH_APP_ID","THEOREMREACH_API_KEY","THEOREMREACH_SECRET_KEY","THEOREMREACH_PLACEMENT_ID"];
   const old = Object.fromEntries(keys.map(k => [k, process.env[k]]));
