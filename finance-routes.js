@@ -176,9 +176,11 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
     const webhookConfigured=webhookSecret.startsWith("whsec_")&&Buffer.from(webhookSecret.slice(6),"base64").length>=24&&publicUrlOk;
     const businessKycApproved=process.env.PALPLUSS_BUSINESS_KYC_APPROVED==="true";
     const collectionChannelApproved=process.env.PALPLUSS_COLLECTION_CHANNEL_APPROVED==="true";
-    const advertiserCollectionsEnabled=process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED==="true"&&businessKycApproved&&collectionChannelApproved;
-    if(!key) return json(res,{configured:false,keyMode:"missing",liveMode:false,webhookConfigured,businessKycApproved,collectionChannelApproved,advertiserCollectionsEnabled,serviceWalletBalanceKes:null,collectionReadiness:"not_configured",message:"PalPluss API key is not configured."});
-    if(!key.startsWith("pp_live_")&&!key.startsWith("pp_test_")) return json(res,{configured:true,keyMode:"unrecognized",liveMode:false,webhookConfigured,serviceWalletBalanceKes:null,collectionReadiness:"blocked",message:"The configured PalPluss key prefix is not recognized."});
+    const signingDomainConfirmed=process.env.PALPLUSS_SIGNING_DOMAIN_CONFIRMED==="true";
+    const advertiserCollectionsApproved=process.env.PALPLUSS_ADVERTISER_COLLECTIONS_APPROVED==="true";
+    const advertiserCollectionsEnabled=process.env.WORKHUB_ADVERTISER_COLLECTIONS_ENABLED==="true"&&businessKycApproved&&collectionChannelApproved&&signingDomainConfirmed&&advertiserCollectionsApproved;
+    if(!key) return json(res,{configured:false,keyMode:"missing",liveMode:false,webhookConfigured,businessKycApproved,collectionChannelApproved,signingDomainConfirmed,advertiserCollectionsApproved,advertiserCollectionsEnabled,serviceWalletBalanceKes:null,collectionReadiness:"not_configured",message:"PalPluss API key is not configured."});
+    if(!key.startsWith("pp_live_")&&!key.startsWith("pp_test_")) return json(res,{configured:true,keyMode:"unrecognized",liveMode:false,webhookConfigured,businessKycApproved,collectionChannelApproved,signingDomainConfirmed,advertiserCollectionsApproved,advertiserCollectionsEnabled,serviceWalletBalanceKes:null,collectionReadiness:"blocked",message:"The configured PalPluss key prefix is not recognized."});
     const base=(process.env.PALPLUSS_API_BASE_URL||"https://api.palpluss.com/v1").replace(/\/$/,"");
     const headers={Authorization:"Basic "+Buffer.from(key+":").toString("base64"),Accept:"application/json"};
     try {
@@ -198,13 +200,13 @@ function registerFinance(app, {pool, auth, admin, tx, json}) {
       const ready=liveMode&&webhookConfigured&&serviceWalletChecked&&serviceWalletBalanceKes!==null&&serviceWalletBalanceKes>0;
       return json(res,{
         configured:true,keyMode:liveMode?"live":"test",liveMode,
-        webhookConfigured,businessKycApproved,collectionChannelApproved,advertiserCollectionsEnabled,serviceWalletChecked,serviceWalletBalanceKes,
+        webhookConfigured,businessKycApproved,collectionChannelApproved,signingDomainConfirmed,advertiserCollectionsApproved,advertiserCollectionsEnabled,serviceWalletChecked,serviceWalletBalanceKes,
         collectionReadiness:ready?"preflight_passed":"needs_attention",
         message:!liveMode?"The key is not in live mode.":!webhookConfigured?"Configure the signed PalPluss webhook secret and WORKHUB public URL.":!serviceWalletChecked?(walletMessage||"Service-wallet check failed."):serviceWalletBalanceKes===null?"PalPluss did not return a usable service-wallet balance.":serviceWalletBalanceKes<=0?"The service wallet has no available balance; confirm transaction fees can be covered.":"Live key, signed webhook configuration and service-wallet balance were verified. This check does not confirm KYC, payment-channel approval or campaign checkout."
       });
     } catch(e) {
       console.error("WORKHUB_PALPLUSS_READINESS_FAILED",{name:e?.name||"Error"});
-      return json(res,{configured:true,keyMode:key.startsWith("pp_live_")?"live":"test",liveMode:false,webhookConfigured,businessKycApproved,collectionChannelApproved,advertiserCollectionsEnabled,serviceWalletBalanceKes:null,collectionReadiness:"check_failed",message:"PalPluss could not be reached. No payment was initiated."},503);
+      return json(res,{configured:true,keyMode:key.startsWith("pp_live_")?"live":"test",liveMode:false,webhookConfigured,businessKycApproved,collectionChannelApproved,signingDomainConfirmed,advertiserCollectionsApproved,advertiserCollectionsEnabled,serviceWalletBalanceKes:null,collectionReadiness:"check_failed",message:"PalPluss could not be reached. No payment was initiated."},503);
     }
   });
 
