@@ -1,0 +1,105 @@
+const crypto = require("crypto");
+const rateLimit = require("express-rate-limit");
+
+const campaignTypes = new Set(["social_content","website_testing","app_testing","market_research","digital_research","other"]);
+const statuses = new Set(["received","reviewing","quoted","approved","declined"]);
+
+async function ensureAdvertiserSchema(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS advertiser_campaign_requests (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      request_reference text NOT NULL UNIQUE,
+      business_name text NOT NULL,
+      contact_name text NOT NULL,
+      contact_email text NOT NULL,
+      contact_phone text,
+      business_website text,
+      campaign_type text NOT NULL CHECK (campaign_type IN ('social_content','website_testing','app_testing','market_research','digital_research','other')),
+      campaign_objective text NOT NULL,
+      target_audience text NOT NULL,
+      campaign_brief text NOT NULL,
+      proposed_budget_kes bigint NOT NULL CHECK (proposed_budget_kes >= 1000),
+      target_start_date date,
+      status text NOT NULL DEFAULT 'received' CHECK (status IN ('received','reviewing','quoted','approved','declined')),
+      admin_notes text,
+      consented_at timestamptz NOT NULL DEFAULT now(),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_status_created_idx ON advertiser_campaign_requests(status,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_email_created_idx ON advertiser_campaign_requests(lower(contact_email),created_at DESC)");
+}
+
+function registerAdvertisers(app, deps) {
+  const {pool,admin,json} = deps;
+  const submitLimit = rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Too many campaign requests. Please try again later."}});
+  app.post("/api/advertiser/campaign-requests",submitLimit,async(req,res)=>{
+    try {
+      const origin=req.get("origin");
+      if(origin) {
+        let parsed;
+        try { parsed=new URL(origin); } catch { return json(res,{error:"Request origin could not be verified."},403); }
+        if(parsed.host!==req.get("host") || parsed.protocol!=="https:") return json(res,{error:"Request origin could not be verified."},403);
+      }
+      const b=req.body||{};
+      // Quietly accept bot submissions into a non-actionable response; never create a campaign.
+      if(String(b.faxNumber||"").trim()) return json(res,{message:"Thank you. Your enquiry has been received for review."},202);
+      const businessName=String(b.businessName||"").trim().replace(/\s+/g," ");
+      const contactName=String(b.contactName||"").trim().replace(/\s+/g," ");
+      const email=String(b.email||"").trim().toLowerCase();
+      const phone=String(b.phone||"").trim();
+      const website=String(b.businessWebsite||"").trim();
+      const type=String(b.campaignType||"").trim();
+      const objective=String(b.objective||"").trim();
+      const audience=String(b.audience||"").trim();
+      const brief=String(b.brief||"").trim();
+      const budget=Number(b.budgetKes);
+      const start=String(b.startDate||"").trim();
+      const consent=b.consent===true || b.consent==="true";
+      if(businessName.length<2||businessName.length>140||contactName.length<2||contactName.length>120) return json(res,{error:"Enter your business name and contact person's name."},400);
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254) return json(res,{error:"Enter a valid business contact email."},400);
+      if(phone && !/^\+?[0-9 ()-]{8,22}$/.test(phone)) return json(res,{error:"Enter a valid contact phone number or leave it blank."},400);
+      if(website) { try { const u=new URL(website); if(u.protocol!=="https:"||!u.hostname.includes(".")) throw Error(); } catch { return json(res,{error:"Business website must be a valid HTTPS address."},400); } }
+      if(!campaignTypes.has(type)) return json(res,{error:"Choose a campaign type."},400);
+      if(objective.length<10||objective.length>500||audience.length<5||audience.length>300||brief.length<80||brief.length>5000) return json(res,{error:"Please provide a clear objective, target audience and campaign brief of at least 80 characters."},400);
+      if(!Number.isSafeInteger(budget)||budget<1000||budget>10000000) return json(res,{error:"Enter a proposed budget between KSh 1,000 and KSh 10,000,000."},400);
+      if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || Number.isNaN(Date.parse(start+"T00:00:00Z")) || new Date(start+"T00:00:00Z").toISOString().slice(0,10)!==start)) return json(res,{error:"Enter a valid proposed start date."},400);
+      if(!consent) return json(res,{error:"Please confirm that WORKHUB may contact you about this campaign request."},400);
+      const reference="WH-AD-"+crypto.randomBytes(5).toString("hex").toUpperCase();
+      await pool.query(
+        "INSERT INTO advertiser_campaign_requests(request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
+        [reference,businessName,contactName,email,phone||null,website||null,type,objective,audience,brief,budget,start||null]
+      );
+      return json(res,{message:"Your campaign request has been received. WORKHUB will review the brief and contact you about feasibility, pricing and next steps. No payment has been taken and no campaign is live.",reference},201);
+    } catch(e) {
+      console.error("WORKHUB_ADVERTISER_REQUEST_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"We could not receive your campaign request right now. Please try again later."},503);
+    }
+  });
+
+  app.get("/api/admin/advertiser/campaign-requests",deps.auth,admin,async(req,res)=>{
+    try {
+      const r=await pool.query("SELECT id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests ORDER BY created_at DESC LIMIT 200");
+      return json(res,{requests:r.rows});
+    } catch(e) {
+      console.error("WORKHUB_ADVERTISER_QUEUE_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Campaign request queue is temporarily unavailable."},503);
+    }
+  });
+  app.patch("/api/admin/advertiser/campaign-requests/:id",deps.auth,admin,async(req,res)=>{
+    try {
+      const status=String(req.body.status||"").trim();
+      const notes=String(req.body.adminNotes||"").trim();
+      if(!statuses.has(status)||notes.length>3000) return json(res,{error:"Choose a valid review status and keep notes under 3,000 characters."},400);
+      const r=await pool.query("UPDATE advertiser_campaign_requests SET status=$1,admin_notes=$2,updated_at=now() WHERE id=$3 RETURNING request_reference,status,updated_at",[status,notes||null,req.params.id]);
+      if(!r.rowCount) return json(res,{error:"Campaign request not found."},404);
+      return json(res,{request:r.rows[0]});
+    } catch(e) {
+      console.error("WORKHUB_ADVERTISER_REVIEW_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Campaign request could not be updated."},503);
+    }
+  });
+}
+
+module.exports={ensureAdvertiserSchema,registerAdvertisers};
