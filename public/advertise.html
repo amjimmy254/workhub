@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertise with WORKHUB | Submit a Campaign Brief</title>
+<meta name="description" content="Businesses can submit a campaign brief to WORKHUB for review. Explore social content, website testing, app testing and market research campaigns.">
+<link rel="canonical" href="https://workhub.co.ke/advertise.html">
+<link rel="stylesheet" href="/document-system.css">
+<style>
+:root{color-scheme:light;--ink:#1d2c3b;--muted:#627386;--line:#dce4eb;--wash:#f4f7f9;--brand:#176b58}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}.shell{max-width:900px;margin:0 auto;padding:28px 18px 60px}.top a{color:var(--brand);text-decoration:none;font-weight:700}.hero{padding:34px 0 20px}.eyebrow{color:var(--brand);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,52px);line-height:1.08;letter-spacing:-.04em;margin:10px 0}.hero p{max-width:690px;color:var(--muted);font-size:18px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0}.card,form,.notice{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}.card h2{font-size:17px;margin:0 0 5px}.card p{margin:0;color:var(--muted);font-size:14px}.card .symbol{font-size:23px;color:var(--brand);margin-bottom:6px}form{margin-top:18px}form h2{margin:0 0 5px}.muted{color:var(--muted);font-size:14px}label{display:block;font-weight:650;font-size:14px;margin:14px 0 5px}input,select,textarea{display:block;width:100%;padding:12px 13px;border:1px solid #cbd6df;border-radius:9px;background:#fff;color:var(--ink);font:inherit}textarea{min-height:120px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400}.check input{width:auto;margin-top:5px}button{margin-top:18px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:13px 20px;font-weight:750;font-size:15px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.notice{margin-top:15px;color:var(--muted);font-size:14px}.status{margin-top:14px;font-weight:650;white-space:pre-wrap}.status.error{color:#a42b2b}.status.success{color:#176b58}.foot{margin-top:22px;color:var(--muted);font-size:13px}.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}@media(max-width:620px){.cards,.row{grid-template-columns:1fr}.shell{padding:20px 14px 44px}.hero{padding-top:25px}form,.card{padding:16px}}
+</style>
+</head>
+<body><main class="shell">
+<div class="top"><a href="/">← WORKHUB home</a></div>
+<section class="hero">
+<div class="eyebrow">For businesses and organisations</div>
+<h1>Bring your campaign to WORKHUB.</h1>
+<p>Tell us what your organisation needs to achieve. WORKHUB will review the brief and assess whether it can be delivered through suitable, voluntary member activities.</p>
+</section>
+<section class="cards" aria-label="Campaign types">
+<article class="card"><div class="symbol">✦</div><h2>Social content campaigns</h2><p>Commission original, disclosed promotional content with clear deliverables and review criteria.</p></article>
+<article class="card"><div class="symbol">⌘</div><h2>Website and app testing</h2><p>Collect genuine usability feedback and reports from people who test your digital product.</p></article>
+<article class="card"><div class="symbol">▤</div><h2>Market research</h2><p>Gather voluntary, honest feedback from an appropriately defined audience.</p></article>
+<article class="card"><div class="symbol">◎</div><h2>Digital research</h2><p>Request structured research or data tasks with a clear purpose and privacy boundaries.</p></article>
+</section>
+<form id="campaignForm">
+<h2>Submit a campaign brief</h2>
+<p class="muted">Submitting this form is free. It is a request for review, not a live advertisement, accepted order or payment.</p>
+<div class="row">
+<div><label for="businessName">Business or organisation name *</label><input id="businessName" name="businessName" required maxlength="140" autocomplete="organization"></div>
+<div><label for="contactName">Contact person's name *</label><input id="contactName" name="contactName" required maxlength="120" autocomplete="name"></div>
+</div>
+<div class="row">
+<div><label for="email">Business email *</label><input id="email" name="email" type="email" required maxlength="254" autocomplete="email"></div>
+<div><label for="phone">Contact phone</label><input id="phone" name="phone" type="tel" maxlength="22" autocomplete="tel" placeholder="+254..."></div>
+</div>
+<label for="businessWebsite">Business website (optional)</label><input id="businessWebsite" name="businessWebsite" type="url" placeholder="https://example.com">
+<label for="campaignType">Campaign type *</label>
+<select id="campaignType" name="campaignType" required>
+<option value="">Choose a campaign type</option><option value="social_content">Social content campaign</option><option value="website_testing">Website testing</option><option value="app_testing">App testing</option><option value="market_research">Market research</option><option value="digital_research">Digital research</option><option value="other">Other legitimate campaign</option>
+</select>
+<label for="objective">What outcome do you need? *</label><input id="objective" name="objective" required maxlength="500" placeholder="e.g. Receive usability feedback on a new booking website">
+<label for="audience">Who should participate? *</label><input id="audience" name="audience" required maxlength="300" placeholder="e.g. Adults in Kenya who use online shopping websites">
+<label for="brief">Describe the activity, deliverables and how you will judge completion *</label><textarea id="brief" name="brief" required minlength="80" maxlength="5000" placeholder="Explain what participants will actually do, what evidence or feedback is required, any eligibility criteria, and any data they may need to provide. Do not request passwords, PINs, sensitive personal data or fake engagement."></textarea>
+<div class="row">
+<div><label for="budgetKes">Proposed campaign budget (KSh) *</label><input id="budgetKes" name="budgetKes" type="number" min="1000" max="10000000" step="1" required placeholder="e.g. 10000"></div>
+<div><label for="startDate">Preferred start date</label><input id="startDate" name="startDate" type="date"></div>
+</div>
+<div class="hp" aria-hidden="true"><label for="faxNumber">Fax number</label><input id="faxNumber" name="faxNumber" tabindex="-1" autocomplete="off"></div>
+<label class="check"><input id="consent" name="consent" type="checkbox" required><span>I agree that WORKHUB may contact me about this campaign request and process these details for that purpose. *</span></label>
+<button id="submitButton" type="submit">Send campaign brief</button>
+<div id="formStatus" class="status" role="status" aria-live="polite"></div>
+</form>
+<div class="notice"><strong>What happens next?</strong><br>WORKHUB reviews the campaign for feasibility, participant safety, clear deliverables, pricing and funding arrangements. We will contact you before any payment is requested. No campaign goes live and no member reward is promised until the campaign is approved and its full reward budget is verified and reserved.</div>
+<p class="foot">Need help? Email <a href="mailto:support@workhub.co.ke?subject=Business%20campaign%20enquiry">support@workhub.co.ke</a>. Read our <a href="/privacy.html">Privacy Policy</a> and <a href="/terms.html">Terms</a>.</p>
+</main>
+<script>
+const form=document.getElementById("campaignForm"),button=document.getElementById("submitButton"),statusEl=document.getElementById("formStatus");
+form.addEventListener("submit",async event=>{
+ event.preventDefault();statusEl.className="status";statusEl.textContent="Sending your campaign brief…";button.disabled=true;
+ const data=Object.fromEntries(new FormData(form).entries());data.consent=document.getElementById("consent").checked;
+ data.budgetKes=Number(data.budgetKes);
+ try{
+  const response=await fetch("/api/advertiser/campaign-requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),credentials:"same-origin"});
+  const result=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
+  if(!response.ok)throw new Error(result.error||"Your request could not be sent.");
+  statusEl.className="status success";statusEl.textContent=result.message+(result.reference?"\nReference: "+result.reference:"");form.reset();
+ }catch(error){statusEl.className="status error";statusEl.textContent=error.message||"Please try again later.";}
+ finally{button.disabled=false;}
+});
+</script></body></html>
