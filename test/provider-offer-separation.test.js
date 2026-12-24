@@ -49,16 +49,20 @@ test("public page inline JavaScript remains syntactically valid", () => {
   assert.doesNotThrow(() => new vm.Script(legacyHome.slice(scriptStart, scriptEnd)));
 });
 
-test("member overview highlights the three genuine starter activities without presenting them as cash-paying jobs", () => {
-  assert.match(workspace, /wh-starter-activities/);
-  assert.match(workspace, /Refer a friend/);
-  assert.match(workspace, /Daily check-in/);
-  assert.match(workspace, /WORKHUB Academy/);
-  assert.match(workspace, /data-wh="profile"/);
+test("member overview puts practical learning and resources before digital opportunity participation", () => {
+  assert.match(workspace, /wh-home-learning/);
+  assert.match(workspace, /START WITH LEARNING/);
+  assert.match(workspace, /Build practical digital skills/);
+  assert.match(workspace, /href="\/resources\.html"/);
+  assert.match(workspace, /href="\/spot-fake-online-jobs-kenya\.html"/);
+  assert.match(workspace, /LEARN &amp; RESOURCES/);
+  assert.match(workspace, /DIGITAL OPPORTUNITIES/);
+  assert.match(workspace, /Explore your next opportunity/);
+  assert.match(workspace, /no opportunity guarantees income/);
+  assert.match(workspace, /id="whHomeAvailable"/);
+  assert.match(workspace, /id="whHomePending"/);
   assert.match(workspace, /data-wh="tasks"/);
   assert.match(workspace, /data-wh="academy"/);
-  assert.match(workspace, /not cash-paying job listings/);
-  assert.match(workspace, /reversal period/);
-  assert.match(workspace, /verified reward pool is funded/);
+  assert.match(workspace, /OPTIONAL PARTNER EXPERIENCES/);
   assert.doesNotThrow(() => new vm.Script(workspace));
 });
