@@ -5,15 +5,17 @@ const { providerConnectionStatus } = require("../provider-routes");
 
 test("provider statuses default to pending without credentials or approval", () => {
   const status = providerConnectionStatus({});
-  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall"]) {
+  for (const provider of ["monlix", "pubscale", "bitlabs", "timewall", "theoremreach"]) {
     assert.equal(status[provider].status, "pending_approval");
     assert.equal(status[provider].canLaunch, false);
   }
 });
 
-test("BitLabs cannot be marked ready without the explicit free-only confirmation", () => {
+test("BitLabs cannot be marked ready without publisher and cash-redemption approval", () => {
   const status = providerConnectionStatus({
     WORKHUB_BITLABS_ENABLED: "true",
+    WORKHUB_BITLABS_APPROVED: "true",
+    WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED: "true",
     BITLABS_APP_TOKEN: "token",
     BITLABS_APP_SECRET: "BITLABS_PRIVATE_SENTINEL"
   });
@@ -24,13 +26,19 @@ test("BitLabs cannot be marked ready without the explicit free-only confirmation
 test("configured provider credentials are reported without exposing secret values", () => {
   const status = providerConnectionStatus({
     WORKHUB_MONLIX_ENABLED: "true",
+    WORKHUB_MONLIX_APPROVED: "true",
+    WORKHUB_MONLIX_CASH_REDEMPTION_APPROVED: "true",
     MONLIX_APP_ID: "app",
     MONLIX_API_KEY: "key",
     MONLIX_SECRET_KEY: "MONLIX_PRIVATE_SENTINEL",
     WORKHUB_PUBSCALE_OFFERS_ENABLED: "true",
+    WORKHUB_PUBSCALE_APPROVED: "true",
+    WORKHUB_PUBSCALE_CASH_REDEMPTION_APPROVED: "true",
     PUBSCALE_OFFERWALL_APP_ID: "12345678",
     PUBSCALE_OFFERWALL_PUB_KEY: "PUBSCALE_PRIVATE_SENTINEL",
     WORKHUB_BITLABS_ENABLED: "true",
+    WORKHUB_BITLABS_APPROVED: "true",
+    WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED: "true",
     BITLABS_APP_TOKEN: "token",
     BITLABS_APP_SECRET: "secret"
