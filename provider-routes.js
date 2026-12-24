@@ -119,7 +119,7 @@ function config() {
     appId: String(process.env.MONLIX_APP_ID || "").trim(),
     apiKey: String(process.env.MONLIX_API_KEY || "").trim(),
     secret: String(process.env.MONLIX_SECRET_KEY || "").trim(),
-    enabled: process.env.WORKHUB_MONLIX_ENABLED === "true"
+    enabled: process.env.WORKHUB_MONLIX_ENABLED === "true" && process.env.WORKHUB_MONLIX_APPROVED === "true" && process.env.WORKHUB_MONLIX_CASH_REDEMPTION_APPROVED === "true"
   };
 }
 
@@ -152,7 +152,7 @@ async function fetchMonlixOffers() {
 }
 
 function bitlabsConfig() {
-  return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"&&process.env.WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED==="true"};
+  return {appToken:String(process.env.BITLABS_APP_TOKEN||"").trim(),appSecret:String(process.env.BITLABS_APP_SECRET||"").trim(),enabled:process.env.WORKHUB_BITLABS_ENABLED==="true"&&process.env.WORKHUB_BITLABS_APPROVED==="true"&&process.env.WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED==="true"&&process.env.WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED==="true"};
 }
 function verifyBitlabsCallback(req,secret) {
   const publicUrl=String(process.env.WORKHUB_PUBLIC_URL||"").trim();
@@ -180,19 +180,27 @@ function bitlabsWallUrl(req) {
 function providerConnectionStatus(env = process.env) {
   const truth = key => env[key] === "true";
   const present = key => Boolean(String(env[key] || "").trim());
-  const monlixReady = truth("WORKHUB_MONLIX_ENABLED") && present("MONLIX_APP_ID") && present("MONLIX_API_KEY") && present("MONLIX_SECRET_KEY");
-  const pubscaleReady = truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") && /^[0-9]{8}$/.test(String(env.PUBSCALE_OFFERWALL_APP_ID || "").trim()) && present("PUBSCALE_OFFERWALL_PUB_KEY");
-  const bitlabsReady = truth("WORKHUB_BITLABS_ENABLED") && truth("WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED") && present("BITLABS_APP_TOKEN") && present("BITLABS_APP_SECRET");
+  const monlixApproved = truth("WORKHUB_MONLIX_APPROVED");
+  const monlixCashApproved = truth("WORKHUB_MONLIX_CASH_REDEMPTION_APPROVED");
+  const monlixReady = truth("WORKHUB_MONLIX_ENABLED") && monlixApproved && monlixCashApproved && present("MONLIX_APP_ID") && present("MONLIX_API_KEY") && present("MONLIX_SECRET_KEY");
+  const pubscaleApproved = truth("WORKHUB_PUBSCALE_APPROVED");
+  const pubscaleCashApproved = truth("WORKHUB_PUBSCALE_CASH_REDEMPTION_APPROVED");
+  const pubscaleReady = truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") && pubscaleApproved && pubscaleCashApproved && /^[0-9]{8}$/.test(String(env.PUBSCALE_OFFERWALL_APP_ID || "").trim()) && present("PUBSCALE_OFFERWALL_PUB_KEY");
+  const bitlabsApproved = truth("WORKHUB_BITLABS_APPROVED");
+  const bitlabsCashApproved = truth("WORKHUB_BITLABS_CASH_REDEMPTION_APPROVED");
+  const bitlabsReady = truth("WORKHUB_BITLABS_ENABLED") && bitlabsApproved && bitlabsCashApproved && truth("WORKHUB_BITLABS_NO_PAID_OFFERS_CONFIRMED") && present("BITLABS_APP_TOKEN") && present("BITLABS_APP_SECRET");
   const timewallCallbackReady = present("TIMEWALL_SECRET_KEY");
   const cpagrip = cpagripConfig(env);
+  const theoremReachPolicyApproved = truth("WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED") && truth("WORKHUB_THEOREMREACH_AGGREGATION_APPROVED");
+  const theoremreachReady = truth("WORKHUB_THEOREMREACH_APPROVED") && theoremReachPolicyApproved && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(env.THEOREMREACH_PLACEMENT_ID || "").trim());
 
   return {
-    monlix: { status: monlixReady ? "configured" : (truth("WORKHUB_MONLIX_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: monlixReady, message: monlixReady ? "Connection settings are configured; live Kenya inventory is checked when you open the page." : "Waiting for provider approval and WORKHUB-specific credentials." },
-    pubscale: { status: pubscaleReady ? "configured" : (truth("WORKHUB_PUBSCALE_OFFERS_ENABLED") ? "credentials_required" : "pending_approval"), canLaunch: pubscaleReady, message: pubscaleReady ? "Connection settings are configured; eligible Kenya offers are checked live." : "Waiting for PubScale approval and its dedicated offerwall credentials." },
-    bitlabs: { status: bitlabsReady ? "configured" : "pending_approval", canLaunch: bitlabsReady, message: bitlabsReady ? "Connection and free-only offer controls are configured." : "Unavailable until approval, credentials and the provider-side free-only offer setting are confirmed." },
-    timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
-    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_approval"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Approved CPAGrip wall and verified postback are configured." : "Awaiting CPAGrip approval for incentivized Kenya traffic, confirmation that all paid-entry/purchase offers are excluded, and secure postback configuration." },
-    theoremreach: { status: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(env.THEOREMREACH_PLACEMENT_ID || "").trim()) ? "configured" : (truth("WORKHUB_THEOREMREACH_APPROVED") ? "credentials_required" : "pending_approval"), canLaunch: truth("WORKHUB_THEOREMREACH_APPROVED") && present("THEOREMREACH_APP_ID") && present("THEOREMREACH_API_KEY") && present("THEOREMREACH_SECRET_KEY") && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(env.THEOREMREACH_PLACEMENT_ID || "").trim()), callbackConfigured: present("THEOREMREACH_SECRET_KEY"), message: truth("WORKHUB_THEOREMREACH_APPROVED") ? "Approval is recorded; add the TheoremReach placement ID and confirm app credentials and callback signing key to enable the survey wall." : "TheoremReach is awaiting publisher approval. Callback endpoints are installed but rewards remain inactive until approval and credentials are configured." }
+    monlix: { status: monlixReady ? "configured" : (!monlixApproved || !monlixCashApproved ? "pending_policy_confirmation" : "credentials_required"), canLaunch: monlixReady, message: monlixReady ? "Publisher approval, cash-redemption permission and connection settings are recorded." : "Unavailable until publisher approval and written permission for WORKHUB's KSh cash-redemption model are recorded, with credentials configured." },
+    pubscale: { status: pubscaleReady ? "configured" : (!pubscaleApproved || !pubscaleCashApproved ? "pending_policy_confirmation" : "credentials_required"), canLaunch: pubscaleReady, message: pubscaleReady ? "Publisher approval, cash-redemption permission and connection settings are recorded." : "Unavailable until publisher approval and written permission for WORKHUB's KSh cash-redemption model are recorded, with credentials configured." },
+    bitlabs: { status: bitlabsReady ? "configured" : (!bitlabsApproved || !bitlabsCashApproved ? "pending_policy_confirmation" : "credentials_required"), canLaunch: bitlabsReady, message: bitlabsReady ? "Publisher approval, cash-redemption permission and free-only offer controls are recorded." : "Unavailable until publisher approval, cash-redemption permission, free-only offer controls and credentials are confirmed." },
+    timewall: { status: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "configured" : "credentials_required") : "pending_approval", canLaunch: false, callbackConfigured: timewallCallbackReady, message: truth("WORKHUB_TIMEWALL_APPROVED") ? (timewallCallbackReady ? "Placement marked approved and callback secret configured; offer launch remains separately gated." : "Placement marked approved; callback secret still needs configuration.") : "Placement approval is pending. No TimeWall offers are being advertised as available." },
+    cpagrip: { status: cpagrip.ready ? "configured" : (cpagrip.enabled ? "credentials_required" : "pending_policy_confirmation"), canLaunch: cpagrip.ready, message: cpagrip.ready ? "Incentive, Kenya, cash-redemption and no-paid-entry approvals are recorded." : "Awaiting written approval for incentivized Kenya traffic and KSh cash redemption, exclusion of paid-entry/purchase offers, and secure postback configuration." },
+    theoremreach: { status: theoremreachReady ? "configured" : (!truth("WORKHUB_THEOREMREACH_APPROVED") || !theoremReachPolicyApproved ? "pending_policy_confirmation" : "credentials_required"), canLaunch: theoremreachReady, callbackConfigured: present("THEOREMREACH_SECRET_KEY"), message: theoremreachReady ? "Publisher, cash-redemption and combined-wall approvals are recorded." : "Unavailable until publisher approval, written cash-redemption permission and written permission to combine its surveys with other offers are recorded, with credentials configured." }
   };
 }
 
@@ -216,11 +224,12 @@ function cpagripConfig(env = process.env) {
   const password = String(env.CPAGRIP_POSTBACK_PASSWORD || "").trim();
   const enabled = env.WORKHUB_CPAGRIP_ENABLED === "true";
   const incentiveApproved = env.WORKHUB_CPAGRIP_INCENTIVE_APPROVED === "true";
+  const cashRedemptionApproved = env.WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED === "true";
   const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
   const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
-  const approved = incentiveApproved && kenyaApproved && noPaidOffersConfirmed;
+  const approved = incentiveApproved && kenyaApproved && cashRedemptionApproved && noPaidOffersConfirmed;
   const ready = enabled && approved && /^\d{1,12}$/.test(scriptId);
-  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,noPaidOffersConfirmed,approved,ready};
+  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,cashRedemptionApproved,noPaidOffersConfirmed,approved,ready};
 }
 
 // CPAGrip's Global Postback fields documented in the publisher dashboard do not
@@ -406,7 +415,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   // WORKHUB and supplies the dedicated App ID and Offerwall Publisher Key.
   let pubscaleOfferCache = { expiresAt: 0, offers: [] };
   async function fetchPubscaleOfferInventory() {
-    const enabled = process.env.WORKHUB_PUBSCALE_OFFERS_ENABLED === "true";
+    const enabled = process.env.WORKHUB_PUBSCALE_OFFERS_ENABLED === "true" && process.env.WORKHUB_PUBSCALE_APPROVED === "true" && process.env.WORKHUB_PUBSCALE_CASH_REDEMPTION_APPROVED === "true";
     const appId = String(process.env.PUBSCALE_OFFERWALL_APP_ID || "").trim();
     const pubKey = String(process.env.PUBSCALE_OFFERWALL_PUB_KEY || "").trim();
     if (!enabled) return { status: "pending_approval", message: "PubScale offerwall is awaiting approval. Offers will appear here once approval and credentials are ready.", offers: [] };
