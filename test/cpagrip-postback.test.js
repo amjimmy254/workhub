@@ -19,6 +19,7 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
     WORKHUB_CPAGRIP_ENABLED: "true",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   });
   assert.equal(ready.ready, true);
@@ -29,6 +30,7 @@ test("CPAGrip approvals and password allow simulator callbacks before wall launc
     CPAGRIP_SCRIPT_ID: "1924649",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   });
   assert.equal(config.approved, true);
@@ -40,6 +42,7 @@ test("CPAGrip does not require the optional postback password and rejects invali
     WORKHUB_CPAGRIP_ENABLED: "true",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
+    WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   };
   assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649"}).ready, true);
