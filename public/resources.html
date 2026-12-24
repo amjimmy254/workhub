@@ -21,6 +21,7 @@
 <h1>Build practical digital skills. Make safer online choices.</h1>
 <p class="intro">Explore clear, practical guides for using digital tools, protecting your accounts and assessing online opportunities. Start with the topic you need and learn at your own pace.</p>
 <div class="notice"><strong>Open learning:</strong> You can read these public guides without creating an account. WORKHUB shares educational information and opportunity-discovery resources; it does not promise employment, selection or income.</div>
+<div class="card" style="margin:22px 0"><label for="resourceSearch"><strong>Find a learning resource</strong></label><input id="resourceSearch" type="search" placeholder="Search skills, CVs, interviews, safety…" autocomplete="off" style="display:block;width:100%;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit"><p id="resourceSearchStatus" role="status" aria-live="polite" style="margin:0;font-size:14px">Showing all learning resources.</p></div>
 
 <h2>Digital skills</h2>
 <div class="cards">
@@ -52,4 +53,26 @@
 <p><small>Resources are educational and should be checked against the current terms of any service or opportunity you use.</small></p>
 </main>
 <footer><div class="wrap">© WORKHUB · <a href="/">Home</a> · <a href="/resources.html">Learning centre</a> · <a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></footer>
+<script>
+(function(){
+  const input=document.getElementById("resourceSearch");
+  const status=document.getElementById("resourceSearchStatus");
+  if(!input||!status)return;
+  const cards=Array.from(document.querySelectorAll("main .cards"));
+  const entries=cards.flatMap(group=>Array.from(group.querySelectorAll(".card")).map(card=>({card,group,section:group.previousElementSibling})));
+  function update(){
+    const query=input.value.trim().toLocaleLowerCase();
+    let shown=0;
+    entries.forEach(({card,group,section})=>{
+      const match=!query||card.textContent.toLocaleLowerCase().includes(query);
+      card.hidden=!match;
+      if(match)shown++;
+      if(section)section.hidden=group.querySelectorAll(".card:not([hidden])").length===0;
+      group.hidden=group.querySelectorAll(".card:not([hidden])").length===0;
+    });
+    status.textContent=query?(shown+" of "+entries.length+" resources match “"+input.value.trim()+"”."):"Showing all "+entries.length+" learning resources.";
+  }
+  input.addEventListener("input",update);
+})();
+</script>
 </body></html>
