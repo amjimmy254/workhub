@@ -46,6 +46,12 @@ The policy review is a screening assessment, not legal advice and not a substitu
 
 The publisher account was reported by WORKHUB's owner as approved for the free performance path on 23 December 2026, with a $25 earned-revenue target within 14 days. The current repository does not contain a CPAlead-specific offerwall route or CPAlead postback handler. Account approval therefore does not mean the integration is ready. If CPAlead is implemented, use its approved offerwall placement and server-to-server postback, keep offers voluntary and member-selected, and do not attach CPAlead offers to WORKHUB-created task quotas or referral incentives without written permission.
 
+## Other WORKHUB loyalty incentives that must be disclosed
+
+The member workspace currently displays platform-level loyalty rewards, including a daily cash check-in reward (KSh 5, with a KSh 20 weekly streak reward) and a KSh 20 referral reward that is conditional on an eligible referred member's provider completion, settlement and reversal period. These are WORKHUB-side incentives, not rewards paid directly by the offer provider.
+
+Before submitting or activating a provider, disclose these mechanics and ask whether they are permitted alongside that provider's offerwall. In particular, ask whether a referral reward triggered by a referred member's provider-confirmed conversion is allowed. If the provider prohibits either mechanic, disable or isolate the affected incentive for that provider before launch. Do not omit these mechanics from an approval application. Verify that any cash bonus displayed to members is funded and actually credited according to the published terms.
+
 ## Launch checklist for every provider
 
 Do not set the provider's launch/approval environment flags until the following are documented:
@@ -83,7 +89,7 @@ We operate WORKHUB (https://workhub.co.ke/), a web-based digital loyalty and opp
 
 Members create their own accounts and independently choose whether to open your hosted offerwall. They select offers themselves and follow your campaign requirements. We do not pay for clicks on tracking links outside the offerwall, assign specific third-party offers as jobs, set offer-completion quotas, buy installs or completions, or use bots, proxies or automated traffic.
 
-WORKHUB displays rewards in a KSh wallet. After your validation and our settlement/funding checks, eligible rewards may be withdrawn by members through M-Pesa. We also operate a separate, independently funded assignments area; those assignments are not used to direct users to complete named offers from your network.
+WORKHUB displays rewards in a KSh wallet. After your validation and our settlement/funding checks, eligible rewards may be withdrawn by members through M-Pesa. We also operate a separate, independently funded assignments area; those assignments are not used to direct users to complete named offers from your network. The WORKHUB member workspace also has separate platform-level loyalty incentives, including a daily check-in cash bonus and a conditional referral reward after a referred member's eligible provider conversion is confirmed and settled. These are funded and administered by WORKHUB, not by your network. Please confirm whether these mechanics are allowed alongside your offerwall; we can disable or isolate them for your placement if required.
 
 Before enabling your service, please confirm in writing:
 
