@@ -122,11 +122,13 @@ async function loadPalplussReadiness(){
     ["Signed webhook setup",d.webhookConfigured===true?"Configured":"Missing or invalid"],
     ["PalPluss business KYC approval flag",d.businessKycApproved===true?"Confirmed in WORKHUB configuration":"Not confirmed"],
     ["Existing collection-channel approval flag",d.collectionChannelApproved===true?"Confirmed in WORKHUB configuration":"Not confirmed"],
+    ["PalPluss webhook signing-domain confirmation",d.signingDomainConfirmed===true?"Confirmed in WORKHUB configuration":"Not confirmed"],
+    ["Written advertiser-collection approval flag",d.advertiserCollectionsApproved===true?"Confirmed in WORKHUB configuration":"Not confirmed"],
     ["Advertiser collection production switch",d.advertiserCollectionsEnabled===true?"Enabled":"Locked"],
     ["Service-wallet check",d.serviceWalletChecked===true?"Verified":"Not verified"],
     ["Available service-wallet balance",d.serviceWalletBalanceKes===null||d.serviceWalletBalanceKes===undefined?"Not available":kes(d.serviceWalletBalanceKes)]
    ];
-   details.innerHTML="<ul>"+rows.map(x=>"<li><b>"+esc(x[0])+":</b> "+esc(x[1])+"</li>").join("")+"</ul><p>"+esc(d.message||"")+"</p><p class='muted'>Approval flags are manual configuration confirmations, not independent PalPluss verification. Keep collections locked until the account's KYC and existing M-Pesa collection channel are approved for advertiser payments.</p>";
+   details.innerHTML="<ul>"+rows.map(x=>"<li><b>"+esc(x[0])+":</b> "+esc(x[1])+"</li>").join("")+"</ul><p>"+esc(d.message||"")+"</p><p class='muted'>Approval flags are manual configuration confirmations, not independent PalPluss verification. Keep collections locked until PalPluss confirms KYC, the existing collection channel, webhook signing domain and written permission for advertiser collections.</p>";
    status.textContent="Result: "+String(d.collectionReadiness||"unknown").replace(/_/g," ");
   }catch(error){
    status.textContent="Check failed";
