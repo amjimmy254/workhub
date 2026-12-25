@@ -23,6 +23,7 @@ const {ensureAttributionSchema,registerAttributionRoutes}=require("./attribution
 const {ensureCampaignLaunchSchema,registerCampaignLaunchRoutes}=require("./campaign-launch-routes");
 const {ensureCampaignFinanceLedgerSchema}=require("./campaign-finance-ledger");
 const {registerCampaignFinanceReconciliation}=require("./campaign-finance-reconciliation");
+const {registerCampaignFinanceLedgerInspector}=require("./campaign-finance-ledger-inspector");
 app.set("trust proxy",1);
 app.use((req,res,next)=>{
  if(req.secure)return next();
@@ -191,6 +192,7 @@ registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json});
 registerAttributionRoutes(app,{pool,auth,admin,json});
 registerCampaignLaunchRoutes(app,{pool,auth,admin,json});
 registerCampaignFinanceReconciliation(app,{pool,auth,admin,json});
+registerCampaignFinanceLedgerInspector(app,{pool,auth,admin,json});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
 (async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz, ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz");await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await ensureTikTokSchema(pool);await ensureEngagementSchema(pool);await ensureHubIqSchema(pool);await ensureAdvertiserSchema(pool);await ensurePublisherSchema(pool);await ensurePublisherPlacementRequestSchema(pool);await ensureCampaignFinanceLedgerSchema(pool);await ensureCampaignLaunchSchema(pool);await ensureAttributionSchema(pool);await ensureRapidReachOffersV2Schema(pool);await seedAdmin();await promoteConfiguredAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
