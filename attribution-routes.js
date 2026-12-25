@@ -590,6 +590,63 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     } finally { client.release(); }
   });
 
+  app.get("/api/my/developer/report",auth,async(req,res)=>{
+    try{
+      const request=(await pool.query("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 AND status='approved' ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
+      if(!request)return json(res,{error:"An approved advertiser application is required to view campaign reporting."},403);
+      const from=String(req.query?.from||"");
+      const to=String(req.query?.to||"");
+      const validDate=value=>{
+        if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+        const d=new Date(value+"T00:00:00.000Z");
+        return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+      };
+      const now=new Date();
+      const defaultTo=now.toISOString().slice(0,10);
+      const defaultFrom=new Date(now.getTime()-29*86400000).toISOString().slice(0,10);
+      const start=from||defaultFrom,end=to||defaultTo;
+      if((from&&!to)||(!from&&to)||!validDate(start)||!validDate(end)||start>end)return json(res,{error:"Provide a valid from and to date in YYYY-MM-DD format."},400);
+      const span=(Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000;
+      if(span>89)return json(res,{error:"Reporting date range cannot exceed 90 days."},400);
+      const result=await pool.query(`
+        SELECT c.campaign_reference,c.campaign_name,c.status AS campaign_status,
+          COALESCE(lc.status,'not_launched') AS launch_status,
+          COALESCE(cl.clicks,0)::bigint AS clicks,
+          COALESCE(cv.conversions_received,0)::bigint AS conversions_received,
+          COALESCE(cv.conversions_pending,0)::bigint AS conversions_pending,
+          COALESCE(cv.conversions_confirmed,0)::bigint AS conversions_confirmed,
+          COALESCE(cv.conversions_rejected,0)::bigint AS conversions_rejected,
+          COALESCE(cv.conversions_reversed,0)::bigint AS conversions_reversed,
+          COALESCE(cv.pending_conversion_value_kes,0)::bigint AS pending_conversion_value_kes,
+          COALESCE(cv.confirmed_conversion_value_kes,0)::bigint AS confirmed_conversion_value_kes
+        FROM advertiser_campaigns c
+        LEFT JOIN campaign_launch_controls lc ON lc.campaign_id=c.id
+        LEFT JOIN LATERAL (
+          SELECT count(*)::bigint AS clicks FROM campaign_clicks
+          WHERE campaign_id=c.id AND clicked_at >= $2::date AND clicked_at < ($3::date + interval '1 day')
+        ) cl ON true
+        LEFT JOIN LATERAL (
+          SELECT count(*)::bigint AS conversions_received,
+            count(*) FILTER(WHERE status='pending')::bigint AS conversions_pending,
+            count(*) FILTER(WHERE status='confirmed')::bigint AS conversions_confirmed,
+            count(*) FILTER(WHERE status='rejected')::bigint AS conversions_rejected,
+            count(*) FILTER(WHERE status='reversed')::bigint AS conversions_reversed,
+            COALESCE(sum(reward_amount_kes) FILTER(WHERE status='pending'),0)::bigint AS pending_conversion_value_kes,
+            COALESCE(sum(reward_amount_kes) FILTER(WHERE status='confirmed'),0)::bigint AS confirmed_conversion_value_kes
+          FROM campaign_conversions
+          WHERE campaign_id=c.id AND received_at >= $2::date AND received_at < ($3::date + interval '1 day')
+        ) cv ON true
+        WHERE c.request_id=$1
+        ORDER BY c.created_at DESC LIMIT 200
+      `,[request.id,start,end]);
+      const totals=result.rows.reduce((acc,row)=>{
+        for(const key of ["clicks","conversions_received","conversions_pending","conversions_confirmed","conversions_rejected","conversions_reversed","pending_conversion_value_kes","confirmed_conversion_value_kes"])acc[key]+=Number(row[key]||0);
+        return acc;
+      },{clicks:0,conversions_received:0,conversions_pending:0,conversions_confirmed:0,conversions_rejected:0,conversions_reversed:0,pending_conversion_value_kes:0,confirmed_conversion_value_kes:0});
+      return json(res,{applicationReference:request.request_reference,period:{from:start,to:end},campaigns:result.rows,totals,reportingOnly:true,financialBalancesChanged:false,note:"Conversion values are tracking metrics only. They are not invoices, publisher payables, settlement instructions or member wallet credits."});
+    }catch(e){console.error("WORKHUB_ADVERTISER_REPORT_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser reporting is temporarily unavailable."},503);}
+  });
+
   app.get("/api/my/developer/delivery-logs",auth,async(req,res)=>{
     try{
       const request=(await pool.query("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
