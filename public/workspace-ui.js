@@ -931,6 +931,10 @@ document.head.appendChild(visualStyle);
   @media(prefers-reduced-motion:reduce){body.wh-authenticated #whShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
  `;
  document.head.appendChild(workspacePolishStyle);
+ const professionalRefreshLink=document.createElement("link");
+ professionalRefreshLink.rel="stylesheet";
+ professionalRefreshLink.href="/professional-refresh.css";
+ document.head.appendChild(professionalRefreshLink);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<div class="wh-head"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><h2 id="whGreeting">Member</h2><span id="whVerificationStatus" class="wh-verification-status" aria-live="polite">Checking account status…</span></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications"><span aria-hidden="true">🔔</span><span>Notifications</span><b id="whHeaderNotificationCount" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile" aria-label="My Profile" title="My Profile"><span class="wh-header-avatar"><img id="whHeaderAvatarImage" alt="" hidden><span id="whHeaderAvatarFallback">M</span></span></button></div></div>
  <nav class="wh-nav wh-nav-organized" id="whNavigation" aria-label="Member navigation">
