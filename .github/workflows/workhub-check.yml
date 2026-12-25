@@ -22,6 +22,18 @@ jobs:
       - name: Check server and route syntax
         run: |
           node --check server.js
+          node --check publisher-routes.js
+          node --check advertiser-routes.js
+          node --check attribution-routes.js
+          node --check campaign-launch-routes.js
+          node --check campaign-finance-ledger.js
+          node --check campaign-finance-reconciliation.js
+          node --check test/campaign-finance-reconciliation.test.js
+          node --check test/campaign-finance-ledger.test.js
+          node --check test/campaign-launch-routes.test.js
+          node --check test/attribution-routes.test.js
+          node --check test/publisher-network-admin-ui.test.js
+          node --check test/advertiser-campaign-management.test.js
           node --check auth-rate-limits.js
           node --check test/auth-rate-limits.test.js
           node --check test/provider-offer-separation.test.js

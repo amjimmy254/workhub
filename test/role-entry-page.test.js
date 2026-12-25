@@ -1,0 +1,51 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+
+test("public role entry page separates member, publisher and advertiser journeys",()=>{
+ const page=fs.readFileSync("public/join.html","utf8");
+ assert.match(page,/<h2>Member<\/h2>/);
+ assert.match(page,/<h2>Publisher<\/h2>/);
+ assert.match(page,/<h2>Advertiser<\/h2>/);
+ assert.match(page,/href="\/">Create a member account/);
+ assert.match(page,/href="\/publishers\.html">Apply as a publisher/);
+ assert.match(page,/href="\/advertise\.html">Start an advertiser brief/);
+ assert.match(page,/does not automatically create an approved account/);
+ assert.match(page,/campaign access, activate traffic or authorize payment/);
+});
+
+test("public site navigation and role application pages link back to role selector",()=>{
+ const home=fs.readFileSync("public/index.html","utf8");
+ const publisher=fs.readFileSync("public/publishers.html","utf8");
+ const advertiser=fs.readFileSync("public/advertise.html","utf8");
+ const sitemap=fs.readFileSync("public/sitemap.xml","utf8");
+ assert.match(home,/href="\/join\.html">Choose your role/);
+ assert.match(publisher,/href="\/join\.html">Explore other WORKHUB roles/);
+ assert.match(advertiser,/href="\/join\.html">Explore other WORKHUB roles/);
+ assert.match(sitemap,/https:\/\/workhub\.co\.ke\/join\.html/);
+});
+
+
+test("publisher application review and campaign operations remain server-side admin-only",()=>{
+ const publisher=fs.readFileSync("publisher-routes.js","utf8");
+ const advertiser=fs.readFileSync("advertiser-routes.js","utf8");
+ assert.match(publisher,/app\.get\("\/api\/admin\/publisher\/applications",auth,admin,/);
+ assert.match(publisher,/app\.patch\("\/api\/admin\/publisher\/applications\/:id",auth,admin,/);
+ assert.match(publisher,/Approval does not yet enable campaign serving/);
+ assert.match(advertiser,/app\.get\("\/api\/admin\/advertiser\/payments",auth,admin,/);
+ assert.match(advertiser,/app\.post\("\/api\/admin\/advertiser\/campaigns",auth,admin,/);
+ assert.match(advertiser,/app\.get\("\/api\/admin\/advertiser\/campaign-requests",deps\.auth,admin,/);
+ assert.match(advertiser,/app\.patch\("\/api\/admin\/advertiser\/campaign-requests\/:id",deps\.auth,admin,/);
+ assert.match(advertiser,/No payment has been taken and no campaign is live/);
+});
+
+test("public publisher and advertiser forms only submit review requests, not role credentials",()=>{
+ const publisher=fs.readFileSync("publisher-routes.js","utf8");
+ const advertiser=fs.readFileSync("advertiser-routes.js","utf8");
+ assert.match(publisher,/app\.post\("\/api\/publisher\/applications",submitLimit,async/);
+ assert.match(publisher,/does not create a publisher account or authorize campaign traffic/);
+ assert.match(advertiser,/app\.post\("\/api\/advertiser\/campaign-requests",submitLimit,async/);
+ assert.match(advertiser,/No payment has been taken and no campaign is live/);
+ assert.doesNotMatch(publisher,/INSERT INTO members/);
+ assert.doesNotMatch(advertiser,/INSERT INTO members/);
+});
