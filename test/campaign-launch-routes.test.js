@@ -8,6 +8,9 @@ test("campaign launch controls require funded approved campaigns and separate la
   assert.match(source,/campaign\.status!==\"approved\"/);
   assert.match(source,/reservation_confirmed_by===req\.user\.id/);
   assert.match(source,/at least one eligible publisher placement/);
+  assert.match(source,/campaign_reserve/);
+  assert.match(source,/campaign_release/);
+  assert.match(source,/posted campaign-ledger reserve journals cover the full campaign budget/);
   assert.match(source,/financialBalancesChanged:false/);
   assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions|payment_transactions/);
 });
