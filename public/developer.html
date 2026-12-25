@@ -86,6 +86,13 @@ console.log(response.status, result);</pre>
 </section>
 
 <section class="panel">
+<h2>Production API credentials</h2>
+<p>Credentials are limited to one eligible live campaign and the <code>conversion:write</code> permission. Secrets are encrypted at rest and shown only once. Issuing a replacement revokes the previous active credential for that campaign.</p>
+<div id="credentialStatus" role="status" aria-live="polite">Sign in to manage your credentials.</div>
+<div id="credentialCampaigns"></div><div id="credentialList"></div>
+<div id="credentialSecret" hidden><strong>Copy this secret now. It will not be shown again.</strong><pre id="credentialSecretValue"></pre><button type="button" id="copyCredentialSecret">Copy secret</button></div>
+</section>
+<section class="panel">
 <h2>Webhook delivery logs</h2>
 <p>Approved advertiser accounts can review recent production callback outcomes. Event references are one-way redacted identifiers; request bodies, signatures, credentials, raw IP addresses and personal data are not stored.</p>
 <div id="deliveryLogStatus" role="status" aria-live="polite">Sign in to load your delivery history.</div>
@@ -101,10 +108,28 @@ console.log(response.status, result);</pre>
 (() => {
  const token=localStorage.getItem("workhub_token")||"";
  const status=document.getElementById("deliveryLogStatus"), list=document.getElementById("deliveryLogs");
- if(!token){status.textContent="Sign in to WORKHUB, then reload this page to view logs.";return;}
- fetch("/api/my/developer/delivery-logs",{headers:{Authorization:"Bearer "+token},cache:"no-store"})
- .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Delivery logs unavailable.");status.textContent="Showing the latest "+data.logs.length+" events. Logs are retained for "+data.retentionDays+" days.";if(!data.logs.length){list.textContent="No production callback events have been recorded yet.";return;}data.logs.forEach(item=>{const row=document.createElement("div");row.className="event";const title=document.createElement("strong");title.textContent=item.event_reference+" · "+item.delivery_result;const detail=document.createElement("div");detail.textContent=item.campaign_reference+" · "+(item.error_code||"No error")+" · "+new Date(item.created_at).toLocaleString();row.append(title,detail);list.append(row);});})
- .catch(error=>{status.textContent=error.message;});
+ const credentialStatus=document.getElementById("credentialStatus"), campaignBox=document.getElementById("credentialCampaigns"), credentialList=document.getElementById("credentialList");
+ const secretPanel=document.getElementById("credentialSecret"), secretValue=document.getElementById("credentialSecretValue");
+ if(!token){status.textContent="Sign in to WORKHUB, then reload this page to view logs.";credentialStatus.textContent="Sign in to manage production credentials.";return;}
+ const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+ async function loadCredentials(){
+  const response=await fetch("/api/my/developer/credentials",{headers,cache:"no-store"}),data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Credential information unavailable.");
+  credentialStatus.textContent="Application "+data.applicationReference+". Only approved, funded and live campaigns are eligible.";
+  campaignBox.replaceChildren();
+  if(!data.eligibleCampaigns.length){const p=document.createElement("p");p.textContent="No campaign currently meets all production credential gates.";campaignBox.append(p);}
+  data.eligibleCampaigns.forEach(c=>{
+   const row=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");
+   label.textContent=c.campaign_reference+" · "+c.campaign_name+" ("+c.conversion_event+") ";button.type="button";button.textContent="Issue / rotate";
+   button.addEventListener("click",async()=>{button.disabled=true;try{const r=await fetch("/api/my/developer/credentials",{method:"POST",headers,body:JSON.stringify({campaignReference:c.campaign_reference})}),v=await r.json().catch(()=>({}));if(!r.ok)throw new Error(v.error||"Credential could not be issued.");secretValue.textContent=v.secret;secretPanel.hidden=false;credentialStatus.textContent="Credential issued. Copy and store the secret securely now.";await loadCredentials();}catch(e){credentialStatus.textContent=e.message;}finally{button.disabled=false;}});
+   row.append(label,button);campaignBox.append(row);
+  });
+  credentialList.replaceChildren();
+  data.credentials.forEach(k=>{const row=document.createElement("div"),label=document.createElement("span");label.textContent=k.credential_id+" · "+k.campaign_reference+" · "+k.status+" · expires "+new Date(k.expires_at).toLocaleDateString();row.append(label);if(k.status==="active"){const b=document.createElement("button");b.type="button";b.textContent="Revoke";b.addEventListener("click",async()=>{b.disabled=true;try{const r=await fetch("/api/my/developer/credentials/"+encodeURIComponent(k.credential_id)+"/revoke",{method:"POST",headers,body:"{}"}),v=await r.json().catch(()=>({}));if(!r.ok)throw new Error(v.error||"Revocation failed.");await loadCredentials();credentialStatus.textContent="Credential revoked."; }catch(e){credentialStatus.textContent=e.message;}finally{b.disabled=false;}});row.append(b);}credentialList.append(row);});
+ }
+ document.getElementById("copyCredentialSecret")?.addEventListener("click",()=>{navigator.clipboard?.writeText(secretValue.textContent).then(()=>credentialStatus.textContent="Secret copied. Store it securely on your server.").catch(()=>credentialStatus.textContent="Copy failed. Select and copy the secret manually.");});
+ loadCredentials().catch(e=>credentialStatus.textContent=e.message);
+ fetch("/api/my/developer/delivery-logs",{headers,cache:"no-store"}).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Delivery logs unavailable.");status.textContent="Showing the latest "+d.logs.length+" events. Logs are retained for "+d.retentionDays+" days.";if(!d.logs.length){list.textContent="No production callback events have been recorded yet.";return;}d.logs.forEach(item=>{const row=document.createElement("div");row.className="event";const title=document.createElement("strong");title.textContent=item.event_reference+" · "+item.delivery_result;const detail=document.createElement("div");detail.textContent=item.campaign_reference+" · "+(item.error_code||"No error")+" · "+new Date(item.created_at).toLocaleString();row.append(title,detail);list.append(row);});}).catch(e=>status.textContent=e.message);
 })();
 </script>
 </body>
