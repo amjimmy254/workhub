@@ -81,3 +81,21 @@ test("TheoremReach survey launch requires explicit consent before provider confi
     assert.equal(res.statusCode, 400);
   }
 });
+
+test("BitLabs, Monlix and PubScale member launch UI requires visible provider-specific consent", async () => {
+  const fs = await import("node:fs/promises");
+  const source = await fs.readFile(new URL("../public/workspace-ui.js", import.meta.url), "utf8");
+  for (const [id, provider] of [
+    ["whBitLabsConsent", "BitLabs"],
+    ["whMonlixConsent", "Monlix"],
+    ["whPubScaleConsent", "PubScale"]
+  ]) {
+    assert.match(source, new RegExp(id));
+    assert.match(source, new RegExp(provider + " privacy notice"));
+  }
+  assert.match(source, /if\(!bitLabsConsent\?\.checked\)/);
+  assert.match(source, /if\(!monlixConsent\?\.checked\)/);
+  assert.match(source, /if\(!pubScaleConsent\?\.checked\)/);
+  assert.match(source, /whMonlixConsent.*consent in Partner offers and surveys/s);
+  assert.match(source, /whPubScaleConsent.*consent in Partner offers and surveys/s);
+});
