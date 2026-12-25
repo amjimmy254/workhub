@@ -17,7 +17,7 @@ test("advertiser campaign draft is scoped to their own funded request and uses n
  assert.match(res.body.message,/not approved for traffic/i);assert.equal(calls.filter(x=>/UPDATE business_funds|INSERT INTO business_funds/.test(x.sql)).length,0);
 });
 test("advertiser cannot use another member's funded invoice",async()=>{
- const pool={query:async(sql)=>sql.startsWith("SELECT p.*")?{rows:[]}:{rows:[],rowCount:1};const h=harness(pool)["POST /api/my/advertiser-campaigns"].at(-1),res=response();
+ const pool={query:async(sql)=>sql.startsWith("SELECT p.*")?{rows:[]}:{rows:[],rowCount:1}};const h=harness(pool)["POST /api/my/advertiser-campaigns"].at(-1),res=response();
  await h({body:payload(),user:{id:"different-member"}},res);assert.equal(res.statusCode,409);assert.match(res.body.error,/linked to your account/i);
 });
 test("advertiser campaign reward cap cannot exceed funded campaign budget",async()=>{
