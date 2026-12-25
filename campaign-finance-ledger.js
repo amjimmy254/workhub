@@ -64,6 +64,42 @@ function validateCampaignFundingAllocation(input) {
   return Object.freeze({ campaignId, paymentId, businessFundId: campaignFundId, amountKes, currency: "KES", status: "proposed", financialBalancesChanged: false });
 }
 
+
+function prepareCampaignAllocationPreview(input) {
+  const proposal = validateCampaignFundingAllocation(input);
+  const existingInvoiceAllocationsKes = input?.existingInvoiceAllocationsKes ?? 0;
+  const existingCampaignAllocationsKes = input?.existingCampaignAllocationsKes ?? 0;
+  for (const [label, value] of [
+    ["existing invoice allocations", existingInvoiceAllocationsKes],
+    ["existing campaign allocations", existingCampaignAllocationsKes]
+  ]) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(label + " must be a non-negative whole-KSh safe integer.");
+    }
+  }
+  const invoiceRemainingKes = input.invoiceRewardBudgetKes - existingInvoiceAllocationsKes;
+  const campaignRemainingKes = input.campaignBudgetKes - existingCampaignAllocationsKes;
+  if (invoiceRemainingKes < proposal.amountKes || campaignRemainingKes < proposal.amountKes) {
+    throw new Error("Requested allocation exceeds the remaining invoice or campaign budget.");
+  }
+  return Object.freeze({
+    previewOnly: true,
+    campaignId: proposal.campaignId,
+    paymentId: proposal.paymentId,
+    businessFundId: proposal.businessFundId,
+    amountKes: proposal.amountKes,
+    currency: "KES",
+    invoiceRemainingAfterPreviewKes: invoiceRemainingKes - proposal.amountKes,
+    campaignRemainingAfterPreviewKes: campaignRemainingKes - proposal.amountKes,
+    wouldCreateAllocation: true,
+    ledgerEntriesCreated: false,
+    businessFundBalanceChanged: false,
+    financialBalancesChanged: false,
+    memberWalletsChanged: false,
+    payoutCreated: false
+  });
+}
+
 function validateCampaignAllocationTransition(currentStatus, nextStatus, actorMemberId, createdByMemberId) {
   const allowed = { proposed: new Set(["allocated", "cancelled"]), allocated: new Set(["released"]), released: new Set(), cancelled: new Set() };
   if (!allowed[currentStatus] || !allowed[currentStatus].has(nextStatus)) throw new Error("Invalid campaign funding allocation state transition.");
@@ -301,4 +337,4 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   `);
 }
 
-module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, prepareCampaignAllocationPreview, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
