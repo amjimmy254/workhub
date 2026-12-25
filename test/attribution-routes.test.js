@@ -363,3 +363,44 @@ test("campaign earning preview is authenticated and returns only read-only repor
   assert.doesNotMatch(source,/INSERT INTO publisher_payables|INSERT INTO member_reward|UPDATE wallets|INSERT INTO wallet_transactions/);
 });
 
+
+test("campaign earning preview validates bounded inclusive date ranges and scopes all reporting queries", async () => {
+ const calls=[];
+ const pool={query:async(sql,params)=>{
+  calls.push({sql,params});
+  if(sql.includes("FROM campaign_conversions cv")&&sql.includes("COALESCE(cv.member_id,cl.member_id)=$1")){
+   if(sql.includes("JOIN advertiser_campaigns"))return {rowCount:0,rows:[]};
+   return {rowCount:1,rows:[{pending_conversions:0,confirmed_conversions:1,rejected_conversions:0,reversed_conversions:0,confirmed_conversion_value_kes:"125"}]};
+  }
+  if(sql.includes("FROM publisher_applications a"))return {rowCount:0,rows:[]};
+  throw new Error("Unexpected query");
+ }};
+ const handler=harness(pool)["GET /api/my/campaign-earning-preview"].at(-1),res=response();
+ await handler({user:{id:"member-42"},query:{from:"2026-12-01",to:"2026-12-25"}},res);
+ assert.equal(res.statusCode,200);
+ assert.deepEqual(res.body.period,{from:"2026-12-01",to:"2026-12-25",maxDays:90});
+ assert.equal(calls.length,3);
+ for(const call of calls.filter(x=>x.sql.includes("campaign_conversions"))){
+  assert.deepEqual(call.params,["member-42","2026-12-01","2026-12-25"]);
+  assert.match(call.sql,/cv\.received_at >= \$2::date AND cv\.received_at < \(\$3::date \+ INTERVAL '1 day'\)/);
+ }
+});
+
+test("campaign earning preview rejects invalid, reversed and over-90-day date ranges before querying", async () => {
+ const handler=harness({query:async()=>{throw new Error("No query should run");}})["GET /api/my/campaign-earning-preview"].at(-1);
+ for(const query of [{from:"2026-02-30",to:"2026-03-01"},{from:"2026-12-26",to:"2026-12-25"},{from:"2026-01-01",to:"2026-04-01"}]){
+  const res=response();await handler({user:{id:"member-42"},query},res);
+  assert.equal(res.statusCode,400);
+  assert.equal(res.body.previewOnly,true);
+ }
+});
+
+test("campaign preview CSV exporter escapes spreadsheet formulas and quotes",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/function campaignPreviewCsvCell\(value\)/);
+ assert.match(source,/text\.replace\(/);
+ assert.match(source,/campaignPreviewCache\.period\.from/);
+ assert.match(source,/text\.startsWith|\^\[=\+@/);
+ assert.match(source,/whCampaignPreviewCsv/);
+});
+

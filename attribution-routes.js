@@ -708,6 +708,23 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       const memberId = req.user?.id;
       if (!memberId) return json(res, { error: "Sign in to view your campaign activity preview." }, 401);
 
+      const validDate = value => typeof value === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        !Number.isNaN(Date.parse(value + "T00:00:00.000Z")) &&
+        new Date(value + "T00:00:00.000Z").toISOString().slice(0, 10) === value;
+      const today = new Date().toISOString().slice(0, 10);
+      const defaultFrom = new Date(Date.parse(today + "T00:00:00.000Z") - 29 * 86400000).toISOString().slice(0, 10);
+      const fromDate = req.query?.from || defaultFrom;
+      const toDate = req.query?.to || today;
+      if (!validDate(fromDate) || !validDate(toDate)) {
+        return json(res, { error: "Use valid dates in YYYY-MM-DD format.", previewOnly: true }, 400);
+      }
+      const dayCount = (Date.parse(toDate + "T00:00:00.000Z") - Date.parse(fromDate + "T00:00:00.000Z")) / 86400000;
+      if (dayCount < 0 || dayCount > 89) {
+        return json(res, { error: "Choose a date range of up to 90 days, with the start date on or before the end date.", previewOnly: true }, 400);
+      }
+      const dateParams = [fromDate, toDate];
+
       const memberSummary = await pool.query(`
         SELECT
           COUNT(*) FILTER (WHERE cv.status='pending')::int AS pending_conversions,
@@ -718,7 +735,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         FROM campaign_conversions cv
         LEFT JOIN campaign_clicks cl ON cl.id=cv.click_id
         WHERE COALESCE(cv.member_id,cl.member_id)=$1
-      `, [memberId]);
+          AND cv.received_at >= $2::date AND cv.received_at < ($3::date + INTERVAL '1 day')
+      `, [memberId, ...dateParams]);
       const memberCampaigns = await pool.query(`
         SELECT c.campaign_reference,c.campaign_name,
           COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
@@ -728,10 +746,11 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         JOIN advertiser_campaigns c ON c.id=cv.campaign_id
         LEFT JOIN campaign_clicks cl ON cl.id=cv.click_id
         WHERE COALESCE(cv.member_id,cl.member_id)=$1
+          AND cv.received_at >= $2::date AND cv.received_at < ($3::date + INTERVAL '1 day')
         GROUP BY c.id
         ORDER BY MAX(cv.received_at) DESC
         LIMIT 25
-      `, [memberId]);
+      `, [memberId, ...dateParams]);
 
       const publisherApplication = await pool.query(`
         SELECT a.id,a.application_reference,a.status,
@@ -774,7 +793,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
               FROM publisher_campaign_placements p
               JOIN campaign_conversions cv ON cv.placement_id=p.id
               WHERE p.publisher_application_id=$1
-            `, [appRow.id]),
+                AND cv.received_at >= $2::date AND cv.received_at < ($3::date + INTERVAL '1 day')
+            `, [appRow.id, ...dateParams]),
             pool.query(`
               SELECT c.campaign_reference,c.campaign_name,
                 COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
@@ -784,10 +804,11 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
               JOIN advertiser_campaigns c ON c.id=p.campaign_id
               JOIN campaign_conversions cv ON cv.placement_id=p.id
               WHERE p.publisher_application_id=$1
+                AND cv.received_at >= $2::date AND cv.received_at < ($3::date + INTERVAL '1 day')
               GROUP BY c.id
               ORDER BY MAX(cv.received_at) DESC
               LIMIT 25
-            `, [appRow.id])
+            `, [appRow.id, ...dateParams])
           ]);
           publisher = {
             available: true,
@@ -801,6 +822,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
 
       return json(res, {
         previewOnly: true,
+        period: { from: fromDate, to: toDate, maxDays: 90 },
         financialBalancesChanged: false,
         memberWalletsChanged: false,
         publisherPayablesCreated: false,
@@ -812,8 +834,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         },
         publisher,
         definitions: {
-          confirmedConversionValue: "Gross reward value attached to confirmed advertiser conversion events. It is not the member's allocated share, a publisher payable, a wallet balance, an invoice or proof of cash settlement.",
-          pendingConversions: "Pending events are awaiting review and are excluded from confirmed conversion value.",
+          confirmedConversionValue: "Gross reward value attached to confirmed advertiser conversion events received during the selected period. It is not the member's allocated share, a publisher payable, a wallet balance, an invoice or proof of cash settlement.",
+          pendingConversions: "Pending events received during the selected period are awaiting review and are excluded from confirmed conversion value.",
           allocation: "No publisher/member split or distributable amount is calculated because the accounting base, fee treatment and publisher-specific member agreements require written approval."
         }
       });

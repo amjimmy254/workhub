@@ -1050,7 +1050,7 @@ document.head.appendChild(visualStyle);
  </section>
  <section class="wh-card" id="whCpagripCard" hidden><span class="wh-kicker">PARTNER OFFERS · CPAGRIP</span><h2>CPAGrip offers</h2><p class="wh-muted">Optional provider-hosted campaigns. You decide whether to open an offer and must review the <a href="https://www.cpagrip.com/privacy.php" target="_blank" rel="noopener noreferrer">CPAGrip privacy notice</a> and the individual offer requirements before continuing.</p><label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0;color:inherit;font-weight:600"><input id="whCpagripConsent" type="checkbox" style="width:auto;margin:3px 0 0"><span>I have reviewed the provider’s privacy notice and consent to the information needed to open this offerwall and attribute eligible activity.</span></label><p id="whCpagripStatus" class="wh-muted" role="status" aria-live="polite"></p><button type="button" class="wh-action" id="whCpagripOpen" hidden style="display:none">Open CPAGrip offers</button><p class="wh-muted">Completed offers are verified by the provider. Rewards remain subject to WORKHUB review, settlement and available funding before becoming withdrawable.</p></section>
 </section>
-<section class="wh-page" id="wh-wallet"><section class="wh-wallet-page-intro"><div><span class="wh-kicker">MEMBER FINANCES</span><h2>Withdraw your earnings</h2><p>Manage your payout details, request an eligible withdrawal and track every payment from one place.</p></div><span class="wh-wallet-page-tag">Secure payout centre</span></section><section class="wh-card wh-campaign-preview" id="whCampaignEarningPreview"><div class="wh-row" style="gap:10px;align-items:flex-start;flex-wrap:wrap"><div><span class="wh-kicker">CAMPAIGN ACTIVITY</span><h3>Confirmed activity preview</h3><p class="wh-muted">A read-only view of confirmed campaign events attributed to your account and, where enabled, your publisher workspace.</p></div><span class="wh-pill">Preview only</span></div><div id="whCampaignPreviewStatus" class="wh-muted" role="status" aria-live="polite">Loading campaign activity…</div><h4>Member activity</h4><div id="whMemberCampaignPreview" class="wh-grid"></div><h4>Publisher activity</h4><div id="whPublisherCampaignPreview" class="wh-grid"></div><p class="wh-wallet-security-note">Confirmed conversion value is gross event value only. It is not your member reward share, a publisher payable, an available wallet balance, an invoice or proof of settlement. WORKHUB does not calculate a split here. Pending events are excluded from confirmed value.</p></section>\n <section class="wh-wallet-guide" aria-label="Withdrawal process"><article><span class="wh-wallet-guide-icon">①</span><div><b>Check your balance</b><p>Only approved and available earnings count toward withdrawal eligibility.</p></div></article><article><span class="wh-wallet-guide-icon">②</span><div><b>Choose your payout</b><p>Register a payout method, then choose it when you request a withdrawal.</p></div></article><article><span class="wh-wallet-guide-icon">③</span><div><b>Track your request</b><p>Follow your withdrawal status and payment records in your account activity.</p></div></article></section><div id="whWalletMount"></div><div class="wh-wallet-history-card"><div class="wh-row"><div><h3>Account statement</h3><p class="wh-muted">Download a record of your wallet activity.</p></div><button class="wh-action wh-secondary" id="whStatement">Download statement</button></div><div id="whWalletHistoryMount"></div></div></section>
+<section class="wh-page" id="wh-wallet"><section class="wh-wallet-page-intro"><div><span class="wh-kicker">MEMBER FINANCES</span><h2>Withdraw your earnings</h2><p>Manage your payout details, request an eligible withdrawal and track every payment from one place.</p></div><span class="wh-wallet-page-tag">Secure payout centre</span></section><section class="wh-card wh-campaign-preview" id="whCampaignEarningPreview"><div class="wh-row" style="gap:10px;align-items:flex-start;flex-wrap:wrap"><div><span class="wh-kicker">CAMPAIGN ACTIVITY</span><h3>Confirmed activity preview</h3><p class="wh-muted">A read-only view of confirmed campaign events attributed to your account and, where enabled, your publisher workspace.</p></div><span class="wh-pill">Preview only</span></div><div class="wh-row" style="gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0"><label class="wh-field" style="min-width:145px;flex:1">From <input id="whCampaignPreviewFrom" type="date"></label><label class="wh-field" style="min-width:145px;flex:1">To <input id="whCampaignPreviewTo" type="date"></label><button type="button" class="wh-action wh-secondary" id="whCampaignPreviewApply">Apply dates</button><button type="button" class="wh-action wh-secondary" id="whCampaignPreviewCsv">Download CSV</button></div><div id="whCampaignPreviewStatus" class="wh-muted" role="status" aria-live="polite">Loading campaign activity…</div><h4>Member activity</h4><div id="whMemberCampaignPreview" class="wh-grid"></div><h4>Publisher activity</h4><div id="whPublisherCampaignPreview" class="wh-grid"></div><p class="wh-wallet-security-note">Confirmed conversion value is gross event value only. It is not your member reward share, a publisher payable, an available wallet balance, an invoice or proof of settlement. WORKHUB does not calculate a split here. Pending events are excluded from confirmed value.</p></section>\n <section class="wh-wallet-guide" aria-label="Withdrawal process"><article><span class="wh-wallet-guide-icon">①</span><div><b>Check your balance</b><p>Only approved and available earnings count toward withdrawal eligibility.</p></div></article><article><span class="wh-wallet-guide-icon">②</span><div><b>Choose your payout</b><p>Register a payout method, then choose it when you request a withdrawal.</p></div></article><article><span class="wh-wallet-guide-icon">③</span><div><b>Track your request</b><p>Follow your withdrawal status and payment records in your account activity.</p></div></article></section><div id="whWalletMount"></div><div class="wh-wallet-history-card"><div class="wh-row"><div><h3>Account statement</h3><p class="wh-muted">Download a record of your wallet activity.</p></div><button class="wh-action wh-secondary" id="whStatement">Download statement</button></div><div id="whWalletHistoryMount"></div></div></section>
  <section class="wh-page" id="wh-work"><div class="wh-card"><span class="wh-kicker">YOUR ASSIGNMENTS</span><h2>Active tasks</h2><p class="wh-muted">Complete each task using its instructions and submit your own work for review.</p><div id="whActiveTasks"><div class="wh-empty">Loading your active tasks…</div></div></div><div class="wh-card"><span class="wh-kicker">TRACK YOUR PROGRESS</span><h2>Applications and submissions</h2><div id="whSubmissionSummary" class="wh-grid" aria-live="polite"></div><div class="wh-row" style="gap:12px;flex-wrap:wrap;margin:12px 0"><label class="wh-muted" for="whSubmissionFilter">Filter submissions</label><select id="whSubmissionFilter" aria-label="Filter submissions"><option value="all">All statuses</option><option value="pending">Awaiting review</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="rejected">Not approved</option></select></div><label class="wh-muted" for="whSubmissionSearch">Search by task or review note</label><input id="whSubmissionSearch" type="search" maxlength="120" placeholder="Search your submissions…" autocomplete="off" style="width:100%;margin:6px 0 12px"><div id="whSubmissionHistory"><div class="wh-empty">Loading submission history…</div></div></div></section>
  <section class="wh-page" id="wh-social"><div class="wh-card"><span class="wh-kicker">WORKHUB POST &amp; EARN</span><h2>Share campaign content. Earn after verification.</h2><p>Choose a funded WORKHUB campaign, post the supplied photo or video on the specified social platform, follow the caption and instructions, then submit your public post link and a screenshot of its views.</p><p><b>How payment works:</b> WORKHUB reviews your proof, waits at least 24 hours, then checks that the post is still public and meets the campaign rules. WORKHUB aims to complete the review within 24–48 hours. Approved rewards are added to your available earnings balance.</p><p class="wh-muted">Only genuine public posts qualify. Do not delete, hide or change the post during verification. Use your own social account and follow the platform’s rules and any required paid-promotion disclosure.</p><div id="whSocialStats" class="wh-grid"></div><p id="whSocialMsg" class="wh-muted" role="status"></p><h3>Available campaigns</h3><div id="whSocialCampaigns"><div class="wh-empty">Loading funded campaigns…</div></div><h3>Your submissions</h3><div id="whSocialHistory"><div class="wh-empty">No submissions yet.</div></div></div></section>
  <section class="wh-page" id="wh-updates"><div class="wh-card"><div class="wh-row"><div><h3>Notifications</h3><p class="wh-muted">Important updates about your tasks, rewards, withdrawals and account.</p></div><button type="button" class="wh-action wh-secondary" id="whMarkAllRead">Mark all as read</button></div><div id="whNotifications"></div></div><div class="wh-card"><h3>WORKHUB announcements</h3><div id="whAnnouncements"></div></div></section>
@@ -1541,9 +1541,37 @@ async function loadCpagrip(){
   }
  }catch(e){status.textContent="CPAGrip availability could not be checked. Please try again later.";button.hidden=true;button.style.display="none";}
 }
+let campaignPreviewCache=null;
+function campaignPreviewDateValue(offsetDays=0){
+ const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()+offsetDays);
+ const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,10);
+}
+function campaignPreviewCsvCell(value){
+ let text=String(value??"");
+ if(/^[=+@\\-\\t\\r]/.test(text))text="'"+text;
+ return '"'+text.replace(/"/g,'""')+'"';
+}
+function downloadCampaignPreviewCsv(){
+ if(!campaignPreviewCache)return;
+ const rows=[["Audience","Campaign reference","Campaign name","Confirmed conversions","Confirmed gross conversion value (KES)","Pending conversions","Period from","Period to"]];
+ const append=(audience,campaigns)=>{
+  (campaigns||[]).forEach(c=>rows.push([audience,c.campaign_reference,c.campaign_name,c.confirmed_conversions,c.confirmed_conversion_value_kes,c.pending_conversions,campaignPreviewCache.period.from,campaignPreviewCache.period.to]));
+ };
+ append("Member",campaignPreviewCache.member?.campaigns);
+ if(campaignPreviewCache.publisher?.available)append("Publisher",campaignPreviewCache.publisher.campaigns);
+ if(rows.length===1){rows.push(["Member","","No campaign activity in this period",0,0,0,campaignPreviewCache.period.from,campaignPreviewCache.period.to]);}
+ const csv="\\uFEFF"+rows.map(row=>row.map(campaignPreviewCsvCell).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="workhub-campaign-activity-"+campaignPreviewCache.period.from+"-to-"+campaignPreviewCache.period.to+".csv";
+ document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
 async function loadCampaignEarningPreview(){
  const status=$("#whCampaignPreviewStatus"),memberRoot=$("#whMemberCampaignPreview"),publisherRoot=$("#whPublisherCampaignPreview");
  if(!status||!memberRoot||!publisherRoot)return;
+ const from=$("#whCampaignPreviewFrom"),to=$("#whCampaignPreviewTo");
+ if(from&&!from.value)from.value=campaignPreviewDateValue(-29);
+ if(to&&!to.value)to.value=campaignPreviewDateValue(0);
  const renderMetrics=(root,summary)=>{
   root.replaceChildren();
   const values=[
@@ -1559,21 +1587,34 @@ async function loadCampaignEarningPreview(){
    card.append(small,strong);root.append(card);
   });
  };
+ if(!loadCampaignEarningPreview.bound){
+  loadCampaignEarningPreview.bound=true;
+  $("#whCampaignPreviewApply")?.addEventListener("click",()=>{
+   if(!from?.value||!to?.value){status.textContent="Choose both a start and end date.";return;}
+   if(from.value>to.value){status.textContent="The start date must be on or before the end date.";return;}
+   if((Date.parse(to.value+"T00:00:00Z")-Date.parse(from.value+"T00:00:00Z"))/86400000>89){status.textContent="Choose a date range of up to 90 days.";return;}
+   loadCampaignEarningPreview();
+  });
+  $("#whCampaignPreviewCsv")?.addEventListener("click",downloadCampaignPreviewCsv);
+ }
  status.textContent="Loading confirmed campaign activity…";
  try{
-  const data=await api("/api/my/campaign-earning-preview");
+  const params=new URLSearchParams({from:from?.value||campaignPreviewDateValue(-29),to:to?.value||campaignPreviewDateValue(0)});
+  const data=await api("/api/my/campaign-earning-preview?"+params.toString());
+  campaignPreviewCache=data;
   renderMetrics(memberRoot,data.member?.summary||{});
   if(data.publisher?.available){
    renderMetrics(publisherRoot,data.publisher.summary||{});
-   status.textContent="Updated "+new Date().toLocaleString("en-KE")+". Publisher workspace is active.";
+   status.textContent="Updated "+new Date().toLocaleString("en-KE")+". Showing "+data.period.from+" to "+data.period.to+". Publisher workspace is active.";
   }else{
    publisherRoot.replaceChildren();
    const note=document.createElement("p");note.className="wh-empty";
    note.textContent=data.publisher?.status==="not_linked"?"No linked publisher workspace was found for this account.":data.publisher?.status==="application_review"?"Publisher reporting becomes available after application approval.":data.publisher?.status==="workspace_access_required"?"Publisher reporting becomes available after workspace access is activated.":"Publisher reporting requires an approved, DNS-verified and reviewed property.";
    publisherRoot.append(note);
-   status.textContent="Updated "+new Date().toLocaleString("en-KE")+".";
+   status.textContent="Updated "+new Date().toLocaleString("en-KE")+". Showing "+data.period.from+" to "+data.period.to+".";
   }
  }catch(e){
+  campaignPreviewCache=null;
   status.textContent=e.message||"Campaign activity preview is temporarily unavailable.";
   memberRoot.replaceChildren();publisherRoot.replaceChildren();
  }
