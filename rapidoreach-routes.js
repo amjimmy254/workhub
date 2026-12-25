@@ -186,8 +186,9 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
       return res.status(500).json({ error: "Could not load provider reversal reconciliation records." });
     }
   });
-  app.get("/api/my/rapidoreach-wall", auth, async (req, res) => {
+  app.post("/api/my/rapidoreach-wall", auth, async (req, res) => {
     try {
+      if (req.body?.consentAccepted !== true) return res.status(400).json({ error: "Please review RapidoReach's privacy notice and provide consent before opening surveys." });
       const c = rapidoreachConfig();
       if (!c.approved || !c.cashRedemptionApproved || !c.appId || !c.appKey || !c.transactionKey) {
         return res.status(503).json({ error: "RapidoReach is unavailable until publisher approval and secure WORKHUB credentials are configured." });
@@ -196,9 +197,9 @@ function registerRapidReach(app, { pool, tx, auth, admin, ledger }) {
       if (!UUID_RE.test(memberId)) return res.status(401).json({ error: "Please sign in again." });
       const uid = generateRapidReachUid(memberId, c.appId, c.appKey);
       await pool.query(
-        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,'rapidoreach-wall','RapidoReach survey offerwall') " +
-        "ON CONFLICT(click_token) DO UPDATE SET member_id=EXCLUDED.member_id,offer_id=EXCLUDED.offer_id,offer_name=EXCLUDED.offer_name,created_at=now()",
-        [uid, memberId]
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,'rapidoreach-wall','RapidoReach survey offerwall',$3,now()) " +
+        "ON CONFLICT(click_token) DO UPDATE SET member_id=EXCLUDED.member_id,offer_id=EXCLUDED.offer_id,offer_name=EXCLUDED.offer_name,consent_version=EXCLUDED.consent_version,consented_at=now(),created_at=now()",
+        [uid, memberId, "rapidoreach-survey-consent-2026-12-25"]
       );
       const url = new URL("https://www.rapidoreach.com/ofw/");
       url.searchParams.set("userId", uid);
