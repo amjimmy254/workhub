@@ -28,6 +28,7 @@ jobs:
           node --check campaign-launch-routes.js
           node --check test/campaign-launch-routes.test.js
           node --check test/attribution-routes.test.js
+          node --check test/publisher-network-admin-ui.test.js
           node --check test/advertiser-campaign-management.test.js
           node --check auth-rate-limits.js
           node --check test/auth-rate-limits.test.js
