@@ -304,7 +304,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    const appRow=a.rows[0];
    if(appRow.status!=="approved"||appRow.access_status!=="active"||!appRow.has_approved_property)
     return json(res,{error:"Publisher reporting requires an approved application, approved property and active workspace access."},403);
-   const report=await pool.query(\`
+   const report=await pool.query(`
     SELECT p.placement_reference,p.placement_name,p.status AS placement_status,
       c.campaign_reference,c.campaign_name,
       COUNT(DISTINCT cl.id)::bigint AS clicks,
@@ -324,7 +324,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
     GROUP BY p.id,c.id
     ORDER BY clicks DESC,conversions_received DESC,p.created_at DESC
     LIMIT 500
-   \`,[appRow.id,from,to]);
+   `,[appRow.id,from,to]);
    return json(res,{period:{from,to},rows:report.rows,impressions:{tracked:false,label:"Not tracked"},reportingOnly:true,financialBalancesChanged:false,memberWalletsChanged:false,publisherPayablesCreated:false,note:"Confirmed conversion value is a tracking metric only. It is not a publisher payable, invoice, settlement instruction or member wallet credit."});
   }catch(e){console.error("WORKHUB_PUBLISHER_PERFORMANCE_REPORT_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher performance report is temporarily unavailable."},503);}
  });
