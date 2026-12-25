@@ -11,7 +11,7 @@ test("developer sandbox UI is authenticated and labels the synthetic environment
   assert.match(html, /sandbox/);
   assert.match(html, /temporary test secret/i);
   assert.match(html, /not saved by this page/i);
-  assert.match(html, /does not affect campaigns, reporting, funding, member balances or settlements/i);
+  assert.match(html, /test events do not affect campaigns, reporting, funding, member balances or settlements/i);
   assert.doesNotMatch(html, /localStorage\.setItem\([^\n]*testSecret/i);
 });
 
