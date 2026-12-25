@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const {
-  registerRapidReach, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp
+  registerRapidReach, generateRapidReachUid, verifyRapidReachHashes, isAllowedRapidReachIp, autoCreditRapidReach
 } = require("../rapidoreach-routes");
 
 const appId = "rr-app-123";
@@ -230,4 +230,41 @@ test("custom RapidoReach IP configuration cannot remove documented provider IPs"
   assert.equal(isAllowedRapidReachIp({ ip: "62.171.147.161" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), true);
   assert.equal(isAllowedRapidReachIp({ ip: "203.0.113.10" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), true);
   assert.equal(isAllowedRapidReachIp({ ip: "198.51.100.20" }, { RAPIDOREACH_ALLOWED_IPS: "203.0.113.10" }), false);
+});
+
+
+test("automatic credit refuses corrupt or unsafe wallet balances without posting any financial mutations", async () => {
+  const keys = ["WORKHUB_RAPIDOREACH_APPROVED", "WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED", "WORKHUB_RAPIDOREACH_AUTO_CREDIT"];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    WORKHUB_RAPIDOREACH_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_CASH_REDEMPTION_APPROVED: "true",
+    WORKHUB_RAPIDOREACH_AUTO_CREDIT: "true"
+  });
+  try {
+    let writes = 0;
+    const db = { query: async (sql) => {
+      if (sql.includes("FROM provider_leads")) return { rows: [{
+        id: "lead-corrupt-wallet", member_id: memberId, status: "provider_confirmed",
+        provider_payout_usd: 1, provider_reward_value: 50
+      }] };
+      if (sql.includes("FROM workhub_finance_settings")) return { rows: [{ provider_kes_per_usd: 130 }] };
+      if (sql.includes("FROM provider_settlements")) return { rows: [{
+        settlement_id: "settlement-1", kes_amount: 1000, allocated_kes: 0,
+        fund_id: "fund-1", available_amount: 1000
+      }] };
+      if (sql.includes("FROM wallets")) return { rows: [{
+        id: "wallet-corrupt", earnings_balance: "not-a-number", available_balance: 10
+      }] };
+      writes++;
+      return { rows: [] };
+    }};
+    const credited = await autoCreditRapidReach(db, "rr-corrupt-wallet", async () => { writes++; });
+    assert.equal(credited, false);
+    assert.equal(writes, 0, "invalid wallet balance must stop before any settlement, fund, wallet, ledger or notification write");
+  } finally {
+    for (const [key, value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 });
