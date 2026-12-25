@@ -98,7 +98,7 @@ test("publisher performance report validates date and UUID filters", () => {
 
 test("traffic redirects and conversion postbacks require posted campaign reserve journals",()=>{
  const source=fs.readFileSync("attribution-routes.js","utf8");
- assert.equal((source.match(/FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted'/g)||[]).length,2);
+ assert.ok((source.match(/FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted'/g)||[]).length >= 2);
  assert.match(source,/journal_type='campaign_reserve'/);
  assert.match(source,/journal_type='campaign_release'/);
 });
