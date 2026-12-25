@@ -1502,7 +1502,7 @@ async function loadTheoremReach(){
  button.dataset.enabled="0";button.disabled=true;button.textContent="Checking availability…";
  try{
   const d=await api("/api/my/provider-status"),p=d.providers?.theoremreach||{};
-  if(!p.canLaunch){status.textContent=p.message||"TheoremReach is unavailable until publisher approval and configuration are complete.";button.textContent="Awaiting provider approval";return;}
+  if(!p.canLaunch){status.textContent=p.message||"This activity is not available yet. Please check back later.";button.textContent="Awaiting provider approval";return;}
   if(card)card.hidden=false;
   status.textContent="TheoremReach is available. Review its privacy notice and give consent to open surveys.";
   button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();
