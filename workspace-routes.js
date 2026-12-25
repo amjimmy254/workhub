@@ -164,23 +164,28 @@ function registerWorkspace(app, deps) {
           const award=await c.query("SELECT amount FROM academy_reward_awards WHERE member_id=$1 AND course_key=$2",[req.user.id,course.key]);
           return{certificate:existing.rows[0],award:award.rows[0]||null,already:true};
         }
-        const poolRow=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key=$1 AND active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[course.key])).rows[0];
-        if(!poolRow)throw Error("The cash reward for this course is not funded yet. Your lessons are free; the final assessment and cash award open when WORKHUB reserves the full verified reward budget.");
-        const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[poolRow.funding_id])).rows[0];
-        if(!fund||Number(fund.reserved_amount)<Number(poolRow.reward_amount))throw Error("The Academy reward reserve could not be verified. Please contact support.");
-        const wallet=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
-        if(!wallet)throw Error("Your earnings wallet is unavailable. Please contact support.");
+        const poolRow=(await c.query("SELECT * FROM academy_reward_pools WHERE course_key=$1 AND active=true AND awarded_count<max_awards AND reserved_remaining>=reward_amount ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[course.key])).rows[0]||null;
         const number="WH-A-"+course.key.slice(0,3).toUpperCase()+"-"+crypto.randomBytes(5).toString("hex").toUpperCase();
         const cert=(await c.query("INSERT INTO academy_certificates(member_id,course_key,certificate_number,course_title,score) VALUES($1,$2,$3,$4,$5) RETURNING certificate_number,course_title,score,issued_at",[req.user.id,course.key,number,course.title,score])).rows[0];
-        const amount=Number(poolRow.reward_amount),next=Number(wallet.earnings_balance)+amount;
-        await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);
-        await c.query("UPDATE business_funds SET reserved_amount=reserved_amount-$1 WHERE id=$2",[amount,fund.id]);
-        await c.query("UPDATE academy_reward_pools SET awarded_count=awarded_count+1,reserved_remaining=reserved_remaining-$1,active=CASE WHEN awarded_count+1>=max_awards THEN false ELSE active END WHERE id=$2",[amount,poolRow.id]);
-        await c.query("INSERT INTO academy_reward_awards(pool_id,member_id,course_key,certificate_number,amount) VALUES($1,$2,$3,$4,$5)",[poolRow.id,req.user.id,course.key,number,amount]);
-        await ledger(c,{memberId:req.user.id,walletId:wallet.id,bucket:"earnings",type:"academy_reward",amount,balance:next,reference:"academy-reward:"+number,description:course.title+" completion reward"});
-        await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'WORKHUB Academy reward credited',$2,'academy_reward')",[req.user.id,"Congratulations! You completed "+course.title+" and KSh "+amount.toLocaleString("en-KE")+" has been credited to your WORKHUB earnings balance."]);
-        await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_cash_reward_credited','academy_reward',$2,$3::jsonb)",[req.user.id,poolRow.id,JSON.stringify({memberId:req.user.id,amount,courseKey:course.key,fundingId:fund.id,certificateNumber:number})]);
-        return{certificate:cert,award:{amount},already:false};
+        let award=null;
+        if(poolRow){
+          const fund=(await c.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE",[poolRow.funding_id])).rows[0];
+          if(fund&&Number(fund.reserved_amount)>=Number(poolRow.reward_amount)){
+            const wallet=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
+            if(wallet){
+              const amount=Number(poolRow.reward_amount),next=Number(wallet.earnings_balance)+amount;
+              await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,wallet.id]);
+              await c.query("UPDATE business_funds SET reserved_amount=reserved_amount-$1 WHERE id=$2",[amount,fund.id]);
+              await c.query("UPDATE academy_reward_pools SET awarded_count=awarded_count+1,reserved_remaining=reserved_remaining-$1,active=CASE WHEN awarded_count+1>=max_awards THEN false ELSE active END WHERE id=$2",[amount,poolRow.id]);
+              await c.query("INSERT INTO academy_reward_awards(pool_id,member_id,course_key,certificate_number,amount) VALUES($1,$2,$3,$4,$5)",[poolRow.id,req.user.id,course.key,number,amount]);
+              await ledger(c,{memberId:req.user.id,walletId:wallet.id,bucket:"earnings",type:"academy_reward",amount,balance:next,reference:"academy-reward:"+number,description:course.title+" completion reward"});
+              await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'WORKHUB Academy reward credited',$2,'academy_reward')",[req.user.id,"Congratulations! You completed "+course.title+" and KSh "+amount.toLocaleString("en-KE")+" has been credited to your WORKHUB earnings balance."]);
+              await c.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'academy_cash_reward_credited','academy_reward',$2,$3::jsonb)",[req.user.id,poolRow.id,JSON.stringify({memberId:req.user.id,amount,courseKey:course.key,fundingId:fund.id,certificateNumber:number})]);
+              award={amount};
+            }
+          }
+        }
+        return{certificate:cert,award,already:false};
       });
       return json(res,{passed:true,score,certificate:result.certificate,cashAward:result.award?{amount:Number(result.award.amount)}:null,message:result.award?"Congratulations! You earned your WORKHUB Academy certificate and KSh "+Number(result.award.amount).toLocaleString("en-KE")+" has been credited to your earnings balance.":"You already hold this Academy certificate."});
     }catch(e){return json(res,{error:e.message||"The assessment could not be processed."},400);}
