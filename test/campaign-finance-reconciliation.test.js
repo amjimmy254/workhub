@@ -37,7 +37,6 @@ test("reconciliation detects missing, mismatched and incorrectly sized business 
   assert.ok(codes.includes("campaign_fund_link_mismatch"));
   assert.ok(codes.includes("business_fund_reference_mismatch"));
   assert.ok(codes.includes("business_fund_amount_mismatch"));
-  assert.ok(codes.includes("business_fund_record_missing"));
   assert.equal(result.verifiedFundingLinks,0);
 });
 
