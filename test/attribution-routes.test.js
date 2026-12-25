@@ -115,5 +115,8 @@ test("member campaign attribution is permission-gated, opaque, one-time and does
  assert.ok(source.includes("campaign_clicks(click_reference,placement_id,campaign_id,member_id"));
  assert.ok(source.includes("campaign_conversions(campaign_id,placement_id,click_id,member_id"));
  assert.ok(source.includes("Request origin could not be verified"));
+ assert.ok(source.includes("/m/:token/continue"));
+ assert.ok(source.includes("wh_click_ref"));
+ assert.ok(source.includes("form-action"));
  assert.doesNotMatch(source,/UPDATE wallets|INSERT INTO wallet_transactions/);
 });
