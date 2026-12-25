@@ -65,3 +65,17 @@ test("partner status workspace links applications only to verified signed-in mem
  assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",auth,/);
  assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",auth,/);
 });
+
+test("partner workspace provides a responsive application review journey without implying live activation",()=>{
+ const page=fs.readFileSync("public/partner-dashboard.html","utf8");
+ assert.match(page,/<title>Partner workspace \| WORKHUB<\/title>/);
+ assert.match(page,/viewport/);
+ assert.match(page,/How partner activation works/);
+ assert.match(page,/Create and verify your account/);
+ assert.match(page,/Complete review checks/);
+ assert.match(page,/Separate activation approval/);
+ assert.match(page,/Application approved · activation checks remain/);
+ assert.match(page,/does not grant Publisher or Advertiser privileges/i);
+ assert.match(page,/Live campaign tools, provider integrations, tracking, settlements and payments are not enabled by this status page/);
+ assert.match(page,/@media\(max-width:760px\)/);
+});
