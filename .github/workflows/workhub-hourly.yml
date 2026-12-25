@@ -21,6 +21,13 @@ jobs:
         run: |
           test -n "$WORKHUB_PUBLIC_URL" || { echo "Missing repository variable WORKHUB_PUBLIC_URL"; exit 1; }
           test -n "$WORKHUB_CRON_SECRET" || { echo "Missing repository secret WORKHUB_CRON_SECRET"; exit 1; }
+      - name: Scan publisher placement health and notify on changes
+        env:
+          WORKHUB_PUBLIC_URL: ${{ vars.WORKHUB_PUBLIC_URL }}
+          WORKHUB_CRON_SECRET: ${{ secrets.WORKHUB_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --max-time 30 --request POST "${WORKHUB_PUBLIC_URL%/}/api/internal/publisher-placement-health/scan" --header "Accept: application/json" --header "x-workhub-cron-secret: $WORKHUB_CRON_SECRET"
       - name: Generate hourly task drafts
         env:
           WORKHUB_PUBLIC_URL: ${{ vars.WORKHUB_PUBLIC_URL }}
