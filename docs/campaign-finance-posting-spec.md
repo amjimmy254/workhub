@@ -73,6 +73,10 @@ The current launch control still requires posted campaign_reserve less posted ca
 - Member wallet credit requires a separately authorized, idempotent wallet transaction linked to approved conversion and payable evidence. A journal must not directly mutate the member wallet.
 - Cash payout requires separate payout authorization, provider/M-Pesa confirmation, settlement reference, and reconciliation. No payout is initiated by this specification.
 
+## 4. Technical readiness audit
+
+The source-level implementation findings and remaining launch blockers are recorded in [Campaign Finance Technical Readiness Audit](campaign-finance-readiness-audit.md). This is a code/schema review, not an accounting opinion or production authorization.
+
 ## 4. Independent accountant review worksheet
 
 Use [the independent accountant review worksheet](accountant-review-publisher-ledger.md) to record the principal/agent conclusion, distributable revenue formula, recognition events, tax treatment, chart of accounts, reversal policy, and reviewer sign-off. No unresolved or conditional field should be treated as approved. The worksheet is a review aid, not an accounting opinion or authority to post entries.
