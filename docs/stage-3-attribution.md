@@ -7,7 +7,7 @@ This stage adds an admin-managed placement record that joins an already-approved
 ### Implemented
 - Admin creation and review of campaign placements.
 - One-time display of an opaque tracking token; only its SHA-256 hash is stored.
-- Redirect handler is deliberately fail-closed; it returns HTTP 503 until a later launch stage implements and verifies budget reservation.
+- Tracking redirect is gated by a live Stage 4 campaign launch-control record; without one, traffic is not served.
 - Country targeting and click metadata minimization (hashed IP and user-agent; no raw IP stored).
 - Conversion storage supports a 24-hour click expiry field; live click issuance remains disabled.
 - HMAC-SHA256 authenticated advertiser conversion postbacks using `WORKHUB_ADVERTISER_POSTBACK_SECRET`.
@@ -28,9 +28,9 @@ This stage adds an admin-managed placement record that joins an already-approved
 - `POST /api/admin/advertiser/placements` — create a placement from approved publisher/campaign IDs; returns the tracking token once.
 - `GET /api/admin/advertiser/placements` — admin placement queue.
 - `PATCH /api/admin/advertiser/placements/:id` — approve, pause or reject.
-- `GET /r/:token` — intentionally disabled until budget reservation and launch controls are implemented.
+- `GET /r/:token` — redirects only when the placement is approved and its campaign has a live Stage 4 launch-control record.
 - `POST /api/postbacks/advertiser/conversion` — signed conversion postback.
 - `GET /api/admin/advertiser/conversions` — admin validation queue.
 - `PATCH /api/admin/advertiser/conversions/:id` — manual validation decision.
 
-A future settlement stage must independently reconcile collected advertiser funds, campaign budget reservation, publisher payable, member rewards and WORKHUB fees. This stage intentionally does not implement those ledgers.
+A future finance stage must implement independently reconciled, transaction-safe reservation/release, publisher payable, member reward and WORKHUB fee ledgers. Stage 4 records manual reservation evidence but does not itself move or reserve funds.
