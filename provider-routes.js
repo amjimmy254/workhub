@@ -29,6 +29,8 @@ async function ensureProviderSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS idx_provider_click_member_created ON provider_offer_clicks(member_id,created_at DESC)");
+  await pool.query("ALTER TABLE provider_offer_clicks ADD COLUMN IF NOT EXISTS consent_version text");
+  await pool.query("ALTER TABLE provider_offer_clicks ADD COLUMN IF NOT EXISTS consented_at timestamptz");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS provider_leads (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -263,12 +265,15 @@ function verifyCpagripPostback(expected, supplied) {
 function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/my/cpagrip-wall", auth, async (req,res) => {
     try {
+      if (req.body?.consentAccepted !== true) {
+        return json(res,{error:"Please review the CPAGrip privacy notice and provide consent before opening offers."},400);
+      }
       const config = cpagripConfig();
       if (!config.ready) return json(res,{error:"CPAGrip is unavailable until the provider approves incentivized WORKHUB traffic and the postback is securely configured."},503);
       const trackingId = crypto.randomBytes(24).toString("hex");
       await pool.query(
-        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,'cpagrip-wall','CPAGrip offer wall')",
-        [trackingId,req.user.id]
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,'cpagrip-wall','CPAGrip offer wall',$3,now())",
+        [trackingId,req.user.id,"cpagrip-offers-privacy-consent-2026-12-25"]
       );
       return json(res,{provider:"CPAGrip",url:"/cpagrip/wall/"+trackingId,trackingId});
     } catch(e) {
