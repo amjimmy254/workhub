@@ -94,6 +94,8 @@ async function ensureAdvertiserSchema(pool) {
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_status_created_idx ON advertiser_campaigns(status,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_request_idx ON advertiser_campaigns(request_id,created_at DESC)");
+  await pool.query("CREATE TABLE IF NOT EXISTS advertiser_campaign_traffic_permissions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), campaign_id uuid NOT NULL UNIQUE REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT, provider_name text, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','revoked')), evidence_type text, evidence_reference text, review_note text, reviewed_by uuid REFERENCES members(id) ON DELETE RESTRICT, reviewed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), CHECK(status <> 'approved' OR (length(coalesce(provider_name,'')) >= 2 AND evidence_type IS NOT NULL AND length(coalesce(evidence_reference,'')) >= 6 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)))");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_traffic_permissions_status_idx ON advertiser_campaign_traffic_permissions(status,updated_at DESC)");
   // Backfill existing advertiser-linked funds; this labels records but changes no balances.
   await pool.query("UPDATE business_funds bf SET funding_scope='campaign_only' FROM advertiser_campaign_payments p WHERE p.business_fund_id=bf.id AND bf.funding_scope<>'campaign_only'");
 }
