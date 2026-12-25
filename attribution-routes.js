@@ -483,7 +483,6 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         const candidateRaw = String(host || "").toLowerCase();
         const verified = verifiedRaw.startsWith("www.") ? verifiedRaw.slice(4) : verifiedRaw;
         const candidate = candidateRaw.startsWith("www.") ? candidateRaw.slice(4) : candidateRaw;
-        const candidate = String(host || "").toLowerCase().replace(/^www\\./, "");
         return verified && (candidate === verified || candidate.endsWith("." + verified));
       });
       if (!hostMatches(originHost) || !hostMatches(landingHost)) {
