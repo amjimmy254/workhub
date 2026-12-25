@@ -87,4 +87,9 @@ test("publisher application status is scoped to the authenticated member",async(
  assert.equal(res.body.application,null);
 });
 
-test("publisher linking schema enforces one linked application per member",async()=>{\n const {ensurePublisherSchema}=require("../publisher-routes");\n const statements=[];\n await ensurePublisherSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});\n assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx")));\n});\n
+test("publisher linking schema enforces one linked application per member",async()=>{
+ const {ensurePublisherSchema}=require("../publisher-routes");
+ const statements=[];
+ await ensurePublisherSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx")));
+});
