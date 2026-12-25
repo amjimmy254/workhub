@@ -64,3 +64,24 @@ test("admin publisher review updates application status only",async()=>{
  assert.match(sqlSeen,/UPDATE publisher_applications/);
  assert.doesNotMatch(sqlSeen,/INSERT INTO publishers|publisher_payouts|campaign_placements/i);
 });
+
+test("verified member can link only the newest unlinked publisher application matching their email",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("UPDATE publisher_applications"))return{rowCount:1,rows:[{application_reference:"WH-PUB-ABC",status:"received"}]};return{rowCount:0,rows:[]};}};
+ const routes=harness(pool),handler=routes["POST /api/my/publisher-application/link"].at(-1),res=response();
+ await handler({user:{id:"member-1",email:"verified@example.com"}},res);
+ assert.equal(res.statusCode,200);
+ assert.equal(calls[0].params[0],"member-1");
+ assert.equal(calls[0].params[1],"verified@example.com");
+ assert.match(calls[0].sql,/lower\(contact_email\)=lower\(\$2\)/);
+ assert.match(calls[0].sql,/member_id IS NULL/);
+ assert.match(calls[0].sql,/ORDER BY created_at DESC LIMIT 1/);
+});
+test("publisher application status is scoped to the authenticated member",async()=>{
+ let params;
+ const pool={query:async(sql,p)=>{params=p;return{rowCount:0,rows:[]};}};
+ const handler=harness(pool)["GET /api/my/publisher-application"].at(-1),res=response();
+ await handler({user:{id:"member-2"}},res);
+ assert.deepEqual(params,["member-2"]);
+ assert.equal(res.body.application,null);
+});
