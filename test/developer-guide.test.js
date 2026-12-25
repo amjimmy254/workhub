@@ -23,3 +23,8 @@ test("partner workspace and advertiser pages link to the developer guide", () =>
     assert.match(html, /href="\/developer\.html"/);
   }
 });
+
+test("developer guide wraps long inline API URLs on narrow screens", () => {
+  const html = fs.readFileSync("public/developer.html", "utf8");
+  assert.match(html, /code\{[^}]*overflow-wrap:\s*anywhere/);
+});
