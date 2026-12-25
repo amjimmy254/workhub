@@ -283,7 +283,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    const placements=result.rows.map(row=>{
     const checks=[],add=(code,label,ok)=>checks.push({code,label,status:ok?"pass":"attention"});
     let host=null,urlValid=false,propertyMatch=false;
-    try{const u=new URL(row.landing_url);host=u.hostname.toLowerCase().replace(/\.$/,"");urlValid=u.protocol==="https:"&&!u.username&&!u.password&&!u.port;propertyMatch=(row.approved_property_hosts||[]).some(h=>host===String(h).toLowerCase()||host.endsWith("."+String(h).toLowerCase()));}catch{}
+    try{const u=new URL(row.landing_url);host=u.hostname.toLowerCase().replace(/\.$/,"");urlValid=u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&host.includes(".")&&!net.isIP(host)&&!host.endsWith(".local")&&host!=="localhost";propertyMatch=(row.approved_property_hosts||[]).some(h=>host===String(h).toLowerCase()||host.endsWith("."+String(h).toLowerCase()));}catch{}
     add("placement_approved","Placement approved",row.placement_status==="approved");
     add("publisher_approved","Publisher application approved",row.publisher_status==="approved");
     add("workspace_active","Publisher workspace active",row.access_status==="active");
