@@ -358,6 +358,10 @@ function registerAdvertisers(app, deps) {
       if(!current){await client.query("ROLLBACK");return json(res,{error:"Advertiser campaign not found."},404);}
       const allowed=(current.status==="draft"&&["draft","reviewing","rejected"].includes(status))||(current.status==="reviewing"&&["reviewing","approved","rejected","draft"].includes(status))||(current.status==="rejected"&&status==="draft")||(current.status==="approved"&&status==="approved");
       if(!allowed){await client.query("ROLLBACK");return json(res,{error:"This campaign review transition is not allowed. Approved campaigns cannot go live until the separate launch and tracking stage."},409);}
+      if(status==="approved"&&current.traffic_policy!=="non_incentivized"){
+        const permission=(await client.query("SELECT 1 FROM advertiser_campaign_traffic_permissions WHERE campaign_id=$1 AND status='approved' AND length(coalesce(provider_name,''))>=2 AND evidence_type IS NOT NULL AND length(coalesce(evidence_reference,''))>=6 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL",[current.id])).rowCount;
+        if(!permission){await client.query("ROLLBACK");return json(res,{error:"Incentivized or mixed traffic cannot be approved until WORKHUB independently records provider-specific permission."},409);}
+      }
       const updated=await client.query("UPDATE advertiser_campaigns SET status=$1,admin_notes=$2,approved_by=CASE WHEN $1='approved' THEN $3 ELSE NULL END,approved_at=CASE WHEN $1='approved' THEN COALESCE(approved_at,now()) ELSE NULL END,updated_at=now() WHERE id=$4 RETURNING campaign_reference,status,updated_at",[status,notes||null,req.user.id,current.id]);
       await client.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,$2,'advertiser_campaign',$3,$4::jsonb)",[req.user.id,"advertiser_campaign_"+status,current.id,JSON.stringify({previousStatus:current.status,newStatus:status,notes:notes||null})]);
       await client.query("COMMIT");
