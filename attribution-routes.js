@@ -484,7 +484,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const client=await pool.connect();
     try{
       await client.query("BEGIN");
-      const request=(await client.query("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
+      const request=(await client.query("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[req.user.id])).rows[0];
       if(!request||request.status!=="approved"){await client.query("ROLLBACK");return json(res,{error:"Production credentials require an approved advertiser application."},403);}
       const campaign=(await client.query(`SELECT c.id,c.campaign_reference FROM advertiser_campaigns c
         JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id AND pay.status='funded'
