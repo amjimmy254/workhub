@@ -107,7 +107,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
       external_reference text,
       reversal_of uuid UNIQUE REFERENCES campaign_finance_journals(id) ON DELETE RESTRICT,
       memo text NOT NULL CHECK(length(memo) BETWEEN 8 AND 1000),
-      created_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
       posted_by uuid REFERENCES members(id) ON DELETE RESTRICT,
       created_at timestamptz NOT NULL DEFAULT now(),
       posted_at timestamptz,
@@ -168,13 +168,21 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
          (OLD.status <> 'allocated' AND NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
         RAISE EXCEPTION 'Campaign allocation identity and amount are immutable' USING ERRCODE='55000';
       END IF;
+      IF NEW.status IS NOT DISTINCT FROM OLD.status AND
+         (NEW.approved_by IS DISTINCT FROM OLD.approved_by OR NEW.approved_at IS DISTINCT FROM OLD.approved_at OR
+          NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+        RAISE EXCEPTION 'Allocation approval and release metadata can change only during a valid state transition' USING ERRCODE='55000';
+      END IF;
       IF NEW.status IS DISTINCT FROM OLD.status THEN
         IF OLD.status='proposed' AND NEW.status='allocated' THEN
           IF NEW.approved_by IS NULL OR NEW.approved_at IS NULL OR
              (OLD.created_by IS NOT NULL AND NEW.approved_by=OLD.created_by) THEN
             RAISE EXCEPTION 'Allocation approval requires a separate approver and timestamp' USING ERRCODE='23514';
           END IF;
-        ELSIF OLD.status='proposed' AND NEW.status='cancelled' THEN NULL;
+        ELSIF OLD.status='proposed' AND NEW.status='cancelled' THEN
+          IF NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL OR NEW.released_at IS NOT NULL THEN
+            RAISE EXCEPTION 'Cancelled proposal cannot carry approval or release metadata' USING ERRCODE='23514';
+          END IF;
         ELSIF OLD.status='allocated' AND NEW.status='released' THEN
           IF NEW.released_at IS NULL THEN RAISE EXCEPTION 'Allocation release requires a timestamp' USING ERRCODE='23514'; END IF;
         ELSE RAISE EXCEPTION 'Invalid campaign funding allocation state transition: % -> %',OLD.status,NEW.status USING ERRCODE='23514';
