@@ -20,7 +20,8 @@ test("CPAGrip stays disabled until explicit incentive approval and secure config
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
     WORKHUB_CPAGRIP_KE_APPROVED: "true",
     WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED: "true",
-    WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
+    WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true",
+    CPAGRIP_POSTBACK_PASSWORD: "test-postback-secret-16"
   });
   assert.equal(ready.ready, true);
 });
@@ -37,7 +38,7 @@ test("CPAGrip approvals and password allow simulator callbacks before wall launc
   assert.equal(config.ready, false);
 });
 
-test("CPAGrip does not require the optional postback password and rejects invalid script IDs", () => {
+test("CPAGrip requires a strong postback password before wall launch", () => {
   const common = {
     WORKHUB_CPAGRIP_ENABLED: "true",
     WORKHUB_CPAGRIP_INCENTIVE_APPROVED: "true",
@@ -45,8 +46,12 @@ test("CPAGrip does not require the optional postback password and rejects invali
     WORKHUB_CPAGRIP_CASH_REDEMPTION_APPROVED: "true",
     WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED: "true"
   };
-  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649"}).ready, true);
-  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"<script>"}).ready, false);
+  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649"}).ready, false);
+  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649",CPAGRIP_POSTBACK_PASSWORD:"short"}).ready, false);
+  const secure = cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"1924649",CPAGRIP_POSTBACK_PASSWORD:"test-postback-secret-16"});
+  assert.equal(secure.callbackSecure, true);
+  assert.equal(secure.ready, true);
+  assert.equal(cpagripConfig({...common,CPAGRIP_SCRIPT_ID:"<script>",CPAGRIP_POSTBACK_PASSWORD:"test-postback-secret-16"}).ready, false);
 });
 
 test("CPAGrip retry key is stable and scoped to wall session, offer and payout", () => {
