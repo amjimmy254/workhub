@@ -60,6 +60,20 @@ async function ensureAttributionSchema(pool) {
   await pool.query("ALTER TABLE campaign_conversions ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_member_received_idx ON campaign_conversions(member_id,received_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_campaign_status_idx ON campaign_conversions(campaign_id,status,received_at DESC)");
+  await pool.query(`CREATE TABLE IF NOT EXISTS advertiser_webhook_delivery_logs (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    advertiser_request_id uuid NOT NULL REFERENCES advertiser_campaign_requests(id) ON DELETE CASCADE,
+    campaign_id uuid NOT NULL REFERENCES advertiser_campaigns(id) ON DELETE CASCADE,
+    event_reference text NOT NULL,
+    delivery_result text NOT NULL CHECK(delivery_result IN ('accepted','rejected','duplicate')),
+    error_code text CHECK(error_code IS NULL OR error_code IN ('CLICK_UNAVAILABLE','CAMPAIGN_INELIGIBLE','EVENT_MISMATCH','COUNTRY_NOT_ALLOWED','CAMPAIGN_CAP_REACHED','DUPLICATE_EVENT')),
+    retryable boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_owner_created_idx ON advertiser_webhook_delivery_logs(advertiser_request_id,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_retention_idx ON advertiser_webhook_delivery_logs(created_at)");
+  await pool.query("DELETE FROM advertiser_webhook_delivery_logs WHERE created_at < now() - interval '90 days'");
+
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_traffic_permissions (
@@ -418,6 +432,13 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }
   });
 
+  const logDelivery=async(requestId,campaignId,eventId,result,errorCode=null,retryable=false)=>{
+    if(!requestId||!campaignId)return;
+    const ref="evt_"+crypto.createHash("sha256").update(String(eventId||"")).digest("hex").slice(0,16);
+    try{await pool.query("INSERT INTO advertiser_webhook_delivery_logs(advertiser_request_id,campaign_id,event_reference,delivery_result,error_code,retryable) VALUES($1,$2,$3,$4,$5,$6)",[requestId,campaignId,ref,result,errorCode,retryable]);}
+    catch(e){console.error("WORKHUB_DELIVERY_LOG_WRITE_FAILED",{code:e?.code||"UNKNOWN"});}
+  };
+
   app.post("/api/postbacks/advertiser/conversion", postbackLimit, async (req, res) => {
     const secret = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET || "";
     if (secret.length < 32) return json(res, { error: "Advertiser conversion postbacks are not configured." }, 503);
@@ -431,19 +452,20 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const click = (await client.query("SELECT cl.*,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,lc.reserved_budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 FOR UPDATE OF cl,c", [payload.clickReference])).rows[0];
-      if (!click || click.status !== "eligible" || new Date(click.expires_at).getTime() < Date.now()) { await client.query("ROLLBACK"); return json(res, { error: "Unknown, expired or already-used click reference." }, 409); }
-      if (click.campaign_status !== "approved" || click.placement_status !== "approved" || click.publisher_status !== "approved") { await client.query("ROLLBACK"); return json(res, { error: "Campaign or placement is no longer eligible." }, 409); }
-      if (payload.conversionEvent !== click.required_event) { await client.query("ROLLBACK"); return json(res, { error: "Conversion event does not match the approved campaign." }, 400); }
+      const click = (await client.query("SELECT cl.*,c.request_id AS advertiser_request_id,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,lc.reserved_budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 FOR UPDATE OF cl,c", [payload.clickReference])).rows[0];
+      if (!click || click.status !== "eligible" || new Date(click.expires_at).getTime() < Date.now()) { await client.query("ROLLBACK"); if(click) await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CLICK_UNAVAILABLE"); return json(res, { error: "Unknown, expired or already-used click reference." }, 409); }
+      if (click.campaign_status !== "approved" || click.placement_status !== "approved" || click.publisher_status !== "approved") { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CAMPAIGN_INELIGIBLE"); return json(res, { error: "Campaign or placement is no longer eligible." }, 409); }
+      if (payload.conversionEvent !== click.required_event) { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","EVENT_MISMATCH"); return json(res, { error: "Conversion event does not match the approved campaign." }, 400); }
       const country = String(click.country_code || "");
-      if (country && !click.target_countries.includes(country)) { await client.query("ROLLBACK"); return json(res, { error: "Click country is outside the campaign target." }, 400); }
+      if (country && !click.target_countries.includes(country)) { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","COUNTRY_NOT_ALLOWED"); return json(res, { error: "Click country is outside the campaign target." }, 400); }
       const totals = await client.query("SELECT count(*)::int AS total,COALESCE(sum(reward_amount_kes),0)::bigint AS reserved FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')", [click.campaign_id]);
-      if (Number(totals.rows[0].total) >= Number(click.max_conversions) || Number(totals.rows[0].reserved) + Number(click.reward_per_conversion_kes) > Math.min(Number(click.budget_kes),Number(click.reserved_budget_kes))) { await client.query("ROLLBACK"); return json(res, { error: "Campaign conversion cap has been reached." }, 409); }
+      if (Number(totals.rows[0].total) >= Number(click.max_conversions) || Number(totals.rows[0].reserved) + Number(click.reward_per_conversion_kes) > Math.min(Number(click.budget_kes),Number(click.reserved_budget_kes))) { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CAMPAIGN_CAP_REACHED"); return json(res, { error: "Campaign conversion cap has been reached." }, 409); }
       const inserted = await client.query("INSERT INTO campaign_conversions(campaign_id,placement_id,click_id,member_id,advertiser_event_id,conversion_event,reward_amount_kes) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(campaign_id,advertiser_event_id) DO NOTHING RETURNING id,status", [click.campaign_id, click.placement_id, click.id, click.member_id || null, payload.eventId, payload.conversionEvent, click.reward_per_conversion_kes]);
-      if (!inserted.rowCount) { await client.query("ROLLBACK"); return json(res, { error: "Duplicate advertiser event." }, 409); }
+      if (!inserted.rowCount) { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"duplicate","DUPLICATE_EVENT"); return json(res, { error: "Duplicate advertiser event." }, 409); }
       await client.query("UPDATE campaign_clicks SET status='converted' WHERE id=$1", [click.id]);
       await client.query("INSERT INTO campaign_tracking_audit(action,target_type,target_id,details) VALUES('conversion_pending','campaign_conversion',$1,$2::jsonb)", [inserted.rows[0].id, JSON.stringify({ campaignId: click.campaign_id, placementId: click.placement_id, eventId: payload.eventId })]);
       await client.query("COMMIT");
+      await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"accepted",null,false);
       return json(res, { received: true, conversion: { id: inserted.rows[0].id, status: "pending" }, message: "Conversion received for validation. No member balance, publisher payable or cash ledger was changed." }, 202);
     } catch (e) {
       await client.query("ROLLBACK").catch(() => {});
@@ -451,6 +473,16 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       console.error("WORKHUB_CONVERSION_POSTBACK_FAILED", { code: e?.code || "UNKNOWN" });
       return json(res, { error: "Conversion could not be recorded." }, 503);
     } finally { client.release(); }
+  });
+
+  app.get("/api/my/developer/delivery-logs",auth,async(req,res)=>{
+    try{
+      const request=(await pool.query("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
+      if(!request)return json(res,{error:"Link an advertiser request to this account before viewing delivery logs."},404);
+      if(request.status!=="approved")return json(res,{error:"Delivery logs are available after advertiser application approval.",applicationStatus:request.status},403);
+      const result=await pool.query("SELECT l.event_reference,l.delivery_result,l.error_code,l.retryable,l.created_at,c.campaign_reference FROM advertiser_webhook_delivery_logs l JOIN advertiser_campaigns c ON c.id=l.campaign_id WHERE l.advertiser_request_id=$1 ORDER BY l.created_at DESC LIMIT 100",[request.id]);
+      return json(res,{applicationReference:request.request_reference,logs:result.rows,retentionDays:90,note:"Only redacted delivery metadata is stored. Request bodies, signatures, credentials, raw IP addresses and personal data are not stored."});
+    }catch(e){console.error("WORKHUB_DELIVERY_LOG_READ_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Delivery logs are temporarily unavailable."},503);}
   });
 
   app.get("/api/admin/advertiser/conversions", auth, admin, async (req, res) => {
