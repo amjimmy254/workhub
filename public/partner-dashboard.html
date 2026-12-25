@@ -493,7 +493,7 @@ $("issueAdvertiserCredential").addEventListener("click",async()=>{
   const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Copy secret";copy.onclick=async()=>{try{await navigator.clipboard.writeText(d.secret);copy.textContent="Copied";}catch{status.textContent="Clipboard unavailable; reveal and copy manually before clearing."; }};
   const clear=document.createElement("button");clear.type="button";clear.className="btn secondary";clear.textContent="Clear";clear.onclick=()=>{input.value="";root.classList.add("hidden");};
   actions.append(show,copy,clear);root.append(actions);status.textContent="Issued. Store the secret in your server-side secret manager; it cannot be retrieved again.";await loadAdvertiserDeveloperAccess();
- }catch(e){status.textContent=e.message;}finally{b.disabled=false;}
+ }catch(e){status.textContent=e.message;}finally{b.disabled=!$("advertiserCredentialCampaign").value;}
 });
 async function loadAdvertiser(){
  try{
