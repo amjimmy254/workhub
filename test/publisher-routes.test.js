@@ -161,3 +161,42 @@ test("admin cannot approve a property before DNS ownership is verified",async()=
  await handler({params:{id:"property-1"},user:{id:"admin-1"},body:{status:"approved"}},res);
  assert.equal(res.statusCode,409);assert.match(res.body.error,/Verify domain ownership/);
 });
+
+test("publisher schema creates explicit workspace access grants",async()=>{
+ const {ensurePublisherSchema}=require("../publisher-routes"),statements=[];
+ await ensurePublisherSchema({query:async sql=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE TABLE IF NOT EXISTS publisher_workspace_access")));
+ assert.ok(statements.some(sql=>sql.includes("publisher_workspace_access_member_status_idx")));
+});
+test("publisher workspace access requires approved application and approved DNS-verified property",async()=>{
+ const calls=[],pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT id,member_id,status FROM publisher_applications"))return{rowCount:1,rows:[{id:"app-1",member_id:"member-1",status:"approved"}]};if(sql.startsWith("SELECT 1 FROM publisher_properties"))return{rowCount:1,rows:[{exists:1}]};return{rowCount:1,rows:[{application_id:"app-1",status:"active"}]};}};
+ const handler=harness(pool)["PATCH /api/admin/publisher/workspace-access/:applicationId"].at(-1),res=response();
+ await handler({params:{applicationId:"app-1"},user:{id:"admin-1"},body:{status:"active"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.access.status,"active");
+ assert.match(calls[1].sql,/verification_status='verified' AND review_status='approved'/);
+ assert.match(calls[2].sql,/INSERT INTO publisher_workspace_access/);
+});
+test("publisher workspace access cannot be activated while application is unapproved",async()=>{
+ const pool={query:async()=>({rowCount:1,rows:[{id:"app-1",member_id:"member-1",status:"reviewing"}]})};
+ const handler=harness(pool)["PATCH /api/admin/publisher/workspace-access/:applicationId"].at(-1),res=response();
+ await handler({params:{applicationId:"app-1"},user:{id:"admin-1"},body:{status:"active"}},res);
+ assert.equal(res.statusCode,409);assert.match(res.body.error,/Approve the publisher application/);
+});
+test("publisher workspace access cannot be activated without an approved verified property",async()=>{
+ let calls=0;const pool={query:async()=>{calls++;return calls===1?{rowCount:1,rows:[{id:"app-1",member_id:"member-1",status:"approved"}]}:{rowCount:0,rows:[]};}};
+ const handler=harness(pool)["PATCH /api/admin/publisher/workspace-access/:applicationId"].at(-1),res=response();
+ await handler({params:{applicationId:"app-1"},user:{id:"admin-1"},body:{status:"active"}},res);
+ assert.equal(res.statusCode,409);assert.match(res.body.error,/DNS-verified and WORKHUB-approved property/);
+});
+test("publisher workspace status derives access from the grant and current approval states",async()=>{
+ const pool={query:async(sql)=>{if(sql.includes("FROM publisher_applications"))return{rowCount:1,rows:[{id:"app-1",application_reference:"WH-PUB-ABC",publisher_name:"Example",status:"approved"}]};if(sql.includes("FROM publisher_workspace_access"))return{rowCount:1,rows:[{status:"active"}]};return{rowCount:1,rows:[{id:"property-1",property_name:"Example site",verification_status:"verified",review_status:"approved"}]};}};
+ const handler=harness(pool)["GET /api/my/publisher-workspace"].at(-1),res=response();
+ await handler({user:{id:"member-1"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.access.enabled,true);assert.equal(res.body.capabilities.provider_integrations,false);
+});
+test("publisher workspace access is not enabled when approved property is no longer eligible",async()=>{
+ const pool={query:async(sql)=>{if(sql.includes("FROM publisher_applications"))return{rowCount:1,rows:[{id:"app-1",application_reference:"WH-PUB-ABC",publisher_name:"Example",status:"approved"}]};if(sql.includes("FROM publisher_workspace_access"))return{rowCount:1,rows:[{status:"active"}]};return{rowCount:1,rows:[{id:"property-1",property_name:"Example site",verification_status:"verified",review_status:"suspended"}]};}};
+ const handler=harness(pool)["GET /api/my/publisher-workspace"].at(-1),res=response();
+ await handler({user:{id:"member-1"}},res);
+ assert.equal(res.body.access.enabled,false);assert.equal(res.body.access.status,"checks_required");
+});
