@@ -104,7 +104,7 @@ async function registerCampaignFinanceReconciliation(app, {pool,auth,admin,json}
             bf.gross_amount,bf.available_amount,bf.reserved_amount,t.reserved_reward_total
           FROM tasks t JOIN business_funds bf ON bf.id=t.funding_id
           WHERE bf.funding_scope='campaign_only'
-          ORDER BY t.created_at DESC LIMIT 200
+          ORDER BY t.id LIMIT 200
         `)
       ]);
       const classified = classifyCampaignFinanceRows(campaignResult.rows);
