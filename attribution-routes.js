@@ -533,7 +533,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const expected = crypto.createHmac("sha256", secret).update(canonical).digest("hex");
     const a = Buffer.from(signature, "hex"), b = Buffer.from(expected, "hex");
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(res, { error: "Invalid postback signature." }, 401);
-    if(credentialRow)await pool.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now()",[keyId]);
+    if(credentialRow){const used=await pool.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now() RETURNING credential_id",[keyId]);if(!used.rowCount)return json(res,{error:"Invalid or expired advertiser credential."},401);}
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
