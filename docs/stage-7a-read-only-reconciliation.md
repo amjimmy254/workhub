@@ -41,3 +41,12 @@ A pure validation helper accepts an allocation proposal only when the invoice is
 This is schema and validation groundwork only. It creates no allocation records, posts no journal, changes no launch control, and does not reserve or release funds. It does not read or decrement the shared `business_funds.available_amount` aggregate. No public or admin mutation endpoint is added. No member wallet or payout path is involved.
 
 The next review must implement transactional posting only after confirming exact database constraints and a campaign-specific available-funds source. It must lock the relevant invoice/campaign/allocation rows, enforce idempotency inside one database transaction, post balanced journals, and maintain two-person approval. Provider reversals and release accounting must be handled before enabling launch.
+
+
+## Stage 8A — allocation lifecycle safeguards
+
+The allocation schema now has database-level transition guards. Only these transitions are accepted: proposed to allocated, proposed to cancelled, and allocated to released. Approval requires a distinct approver and timestamp; release requires a timestamp. Allocation identity, funding references, idempotency key and amount cannot be edited after proposal creation. Allocation event records are append-only.
+
+Pure unit tests cover the transition policy and two-person approval rule.
+
+This remains groundwork only. No allocation transition is currently exposed through an API or invoked by application code. The database guards do not themselves verify provider funds or move cash. Transactional posting with row locks, balanced journal entries, idempotency handling and independently verified funding remains a separate future stage.
