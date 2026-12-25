@@ -227,8 +227,8 @@ function registerAdvertisers(app, deps) {
       if(traffic!=="non_incentivized"&&permission.length<6)return json(res,{error:"Incentivized traffic requires a written advertiser/provider permission reference."},400);
       if(!Number.isSafeInteger(reward)||reward<1||!Number.isSafeInteger(cap)||cap<1||cap>1000000)return json(res,{error:"Enter a valid KSh reward and conversion cap."},400);
       if(!validDate(start)||!validDate(end)||(start&&end&&end<start))return json(res,{error:"Enter valid campaign dates; the end date must not precede the start date."},400);
-      const payment=(await pool.query("SELECT p.*,r.status AS request_status FROM advertiser_campaign_payments p JOIN advertiser_campaign_requests r ON r.id=p.request_id WHERE p.id=$1",[paymentId])).rows[0];
-      if(!payment||payment.status!=="funded"||!payment.business_fund_id)return json(res,{error:"A provider-confirmed funded invoice is required before campaign setup."},409);
+      const payment=(await pool.query("SELECT p.*,r.status AS request_status,bf.funding_scope,bf.external_reference AS fund_external_reference,bf.gross_amount AS fund_gross_amount FROM advertiser_campaign_payments p JOIN advertiser_campaign_requests r ON r.id=p.request_id JOIN business_funds bf ON bf.id=p.business_fund_id AND bf.funding_scope='campaign_only' AND bf.external_reference=('WHADFUNDS-' || p.external_reference) AND bf.gross_amount=p.reward_budget_kes WHERE p.id=$1",[paymentId])).rows[0];
+      if(!payment||payment.status!=="funded"||!payment.business_fund_id||payment.funding_scope!=="campaign_only")return json(res,{error:"A provider-confirmed funded invoice with a matching campaign-only reward fund is required before campaign setup."},409);
       if(payment.request_status!=="approved")return json(res,{error:"The advertiser request must be approved before campaign setup."},409);
       const budget=Number(payment.reward_budget_kes);
       if(!Number.isSafeInteger(budget)||reward*cap>budget)return json(res,{error:"The maximum conversion rewards cannot exceed the funded member reward budget."},400);
