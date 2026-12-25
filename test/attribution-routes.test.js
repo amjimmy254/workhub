@@ -102,3 +102,18 @@ test("traffic redirects and conversion postbacks require posted campaign reserve
  assert.match(source,/journal_type='campaign_reserve'/);
  assert.match(source,/journal_type='campaign_release'/);
 });
+
+\ntest("member campaign attribution is permission-gated, opaque, one-time and does not credit wallets", () => {
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/\/api\/my\/member-campaigns/);
+ assert.match(source,/traffic_policy IN \\('incentivized','both'\\)/);
+ assert.match(source,/traffic_permission_reference/);
+ assert.match(source,/campaign_member_click_tokens/);
+ assert.match(source,/expires_at>now\(\)/);
+ assert.match(source,/consumed_at IS NULL/);
+ assert.match(source,/UPDATE campaign_member_click_tokens SET consumed_at=now\(\)/);
+ assert.match(source,/campaign_clicks\\(click_reference,placement_id,campaign_id,member_id/);
+ assert.match(source,/campaign_conversions\\(campaign_id,placement_id,click_id,member_id/);
+ assert.match(source,/Request origin could not be verified/);
+ assert.doesNotMatch(source,/UPDATE wallets|INSERT INTO wallet_transactions/);
+});
