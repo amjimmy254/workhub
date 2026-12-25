@@ -1,0 +1,130 @@
+# WORKHUB Performance Network — Architecture and Delivery Plan
+
+## Product direction
+
+WORKHUB is being developed toward a three-sided performance-marketing network:
+
+1. **Advertisers** buy measurable outcomes through approved campaigns.
+2. **Publishers** (third-party websites and apps, including WORKHUB-owned placements) distribute eligible campaigns and earn publisher revenue for valid, attributed outcomes.
+3. **Members** participate in WORKHUB-hosted opportunities and receive rewards only under the applicable campaign terms and after required validation/funding.
+
+WORKHUB is the network operator: it onboards and reviews advertisers and publishers, defines campaign terms, attributes traffic, validates conversions, reconciles advertiser funds, reports performance, and manages the applicable reward/commission ledgers.
+
+This is a product direction, not a statement that WORKHUB currently has advertiser demand, publisher inventory, provider approvals, or a live ad network.
+
+## Existing systems to preserve
+
+- Existing member identities, authentication, verification, and account security.
+- Existing member wallet, earnings history, withdrawal flow, and current owner-configured financial settings.
+- Existing PalPluss merchant account and its existing member-payout integration.
+- Existing advertiser enquiry and review workflow in `advertiser-routes.js`.
+- Existing advertiser payment collection safety switches and signed PalPluss webhook reconciliation.
+- Existing business-funds ledger and funded WORKHUB task/campaign reservation rules.
+- Existing third-party offerwall adapters. They remain separate provider integrations and must not be represented as WORKHUB-owned advertiser inventory.
+
+No stage in this plan may silently change member balances, withdrawal eligibility, the configured minimum withdrawal amount, the current revenue split, or existing payment credentials.
+
+## Network concepts and roles
+
+### Advertiser account
+A business or organisation with verified contact details and required business/KYC checks. Advertisers can submit briefs, receive quotes, create campaigns, fund campaign budgets, pause campaigns, and view attributable performance. A submitted enquiry is not an approved advertiser account or live campaign.
+
+### Publisher account
+A separate business/site/app account with verified ownership and contact details, declared traffic sources, audience geography, placement descriptions, privacy disclosures, and required compliance checks. Publisher applications are reviewed manually. No publisher can receive campaign links or traffic until approved and an approved placement is associated with an eligible campaign.
+
+A WORKHUB member account is not automatically a publisher account. Publisher earnings are business-to-business amounts and must be accounted for separately from member rewards. Do not allow self-referrals, paid-to-click schemes, incentivized traffic, or cash-redeemable traffic unless the advertiser and any upstream provider have explicitly approved that exact traffic model in writing.
+
+### Campaign
+A versioned contract describing the advertiser, objective, conversion event, eligible countries, audience, placements, allowed/prohibited traffic, attribution window, validation period, caps, pricing, reward/publisher allocation, reversal rules, privacy notices, start/end times, and budget. Campaigns are drafts until compliance review, advertiser agreement, and collected funding or documented credit approval are complete.
+
+### Placement
+A specific approved publisher property and location where a campaign may appear. Each placement has its own tracking identifier and allowed campaign/traffic rules.
+
+### Click and conversion
+Clicks receive an opaque, unguessable click reference. Conversion events must be signed/authenticated where supported, linked to an eligible click, checked against campaign and placement rules, deduplicated by the advertiser's stable event ID, and held for validation. A callback is not proof of settlement or cash receipt.
+
+## Financial and ledger separation
+
+Keep these as distinct concepts and ledger accounts:
+
+- Advertiser cash collected and reconciled.
+- Campaign reward / conversion budget reserved.
+- WORKHUB platform revenue/fee.
+- Publisher payable (business publisher compensation).
+- Member reward payable (member reward under the campaign's explicit terms).
+- Reversals, disputes, chargebacks, refunds, and adjustments.
+
+Never treat a provider-reported USD/EUR amount as KES cash received. Never fund a reward from an uncollected invoice, an unverified callback, another member's balance, or a publisher payable. Use immutable, idempotent ledger entries and double-entry-style references before automating settlement or payout.
+
+Existing PalPluss member withdrawals are not to be repurposed for advertiser collection or external publisher payouts without explicit provider authorization and a separately tested workflow. No live payment, STK push, withdrawal, or payout is part of the initial network build.
+
+## Trust, safety, and compliance requirements
+
+- Written advertiser permission for the actual traffic source, geography, placements, incentives, and conversion event.
+- Written upstream offerwall/provider permission wherever a third-party offer is redistributed.
+- No fake installs, fabricated leads, forced reviews, incentivized ratings, click-spam, bots, automation, cookie stuffing, device farms, duplicate identities, VPN/proxy circumvention, or misleading creatives.
+- No paid-entry, deposit, gambling, investment, adult, or other restricted/high-risk campaign categories without a separate legal and provider review; default deny.
+- No collection of passwords, PINs, payment credentials, unnecessary sensitive data, or data beyond the disclosed campaign purpose.
+- Clear disclosures for sponsored content and paid promotions.
+- Privacy notice, retention schedule, data access controls, deletion process, and data-processing agreements appropriate to each role.
+- Manual campaign and publisher approval before launch; human review for suspicious traffic and reversals.
+- Country-specific legal, tax, consumer-protection, advertising, privacy, and payment-provider review before expansion.
+- No guaranteed earnings claims and no recruitment-based compensation.
+
+## Delivery stages
+
+### Stage 0 — Architecture and safeguards (this document)
+Document roles, event lifecycle, ledger separation, existing-system boundaries, and launch gates. No runtime or payment behavior changes.
+
+### Stage 1 — Advertiser and publisher onboarding foundation
+- Add publisher application intake and a private admin review queue.
+- Extend advertiser onboarding from enquiry to a verified advertiser profile only after manual checks.
+- Capture business identity, website/app ownership, traffic sources, countries, placement types, and consent/disclosures.
+- Add role-specific access controls; do not grant publisher permissions based on a member-supplied role field.
+- No campaign serving, click tracking, conversion credit, or payouts in this stage.
+
+### Stage 2 — Campaign management and funding
+- Add campaign drafts, versioned terms, budgets, caps, approved countries, placements, and review states.
+- Require advertiser acceptance of the final campaign terms.
+- Require reconciled collected funds or documented, approved credit before a campaign can be activated.
+- Reserve the full maximum payable budget before launch.
+- No automatic member reward or publisher payable on a campaign draft.
+
+### Stage 3 — Attribution and conversion validation
+- Issue opaque click references and store attribution server-side.
+- Add signed postback endpoints and provider-specific adapters.
+- Enforce campaign/placement matching, time windows, caps, rate limits, event idempotency, fraud flags, pending/confirmed/reversed states, and audit trails.
+- Keep all events pending until validation and funding reconciliation; callbacks never directly move cash or member balances.
+
+### Stage 4 — Publisher reporting and settlement
+- Show publisher clicks, valid conversions, pending/approved/reversed values, and statements.
+- Reconcile advertiser receivables and publisher payables.
+- Add separate publisher payout onboarding, authorization, fees, approvals, and test mode.
+- No publisher payout until payment-provider permission, legal review, and reconciliation controls are verified.
+
+### Stage 5 — Member offerwall and reward allocation
+- Add WORKHUB member-facing campaign inventory only for campaigns whose terms explicitly permit the member traffic and reward model.
+- Distinguish member rewards from publisher commission and WORKHUB fee.
+- Reserve the member reward budget before showing a payable offer.
+- Credit existing member earnings only through the established audited wallet/ledger workflow after valid conversion approval and confirmed funding.
+
+### Stage 6 — Scale and optimization
+- Country and currency expansion, advertiser APIs, publisher SDKs, campaign analytics, anomaly detection, dispute tooling, tax statements, and service-level monitoring.
+- Scale only after shared rate limiting, queueing, reconciliation, incident response, and security reviews are in place.
+
+## Required acceptance tests before any live launch
+
+- Unapproved advertiser, publisher, placement, or campaign cannot serve traffic.
+- A publisher cannot access another publisher's data or alter campaign terms.
+- Campaign caps and budget reservations cannot be exceeded under concurrent requests.
+- Duplicate postbacks cannot create duplicate conversions or ledger entries.
+- Invalid signatures, unknown click IDs, expired attribution windows, disallowed countries, and unapproved placements are rejected or quarantined.
+- Pending, confirmed, reversed, and disputed events reconcile correctly.
+- No callback alone can increase a member's withdrawable balance or a publisher's payable balance.
+- Refunds and reversals are auditable and do not silently claw back member funds.
+- Existing sign-in, member wallet, withdrawal, PalPluss webhook, and current task workflows pass regression tests.
+- Admin actions are permission-checked and audit logged; secrets remain server-side.
+
+## Immediate next implementation unit
+
+Implement **Stage 1 only**: a publisher application form and a private admin review queue, with a dedicated publisher application table and explicit statuses. Keep it isolated from member authentication, member wallets, campaign serving, PalPluss, and withdrawals. Ship it behind normal review, tests, and a pull request. Do not activate publisher accounts automatically.
