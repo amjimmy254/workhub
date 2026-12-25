@@ -154,7 +154,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         [reference, applicationId, campaignId, name, url.toString(), hash, req.user.id]
       );
       await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,'placement_created','publisher_campaign_placement',$2,$3::jsonb)", [req.user.id, created.rows[0].id, JSON.stringify({ campaignId, publisherApplicationId: applicationId, placementReference: reference })]);
-      const publicBase = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke").replace(/\\/$/, "");
+      const publicBaseRaw = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke");
+      const publicBase = publicBaseRaw.endsWith("/") ? publicBaseRaw.slice(0, -1) : publicBaseRaw;
       const embedCode = '<script async src="' + publicBase + '/placement-widget.js" data-placement-token="' + token + '"></script>';
       return json(res, { placement: created.rows[0], trackingToken: token, embedCode, message: "Placement created in pending review. The embed code is shown once and works only on the verified publisher domain after placement approval." }, 201);
     } catch (e) {
@@ -478,7 +479,10 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         [placement.publisher_application_id]
       );
       const hostMatches = host => properties.rows.some(row => {
-        const verified = String(row.hostname || "").toLowerCase().replace(/^www\\./, "");
+        const verifiedRaw = String(row.hostname || "").toLowerCase();
+        const candidateRaw = String(host || "").toLowerCase();
+        const verified = verifiedRaw.startsWith("www.") ? verifiedRaw.slice(4) : verifiedRaw;
+        const candidate = candidateRaw.startsWith("www.") ? candidateRaw.slice(4) : candidateRaw;
         const candidate = String(host || "").toLowerCase().replace(/^www\\./, "");
         return verified && (candidate === verified || candidate.endsWith("." + verified));
       });
@@ -492,7 +496,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       if (Number(cap.rows[0]?.total || 0) >= Number(placement.max_conversions)) {
         return json(res, { error: "Campaign is no longer accepting traffic." }, 404);
       }
-      const base = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke").replace(/\\/$/, "");
+      const baseRaw = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke");
+      const base = baseRaw.endsWith("/") ? baseRaw.slice(0, -1) : baseRaw;
       res.set("Access-Control-Allow-Origin", origin).set("Vary", "Origin").set("Cache-Control", "no-store");
       return json(res, {
         placementName: placement.placement_name,
