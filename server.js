@@ -103,7 +103,17 @@ if(advertiser){
   } else if(["FAILED","CANCELLED","EXPIRED"].includes(status)){
     await pool.query("UPDATE advertiser_campaign_payments SET status='failed',provider_transaction_id=$1,updated_at=now(),reconciliation_note=$2 WHERE id=$3 AND status='awaiting_payment'",[tid,"PalPluss transaction status: "+status,advertiser.id]);
   } else if(status==="REVERSED"){
-    await pool.query("UPDATE advertiser_campaign_payments SET status='reversed',provider_transaction_id=$1,updated_at=now(),reconciliation_note=$2 WHERE id=$3 AND status IN ('awaiting_payment','funded')",[tid,"PalPluss reported a reversal. Existing reward funds were not automatically removed; reconcile reserved or already-paid campaign rewards before any adjustment.",advertiser.id]);
+    await tx(async c=>{
+      const current=(await c.query("SELECT * FROM advertiser_campaign_payments WHERE id=$1 FOR UPDATE",[advertiser.id])).rows[0];
+      if(!current)return;
+      if(current.status!=="reversed"){
+        await c.query("UPDATE advertiser_campaign_payments SET status='reversed',provider_transaction_id=$1,updated_at=now(),reconciliation_note=$2 WHERE id=$3 AND status IN ('awaiting_payment','funded')",[tid,"PalPluss reported a reversal. Campaign delivery was paused; existing reward funds were not automatically removed. Reconcile pending conversions, reserved and already-paid rewards before any financial adjustment.",current.id]);
+      }
+      const paused=await c.query("UPDATE campaign_launch_controls SET status='paused',updated_at=now() WHERE campaign_id IN (SELECT id FROM advertiser_campaigns WHERE payment_id=$1) AND status='live' RETURNING campaign_id",[current.id]);
+      if(paused.rowCount){
+        await c.query("INSERT INTO campaign_tracking_audit(action,target_type,target_id,details) SELECT 'payment_reversal_campaign_paused','advertiser_campaign',campaign_id,$1::jsonb FROM unnest($2::uuid[]) AS campaign_id",[JSON.stringify({providerTransactionId:tid,paymentId:current.id,reason:"verified_provider_reversal",financialBalancesChanged:false}),paused.rows.map(x=>x.campaign_id)]);
+      }
+    });
   }
   return json(res,{received:true,matched:true,verifiedStatus:status});
 }
