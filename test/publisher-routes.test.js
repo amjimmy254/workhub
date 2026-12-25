@@ -22,6 +22,8 @@ function validBody(overrides={}){
   trafficSources:"Organic search and direct visitors",targetCountries:"Kenya, Uganda",
   monthlyVisitsRange:"1k_10k",audienceDescription:"Adults interested in technology and online services.",
   placementDescription:"A clearly labelled offerwall page inside the signed-in member area.",
+  platformDetails:"Android puzzle game with an offerwall entry in the in-game rewards menu.",
+  integrationMethods:"sdk",
   incentiveTraffic:"yes",privacyPolicyUrl:"https://example.com/privacy",
   ownershipConfirmed:true,consent:true,...overrides
  };
@@ -32,7 +34,7 @@ test("publisher application rejects missing property and audience details",async
  const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
  await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"}),get:()=>undefined},res);
  assert.equal(res.statusCode,400);
- assert.match(res.body.error,/website or app-store/i);
+ assert.match(res.body.error,/website, product page, app-store listing or demo URL/i);
 });
 
 test("publisher application stores a review request without creating a publisher account",async()=>{
@@ -46,6 +48,28 @@ test("publisher application stores a review request without creating a publisher
  assert.match(calls[1].sql,/INSERT INTO publisher_applications/);
  assert.doesNotMatch(calls[1].sql,/INSERT INTO publishers/i);
  assert.match(res.body.message,/manual review/i);
+});
+
+
+test("publisher application accepts a game or software product with a supported integration preference",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
+ const body=validBody({propertyType:"other",websiteUrl:"https://studio.example/game",appStoreUrl:"https://store.example/game",platformDetails:"Cross-platform game for Android and desktop players. Offerwall appears in the rewards hub.",integrationMethods:"sdk"});
+ const handler=harness(pool)["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body,get:()=>undefined},res);
+ assert.equal(res.statusCode,201);
+ assert.match(calls[1].sql,/platform_details/);
+ assert.match(calls[1].sql,/integration_method/);
+ assert.equal(calls[1].params[8],body.platformDetails);
+ assert.equal(calls[1].params[9],"sdk");
+});
+
+test("publisher schema adds platform and integration fields for existing applications",async()=>{
+ const {ensurePublisherSchema}=require("../publisher-routes");
+ const statements=[];
+ await ensurePublisherSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("ADD COLUMN IF NOT EXISTS platform_details")));
+ assert.ok(statements.some(sql=>sql.includes("ADD COLUMN IF NOT EXISTS integration_method")));
 });
 
 test("publisher application blocks a recent duplicate contact email",async()=>{
