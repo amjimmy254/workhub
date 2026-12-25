@@ -126,6 +126,13 @@ footer{padding-bottom:16px}
 .campaign-budget-check{margin:14px 0;padding:12px 14px;border:1px solid #dce7eb;border-radius:10px;background:#f7fafb;color:#526a78;font-size:12px;line-height:1.6}
 .campaign-budget-check.is-over{border-color:#e9c9c1;background:#fff7f5;color:#914f43}
 .campaign-budget-check.is-valid{border-color:#cfe5d9;background:#f5faf7;color:#356d55}
+.campaign-preview{margin:14px 0;padding:16px;border:1px solid #dce7eb;border-radius:12px;background:#fbfcfd}
+.campaign-preview h4{margin:0 0 8px;color:#304b5a;font-size:14px}
+.campaign-preview dl{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1.8fr);gap:8px 14px;margin:12px 0 0}
+.campaign-preview dt{color:#71818d;font-size:11px;font-weight:750}
+.campaign-preview dd{margin:0;color:#304b5a;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.campaign-preview .preview-disclaimer{margin:12px 0 0;color:#71818d;font-size:11px}
+@media(max-width:520px){.campaign-preview dl{grid-template-columns:1fr;gap:3px}.campaign-preview dd{margin-bottom:8px}}
 @media(max-width:620px){.campaign-guidance{padding:13px}.campaign-guidance ul{padding-left:17px}}
 </style>
 </head>
@@ -211,6 +218,14 @@ footer{padding-bottom:16px}
    </div>
    <label for="campaignTerms">Campaign terms and participant requirements</label><p class="field-help">Write the participant-facing steps in order. Include required evidence, completion deadlines, privacy/data handling, disqualification conditions and any important limitations.</p><textarea id="campaignTerms" name="campaignTerms" rows="4" minlength="80" maxlength="5000" required placeholder="Include the full steps, eligibility, evidence, privacy, duplicate/fraud rules and conditions for a valid conversion."></textarea>
    <div id="campaignBudgetCheck" class="campaign-budget-check" aria-live="polite">Choose a funded invoice and enter a reward and conversion cap to see the requested reward allocation.</div>
+   <div class="actions"><button class="btn secondary" id="previewAdvertiserCampaign" type="button">Preview campaign brief</button></div>
+   <section id="advertiserCampaignPreview" class="campaign-preview hidden" aria-labelledby="campaignPreviewTitle" aria-live="polite">
+    <h4 id="campaignPreviewTitle">Campaign brief preview</h4>
+    <p>Review the details below before submitting. You can return to the form to make changes.</p>
+    <dl id="campaignPreviewDetails"></dl>
+    <p class="preview-disclaimer">This preview is for review only. It does not submit, approve, fund, reserve, schedule or launch a campaign.</p>
+    <div class="actions"><button class="btn secondary" id="editAdvertiserCampaign" type="button">Back to edit</button></div>
+   </section>
    <div class="notice"><strong>Review and activation are separate.</strong> Submitting creates a draft for WORKHUB review. It does not reserve funds, activate traffic, authorize incentivized/member traffic or initiate payouts. Any later launch requires separate WORKHUB approval.</div>
    <div class="actions"><button class="btn" id="submitAdvertiserCampaign" type="submit">Submit campaign brief for review</button></div>
    <div id="advertiserCampaignFormMessage" class="message" aria-live="polite"></div>
@@ -822,6 +837,54 @@ function updateCampaignBudgetGuidance(){
 $("campaignModel").addEventListener("change",()=>{
  const notes={CPA:"CPA: define the exact action and the evidence required to verify it.",CPL:"CPL: define what makes a lead valid, contactable and non-duplicate.",CPI:"CPI: specify the app, supported platform and how a genuine install is validated.",CPE:"CPE: describe the precise engagement event and its completion criteria.",survey:"Survey: explain eligibility, completion rules and how duplicate or low-quality responses are excluded.",other:"Other: explain the activity and why the standard pricing models do not fit."};
  $("campaignModelGuidance").textContent=notes[$("campaignModel").value]||"Choose the model that best describes the event you will verify.";
+});
+function previewCampaignBrief(){
+ const form=$("advertiserCampaignForm");
+ if(!form.reportValidity())return;
+ updateCampaignBudgetGuidance();
+ const selected=$("campaignPaymentId").selectedOptions[0];
+ const reward=Number($("campaignReward").value),cap=Number($("campaignCap").value),allocation=reward*cap;
+ const budget=Number(selected?.dataset.rewardBudget||0);
+ if(!selected?.value||!Number.isSafeInteger(allocation)||allocation>budget){
+  $("campaignBudgetCheck").scrollIntoView({behavior:"smooth",block:"center"});
+  $("campaignPaymentId").focus();
+  return;
+ }
+ const modelLabels={CPA:"CPA — action",CPL:"CPL — lead",CPI:"CPI — install",CPE:"CPE — engagement",survey:"Survey",other:"Other"};
+ const fmt=value=>"KSh "+Math.round(value).toLocaleString("en-KE");
+ const rows=[
+  ["Funded invoice",selected.textContent],
+  ["Campaign name",$("campaignName").value.trim()],
+  ["Pricing model",modelLabels[$("campaignModel").value]||$("campaignModel").value],
+  ["Valid conversion",$("campaignEvent").value.trim()],
+  ["Target countries",$("campaignCountries").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean).join(", ")],
+  ["Audience and eligibility",$("campaignAudience").value.trim()],
+  ["Reward per conversion",fmt(reward)],
+  ["Maximum conversions",cap.toLocaleString("en-KE")],
+  ["Maximum reward allocation",fmt(allocation)],
+  ["Funded reward budget",fmt(budget)],
+  ["Proposed start date",$("campaignStart").value||"Not specified"],
+  ["Proposed end date",$("campaignEnd").value||"Not specified"],
+  ["Campaign terms",$("campaignTerms").value.trim()]
+ ];
+ const root=$("campaignPreviewDetails");
+ root.replaceChildren();
+ for(const [label,value] of rows){
+  const term=document.createElement("dt");term.textContent=label;
+  const detail=document.createElement("dd");detail.textContent=value;
+  root.append(term,detail);
+ }
+ $("advertiserCampaignPreview").classList.remove("hidden");
+ $("advertiserCampaignPreview").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("previewAdvertiserCampaign").addEventListener("click",previewCampaignBrief);
+$("editAdvertiserCampaign").addEventListener("click",()=>{
+ $("advertiserCampaignPreview").classList.add("hidden");
+ $("campaignName").focus();
+});
+["campaignPaymentId","campaignName","campaignModel","campaignEvent","campaignCountries","campaignAudience","campaignReward","campaignCap","campaignStart","campaignEnd","campaignTerms"].forEach(id=>{
+ $(id).addEventListener("input",()=>{$("advertiserCampaignPreview").classList.add("hidden");});
+ $(id).addEventListener("change",()=>{$("advertiserCampaignPreview").classList.add("hidden");});
 });
 $("advertiserCampaignForm").addEventListener("submit",async event=>{
  event.preventDefault();
