@@ -163,7 +163,44 @@ test("database journal maker-checker guard requires separate approval before pos
   assert.match(source,/campaign_finance_journal_approval_complete/);
   assert.match(source,/workhub_guard_campaign_finance_journal_approval/);
   assert.match(source,/NEW\.approved_by=NEW\.created_by/);
-  assert.match(source,/Posting requires independent finance approval/);
+  assert.match(source,/Posting requires creator, approver and poster to be three different administrators/);
   assert.match(source,/Approved journal details are immutable/);
   assert.match(source,/journal_approver IS NOT NULL/);
+});
+
+test("journal posting requires creator, approver and poster to be three separate administrators",()=>{
+  const {validateJournalPosting}=require("../campaign-finance-ledger");
+  const input={createdBy:"maker",approvedBy:"checker",postedBy:"poster"};
+  assert.equal(validateJournalPosting(input).postingAuthorized,true);
+  for (const invalid of [
+    {...input,approvedBy:"maker"},
+    {...input,postedBy:"maker"},
+    {...input,postedBy:"checker"}
+  ]) assert.throws(()=>validateJournalPosting(invalid),/three different administrators/);
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/NEW\.posted_by=NEW\.approved_by/);
+});
+
+test("reserve release requires distinct creator, release approver and releaser plus evidence",()=>{
+  const {validateCampaignAllocationRelease}=require("../campaign-finance-ledger");
+  const input={createdBy:"maker",releaseApprovedBy:"checker",releasedBy:"releaser",releaseApprovalReference:"REL-APPROVAL-2026-01"};
+  assert.equal(validateCampaignAllocationRelease(input).releaseAuthorized,true);
+  for (const invalid of [
+    {...input,releasedBy:"maker"},
+    {...input,releaseApprovedBy:"maker"},
+    {...input,releasedBy:"checker"},
+    {...input,releaseApprovalReference:"short"}
+  ]) assert.throws(()=>validateCampaignAllocationRelease(invalid));
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/campaign_funding_allocation_release_evidence_complete/);
+  assert.match(source,/NEW\.release_approved_by IS DISTINCT FROM OLD\.release_approved_by/);
+  assert.match(source,/Allocation release requires independent three-party approval/);
+  assert.match(source,/release_approval_reference text/);
+});
+
+test("reserve release remains schema-only with no release route or financial mutations",()=>{
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/deliberately exposes no posting, reservation, release/i);
+  assert.doesNotMatch(source,/app\.(post|patch|put|delete)\(/);
+  assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions/);
 });
