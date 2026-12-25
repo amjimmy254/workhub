@@ -22,6 +22,7 @@ jobs:
       - name: Check server and route syntax
         run: |
           node --check server.js
+          node --check publisher-routes.js
           node --check auth-rate-limits.js
           node --check test/auth-rate-limits.test.js
           node --check test/provider-offer-separation.test.js
