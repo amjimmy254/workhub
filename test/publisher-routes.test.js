@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {registerPublisherRoutes}=require("../publisher-routes");
 
-function harness(pool){
+function harness(pool,resolveTxt){
  const routes={};
  const app={
   post:(path,...handlers)=>routes["POST "+path]=handlers,
@@ -11,7 +11,7 @@ function harness(pool){
  };
  const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
  const pass=(req,res,next)=>next();
- registerPublisherRoutes(app,{pool,auth:pass,admin:pass,json});
+ registerPublisherRoutes(app,{pool,auth:pass,admin:pass,json,resolveTxt});
  return routes;
 }
 function response(){return{statusCode:200,body:null};}
@@ -116,4 +116,48 @@ test("publisher linking schema enforces one linked application per member",async
  const statements=[];
  await ensurePublisherSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
  assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx")));
+});
+
+test("publisher property schema creates separate ownership and quality review states",async()=>{
+ const {ensurePublisherSchema}=require("../publisher-routes"),statements=[];
+ await ensurePublisherSchema({query:async sql=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE TABLE IF NOT EXISTS publisher_properties")));
+ assert.ok(statements.some(sql=>sql.includes("verification_status")));
+ assert.ok(statements.some(sql=>sql.includes("review_status")));
+});
+test("publisher cannot add a property before linking an application",async()=>{
+ const pool={query:async()=>({rowCount:0,rows:[]})},routes=harness(pool),handler=routes["POST /api/my/publisher-properties"].at(-1),res=response();
+ await handler({user:{id:"member-1"},body:{propertyName:"My site",propertyUrl:"https://example.com"}},res);
+ assert.equal(res.statusCode,403);
+});
+test("publisher property creation rejects non-HTTPS and local or IP hosts",async()=>{
+ const pool={query:async()=>{throw Error("Database should not be reached");}},handler=harness(pool)["POST /api/my/publisher-properties"].at(-1);
+ for(const propertyUrl of ["http://example.com","https://127.0.0.1","https://localhost","https://user:pass@example.com","https://example.com:8443"]){
+  const res=response();await handler({user:{id:"member-1"},body:{propertyName:"My site",propertyUrl}},res);assert.equal(res.statusCode,400,propertyUrl);
+ }
+});
+test("publisher property is created with a unique DNS challenge for its linked application",async()=>{
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("SELECT id,status FROM publisher_applications"))return{rowCount:1,rows:[{id:"app-1",status:"reviewing"}]};return{rowCount:1,rows:[{id:"property-1",property_name:"My site",property_url:"https://example.com/",hostname:"example.com",verification_status:"pending",review_status:"pending",verification_token:"secret-token"}]};}};
+ const handler=harness(pool)["POST /api/my/publisher-properties"].at(-1),res=response();
+ await handler({user:{id:"member-1"},body:{propertyName:"My site",propertyUrl:"https://example.com"}},res);
+ assert.equal(res.statusCode,201);assert.equal(res.body.property.dns_record_name,"_workhub-verification.example.com");assert.equal(res.body.property.dns_record_value,"workhub-verification=secret-token");assert.match(calls[1].sql,/INSERT INTO publisher_properties/);assert.deepEqual(calls[0].params,["member-1"]);
+});
+test("publisher ownership verification checks exact DNS TXT challenge and scopes by member",async()=>{
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT id,hostname"))return{rowCount:1,rows:[{id:"property-1",hostname:"example.com",verification_token:"abc123",verification_status:"pending",review_status:"pending"}]};return{rowCount:1,rows:[{id:"property-1",verification_status:"verified",review_status:"pending"}]};}};
+ const resolveTxt=async host=>{assert.equal(host,"_workhub-verification.example.com");return [["workhub-verification=abc123"]];};
+ const handler=harness(pool,resolveTxt)["POST /api/my/publisher-properties/:id/verify"].at(-1),res=response();
+ await handler({params:{id:"property-1"},user:{id:"member-9"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.property.verification_status,"verified");assert.deepEqual(calls[0].params,["property-1","member-9"]);assert.match(calls[1].sql,/verification_status='verified'/);
+});
+test("publisher ownership verification rejects missing DNS TXT challenge",async()=>{
+ const pool={query:async()=>({rowCount:1,rows:[{id:"property-1",hostname:"example.com",verification_token:"abc123",verification_status:"pending",review_status:"pending"}]})};
+ const handler=harness(pool,async()=>[] )["POST /api/my/publisher-properties/:id/verify"].at(-1),res=response();
+ await handler({params:{id:"property-1"},user:{id:"member-9"}},res);
+ assert.equal(res.statusCode,422);assert.equal(res.body.verified,false);
+});
+test("admin cannot approve a property before DNS ownership is verified",async()=>{
+ const pool={query:async(sql)=>sql.startsWith("UPDATE publisher_properties")?{rowCount:0,rows:[]}:{rowCount:1,rows:[{id:"property-1",verification_status:"pending"}]}};
+ const handler=harness(pool)["PATCH /api/admin/publisher/properties/:id"].at(-1),res=response();
+ await handler({params:{id:"property-1"},user:{id:"admin-1"},body:{status:"approved"}},res);
+ assert.equal(res.statusCode,409);assert.match(res.body.error,/Verify domain ownership/);
 });
