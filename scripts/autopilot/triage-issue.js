@@ -15,9 +15,9 @@ function parseTaskIssue(issue) {
   const risk = /Amber/i.test(riskText) ? "Amber" : /Red/i.test(riskText) ? "Red" : /Green/i.test(riskText) ? "Green" : "";
   const safetySection = section(body, "Safety confirmation");
   const safetyConfirmed = [
-    /This task does not require secrets, real member data, or production database access\./i,
-    /I understand Amber work needs owner approval before merge or production effect\./i,
-    /This task is only for the WORKHUB repository\./i,
+    /\\[x\\]\\s*This task does not require secrets, real member data, or production database access\\./i,
+    /\\[x\\]\\s*I understand Amber work needs owner approval before merge or production effect\\./i,
+    /\\[x\\]\\s*This task is only for the WORKHUB repository\\./i,
   ].every((pattern) => pattern.test(safetySection));
 
   return {
