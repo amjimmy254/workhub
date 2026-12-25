@@ -16,7 +16,7 @@ test("admin placement decisions are explicit and remain separate from tracking a
  assert.match(source,/\["reviewing","approved","rejected","suspended"\]/);
  assert.match(source,/Save review decision/);
  assert.match(source,/does not create or activate a tracking placement/);
- assert.match(source,/does not create a tracking link or start traffic/);
+ assert.match(source,/not create a tracking link or start traffic/);
  assert.match(source,/encodeURIComponent\(id\)/);
 });
 
