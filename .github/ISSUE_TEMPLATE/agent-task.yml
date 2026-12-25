@@ -1,7 +1,7 @@
 name: WORKHUB agent task
 description: Propose a bounded engineering task for WORKHUB automation or a coding agent.
 title: "[Agent task]: "
-labels: ["autopilot-task"]
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
