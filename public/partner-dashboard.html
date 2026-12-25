@@ -97,6 +97,7 @@ footer a{color:var(--blue);text-decoration:none}
 <a href="#advertiserCard">Advertiser</a>
 <a href="#propertyPanel">Property verification</a>
 <a href="#publisherIntegrationPanel">Integration review</a>
+<a href="#publisherPlacementPanel">Placement requests</a>
 <a href="#partnerProcess">Activation steps</a>
 <a href="#partnerSupport">Support</a>
 </nav>
@@ -198,6 +199,21 @@ footer a{color:var(--blue);text-decoration:none}
  </form>
  <div id="integrationMessage" class="message" aria-live="polite"></div><div id="integrationRequestList" class="property-list"></div>
 </section>
+<section id="publisherPlacementPanel" class="panel partner-section hidden">
+ <div class="eyebrow">Campaign placements</div><h2>Request a campaign placement</h2>
+ <p>Choose from campaigns currently approved, live and funded for publisher placements. WORKHUB reviews each request and separately creates and approves any tracking placement.</p>
+ <form id="publisherPlacementForm">
+  <label for="placementCampaign">Eligible campaign</label><select id="placementCampaign" required><option value="">Loading eligible campaigns…</option></select>
+  <label for="placementProperty">Verified publisher property</label><select id="placementProperty" required><option value="">Choose an approved property</option></select>
+  <label for="placementName">Placement name</label><input id="placementName" maxlength="120" required placeholder="e.g. Learning resources page">
+  <label for="placementLanding">Destination URL on your verified domain</label><input id="placementLanding" type="url" maxlength="500" required placeholder="https://yourdomain.example/opportunities">
+  <label for="placementDescription">Placement description</label><textarea id="placementDescription" rows="3" maxlength="1600" required minlength="30" placeholder="Explain where this placement appears, how it is labelled and how visitors reach it."></textarea>
+  <div class="actions"><button class="btn" id="submitPlacementRequest" type="submit">Submit placement request</button></div>
+ </form>
+ <div id="placementRequestMessage" class="message" aria-live="polite"></div>
+ <h3>Your placement requests</h3><div id="publisherPlacementRequestList" class="property-list"></div>
+ <p class="analytics-note">An approved request is not a live tracking link. No traffic, conversion, member reward or payment begins until the separate placement and campaign controls are completed.</p>
+</section>
 <section id="partnerProcess" class="panel process partner-section">
 <h2>How partner activation works</h2>
 <div class="steps">
@@ -270,7 +286,7 @@ async function loadPublisherWorkspace(){
   badge.className="status"+(status.enabled?" approved":status.status==="suspended"?" declined":" reviewing");
   description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
   $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
-  if(status.enabled){loadPublisherIntegrationRequests();}
+  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();}
   list.replaceChildren();
   for(const p of (d.properties||[])){
    const item=document.createElement("div");item.className="property-item";
@@ -299,9 +315,21 @@ function renderProperties(items){
  }
  if(!items.length){const empty=document.createElement("p");empty.textContent="No websites added yet.";root.append(empty);}
 }
-async function loadProperties(){try{const d=await api("/api/my/publisher-properties");publisherProperties=d.properties||[];renderProperties(publisherProperties);const select=$("integrationProperty"),current=select.value;select.replaceChildren(new Option("Choose an approved property",""));publisherProperties.filter(p=>p.verification_status==="verified"&&p.review_status==="approved").forEach(p=>select.add(new Option(p.property_name+" · "+p.hostname,p.id)));if(publisherProperties.some(p=>p.id===current&&p.verification_status==="verified"&&p.review_status==="approved"))select.value=current;}catch(e){$("propertyMessage").textContent=e.message;}}
+async function loadProperties(){try{const d=await api("/api/my/publisher-properties");publisherProperties=d.properties||[];renderProperties(publisherProperties);const select=$("integrationProperty"),current=select.value;select.replaceChildren(new Option("Choose an approved property",""));publisherProperties.filter(p=>p.verification_status==="verified"&&p.review_status==="approved").forEach(p=>select.add(new Option(p.property_name+" · "+p.hostname,p.id)));if(publisherProperties.some(p=>p.id===current&&p.verification_status==="verified"&&p.review_status==="approved"))select.value=current;const placementSelect=$("placementProperty");if(placementSelect){const selected=placementSelect.value;placementSelect.replaceChildren(new Option("Choose an approved property",""));publisherProperties.filter(p=>p.verification_status==="verified"&&p.review_status==="approved").forEach(p=>placementSelect.add(new Option(p.property_name+" · "+p.hostname,p.id)));if(publisherProperties.some(p=>p.id===selected&&p.verification_status==="verified"&&p.review_status==="approved"))placementSelect.value=selected;}}catch(e){$("propertyMessage").textContent=e.message;}}
 function renderIntegrationRequests(items){const root=$("integrationRequestList");root.replaceChildren();for(const r of items){const item=document.createElement("div");item.className="property-item";const title=document.createElement("h3");title.textContent=(r.property_name||"Property")+" · "+String(r.integration_method||"").replace(/_/g," ");item.append(title);const status=document.createElement("p");status.textContent="Review status: "+r.status+" · Categories: "+(r.categories||[]).join(", ");item.append(status);if(r.admin_notes){const note=document.createElement("p");note.textContent="Review note: "+r.admin_notes;item.append(note);}root.append(item);}if(!items.length){const empty=document.createElement("p");empty.textContent="No integration requests submitted yet.";root.append(empty);}}
 async function loadPublisherIntegrationRequests(){try{const d=await api("/api/my/publisher-integration-requests");renderIntegrationRequests(d.requests||[]);}catch(e){$("integrationMessage").textContent=e.message;}}
+function renderPublisherPlacementRequests(items){
+ const root=$("publisherPlacementRequestList");root.replaceChildren();
+ for(const r of items){const card=document.createElement("div");card.className="property-item";const title=document.createElement("h3");title.textContent=(r.campaign_name||r.campaign_reference)+" · "+r.placement_name;card.append(title);const state=document.createElement("p");state.textContent="Status: "+r.status+" · Property: "+(r.property_name||"");card.append(state);const url=document.createElement("p");url.textContent=r.proposed_landing_url;card.append(url);if(r.admin_notes){const note=document.createElement("p");note.textContent="Review note: "+r.admin_notes;card.append(note);}root.append(card);}
+ if(!items.length){const empty=document.createElement("p");empty.textContent="No placement requests submitted yet.";root.append(empty);}
+}
+async function loadPublisherPlacementRequests(){try{const d=await api("/api/my/publisher-placement-requests");renderPublisherPlacementRequests(d.requests||[]);}catch(e){$("placementRequestMessage").textContent=e.message;}}
+async function loadEligiblePublisherCampaigns(){
+ const select=$("placementCampaign");select.replaceChildren(new Option("Loading eligible campaigns…",""));
+ try{const d=await api("/api/my/publisher-placement-campaigns");select.replaceChildren(new Option("Choose an eligible campaign",""));for(const c of (d.campaigns||[])){const option=new Option(c.campaign_name+" · "+c.campaign_reference,c.id);option.dataset.event=c.conversion_event||"";select.add(option);}if(!d.campaigns?.length)select.replaceChildren(new Option("No eligible campaigns are currently available",""));}
+ catch(e){select.replaceChildren(new Option("Campaign list unavailable",""));$("placementRequestMessage").textContent=e.message;}
+}
+
 async function verifyProperty(id,button){
  button.disabled=true;$("propertyMessage").textContent="Checking the public DNS record…";
  try{const d=await api("/api/my/publisher-properties/"+encodeURIComponent(id)+"/verify","POST");$("propertyMessage").textContent=d.message;await loadProperties();}
@@ -315,6 +343,11 @@ $("propertyForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 $("publisherIntegrationForm").addEventListener("submit",async event=>{event.preventDefault();const button=$("submitIntegrationRequest");button.disabled=true;$("integrationMessage").textContent="Submitting your request for review…";try{const categories=[...document.querySelectorAll('input[name="integrationCategory"]:checked')].map(el=>el.value);const response=await fetch("/api/my/publisher-integration-requests",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({propertyId:$("integrationProperty").value,integrationMethod:$("integrationMethod").value,categories,trafficDetails:$("integrationTraffic").value,technicalNotes:$("integrationNotes").value})});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(!response.ok)throw Error(data.error||"Request could not be submitted.");$("integrationMessage").textContent=data.message;$("publisherIntegrationForm").reset();await loadPublisherIntegrationRequests();}catch(e){$("integrationMessage").textContent=e.message;}finally{button.disabled=false;}});
+
+$("publisherPlacementForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("submitPlacementRequest");button.disabled=true;$("placementRequestMessage").textContent="Submitting your placement request…";
+ try{const response=await fetch("/api/my/publisher-placement-requests",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({campaignId:$("placementCampaign").value,propertyId:$("placementProperty").value,placementName:$("placementName").value,landingUrl:$("placementLanding").value,placementDescription:$("placementDescription").value})});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(!response.ok)throw Error(data.error||"Placement request could not be submitted.");$("placementRequestMessage").textContent=data.message;$("publisherPlacementForm").reset();await loadPublisherPlacementRequests();}catch(e){$("placementRequestMessage").textContent=e.message;}finally{button.disabled=false;}
+});
 function renderAdvertiserWorkspace(data){
  const root=$("advertiserWorkspace");root.classList.remove("hidden");
  const request=data.request,details=$("advertiserRequestDetails");details.replaceChildren();
