@@ -1,0 +1,192 @@
+"use strict";
+
+// Campaign business-finance ledger foundation.
+// This module deliberately exposes no posting, reservation, release, refund,
+// payable-accrual, wallet, or payout API. It only creates an empty schema and
+// exports pure validation helpers for the later independently reviewed ledger.
+
+const JOURNAL_TYPES = new Set([
+  "funding_recognition",
+  "campaign_reserve",
+  "campaign_release",
+  "publisher_payable_accrual",
+  "publisher_payable_reversal",
+  "advertiser_refund",
+  "chargeback",
+  "manual_adjustment"
+]);
+
+const ACCOUNT_TYPES = new Set(["asset", "liability", "equity", "revenue", "expense"]);
+
+function validateBalancedJournal(amountKes, lines) {
+  if (!Number.isSafeInteger(amountKes) || amountKes <= 0) {
+    throw new Error("Journal amount must be a positive whole-KSh integer.");
+  }
+  if (!Array.isArray(lines) || lines.length < 2) {
+    throw new Error("A journal requires at least two lines.");
+  }
+  let debits = 0;
+  let credits = 0;
+  for (const line of lines) {
+    const debit = line?.debitKes ?? 0;
+    const credit = line?.creditKes ?? 0;
+    if (!Number.isSafeInteger(debit) || !Number.isSafeInteger(credit) ||
+        debit < 0 || credit < 0 || (debit === 0) === (credit === 0)) {
+      throw new Error("Each journal line must contain either a positive debit or a positive credit.");
+    }
+    debits += debit;
+    credits += credit;
+    if (!Number.isSafeInteger(debits) || !Number.isSafeInteger(credits)) {
+      throw new Error("Journal totals exceed the safe KSh integer range.");
+    }
+  }
+  if (debits !== amountKes || credits !== amountKes) {
+    throw new Error("Journal is not balanced to its stated amount.");
+  }
+  return { amountKes, debitTotalKes: debits, creditTotalKes: credits, balanced: true };
+}
+
+async function ensureCampaignFinanceLedgerSchema(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_finance_accounts (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      account_code text NOT NULL UNIQUE CHECK(length(account_code) BETWEEN 3 AND 80),
+      account_name text NOT NULL CHECK(length(account_name) BETWEEN 3 AND 160),
+      account_type text NOT NULL CHECK(account_type IN ('asset','liability','equity','revenue','expense')),
+      currency char(3) NOT NULL DEFAULT 'KES' CHECK(currency='KES'),
+      campaign_id uuid REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT,
+      is_control_account boolean NOT NULL DEFAULT false,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      CHECK(is_control_account = false OR campaign_id IS NULL)
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_finance_journals (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      journal_reference text NOT NULL UNIQUE,
+      idempotency_key text NOT NULL UNIQUE CHECK(length(idempotency_key) BETWEEN 12 AND 180),
+      journal_type text NOT NULL CHECK(journal_type IN (
+        'funding_recognition','campaign_reserve','campaign_release',
+        'publisher_payable_accrual','publisher_payable_reversal',
+        'advertiser_refund','chargeback','manual_adjustment'
+      )),
+      status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','posted','reversed')),
+      amount_kes bigint NOT NULL CHECK(amount_kes > 0),
+      currency char(3) NOT NULL DEFAULT 'KES' CHECK(currency='KES'),
+      campaign_id uuid REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT,
+      business_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT,
+      source_type text NOT NULL CHECK(length(source_type) BETWEEN 2 AND 80),
+      source_id text NOT NULL CHECK(length(source_id) BETWEEN 1 AND 180),
+      external_reference text,
+      reversal_of uuid UNIQUE REFERENCES campaign_finance_journals(id) ON DELETE RESTRICT,
+      memo text NOT NULL CHECK(length(memo) BETWEEN 8 AND 1000),
+      created_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      posted_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      posted_at timestamptz,
+      CHECK((status='posted' AND posted_by IS NOT NULL AND posted_at IS NOT NULL) OR status<>'posted'),
+      CHECK(reversal_of IS NULL OR journal_type IN ('publisher_payable_reversal','advertiser_refund','chargeback','manual_adjustment'))
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_campaign_idx ON campaign_finance_journals(campaign_id,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_fund_idx ON campaign_finance_journals(business_fund_id,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_status_idx ON campaign_finance_journals(status,created_at DESC)");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_finance_journal_lines (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      journal_id uuid NOT NULL REFERENCES campaign_finance_journals(id) ON DELETE RESTRICT,
+      line_number smallint NOT NULL CHECK(line_number > 0),
+      account_id uuid NOT NULL REFERENCES campaign_finance_accounts(id) ON DELETE RESTRICT,
+      debit_kes bigint NOT NULL DEFAULT 0 CHECK(debit_kes >= 0),
+      credit_kes bigint NOT NULL DEFAULT 0 CHECK(credit_kes >= 0),
+      line_memo text,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE(journal_id,line_number),
+      CHECK((debit_kes > 0 AND credit_kes = 0) OR (credit_kes > 0 AND debit_kes = 0))
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journal_lines_account_idx ON campaign_finance_journal_lines(account_id,journal_id)");
+
+  // Database-level backstop: a journal cannot be posted unless its debits and
+  // credits both equal the journal header amount. The trigger is deferred so
+  // a future reviewed posting transaction can insert all lines atomically.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION workhub_check_campaign_journal_balance()
+    RETURNS trigger LANGUAGE plpgsql AS $$
+    DECLARE target_id uuid; journal_row campaign_finance_journals%ROWTYPE;
+            debit_total numeric; credit_total numeric;
+    BEGIN
+      IF TG_TABLE_NAME = 'campaign_finance_journals' THEN
+        target_id := COALESCE(NEW.id, OLD.id);
+      ELSE
+        target_id := COALESCE(NEW.journal_id, OLD.journal_id);
+      END IF;
+      SELECT * INTO journal_row FROM campaign_finance_journals WHERE id=target_id;
+      IF NOT FOUND OR journal_row.status <> 'posted' THEN
+        RETURN NULL;
+      END IF;
+      SELECT COALESCE(SUM(debit_kes),0),COALESCE(SUM(credit_kes),0)
+        INTO debit_total,credit_total
+        FROM campaign_finance_journal_lines WHERE journal_id=target_id;
+      IF debit_total <> journal_row.amount_kes OR credit_total <> journal_row.amount_kes THEN
+        RAISE EXCEPTION 'Campaign finance journal % is not balanced to KSh %',target_id,journal_row.amount_kes
+          USING ERRCODE='23514';
+      END IF;
+      RETURN NULL;
+    END;
+    $$;
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_finance_journal_balance_header ON campaign_finance_journals");
+  await pool.query(`
+    CREATE CONSTRAINT TRIGGER campaign_finance_journal_balance_header
+    AFTER INSERT OR UPDATE ON campaign_finance_journals
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+    EXECUTE FUNCTION workhub_check_campaign_journal_balance()
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_finance_journal_balance_lines ON campaign_finance_journal_lines");
+  await pool.query(`
+    CREATE CONSTRAINT TRIGGER campaign_finance_journal_balance_lines
+    AFTER INSERT OR UPDATE OR DELETE ON campaign_finance_journal_lines
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+    EXECUTE FUNCTION workhub_check_campaign_journal_balance()
+  `);
+
+  // Posted accounting evidence is append-only. Corrections must be represented
+  // by a new reversal/adjustment journal, never by editing historical entries.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION workhub_prevent_posted_campaign_journal_mutation()
+    RETURNS trigger LANGUAGE plpgsql AS $$
+    DECLARE target_id uuid; journal_status text;
+    BEGIN
+      IF TG_TABLE_NAME = 'campaign_finance_journals' THEN
+        target_id := OLD.id;
+      ELSE
+        target_id := OLD.journal_id;
+      END IF;
+      SELECT status INTO journal_status FROM campaign_finance_journals WHERE id=target_id;
+      IF journal_status IN ('posted','reversed') THEN
+        RAISE EXCEPTION 'Posted campaign finance journals are immutable; create a reversal journal'
+          USING ERRCODE='55000';
+      END IF;
+      IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+      RETURN NEW;
+    END;
+    $$;
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_finance_journal_immutable ON campaign_finance_journals");
+  await pool.query(`
+    CREATE TRIGGER campaign_finance_journal_immutable
+    BEFORE UPDATE OR DELETE ON campaign_finance_journals
+    FOR EACH ROW EXECUTE FUNCTION workhub_prevent_posted_campaign_journal_mutation()
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_finance_journal_lines_immutable ON campaign_finance_journal_lines");
+  await pool.query(`
+    CREATE TRIGGER campaign_finance_journal_lines_immutable
+    BEFORE UPDATE OR DELETE ON campaign_finance_journal_lines
+    FOR EACH ROW EXECUTE FUNCTION workhub_prevent_posted_campaign_journal_mutation()
+  `);
+}
+
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, ensureCampaignFinanceLedgerSchema };
