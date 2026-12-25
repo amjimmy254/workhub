@@ -7,7 +7,7 @@ function row(overrides={}) {
     campaign_id:"campaign-1",campaign_reference:"WH-CMP-001",campaign_status:"approved",
     campaign_budget_kes:"10000",payment_status:"funded",payment_external_reference:"WH-INV-001",
     reward_budget_kes:"12000",payment_business_fund_id:"fund-1",campaign_funding_id:"fund-1",
-    fund_external_reference:"WHADFUNDS-WH-INV-001",fund_gross_amount:"12000",
+    fund_external_reference:"WHADFUNDS-WH-INV-001",fund_funding_scope:"campaign_only",fund_gross_amount:"12000",
     launch_status:null,launch_attested_budget_kes:null,net_posted_reserved_kes:"0",
     ...overrides
   };
@@ -53,4 +53,10 @@ test("reconciliation flags campaign budgets above funded reward budgets",()=>{
   const result=classifyCampaignFinanceRows([row({campaign_budget_kes:"13000"})]);
   assert.ok(result.issues.some(x=>x.code==="campaign_budget_exceeds_funded_budget"));
   assert.equal(result.verifiedFundingLinks,0);
+});
+
+test("reconciliation rejects general-purpose funds linked to advertiser campaigns",()=>{
+  const result=classifyCampaignFinanceRows([row({fund_funding_scope:"general"})]);
+  assert.equal(result.verifiedFundingLinks,0);
+  assert.ok(result.issues.some(x=>x.code==="campaign_fund_scope_mismatch"));
 });
