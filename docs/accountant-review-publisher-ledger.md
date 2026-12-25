@@ -180,6 +180,10 @@ I confirm that I have reviewed the documents and evidence identified above and t
 - Signature: [complete]
 - Date: [complete]
 
+## 7. Technical readiness findings
+
+See the [Campaign Finance Technical Readiness Audit](campaign-finance-readiness-audit.md) for verified code-level controls and gaps, including journal actor separation, allocation release safeguards, funding reconciliation, and the boundary between advertiser campaign finance and legacy provider rewards.
+
 ## 7. Implementation gate
 
 Until the worksheet and supporting accounting memo are signed and all required conditions are closed:
