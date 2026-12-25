@@ -18,6 +18,9 @@ function classifyCampaignFinanceRows(rows) {
     const gross = asBigInt(row.fund_gross_amount);
     const netReserved = asBigInt(row.net_posted_reserved_kes);
     const hasFund = Boolean(row.campaign_funding_id && row.fund_external_reference);
+    if (row.fund_funding_scope !== "campaign_only") {
+      add("campaign_fund_scope_mismatch", "critical", "Campaign is not linked to a fund explicitly isolated for advertiser campaign use.");
+    }
 
     if (row.payment_status === "funded" && !row.payment_business_fund_id) {
       add("funded_invoice_missing_fund_id", "critical", "Provider-confirmed funded invoice has no linked business-fund ID.");
@@ -56,7 +59,7 @@ function classifyCampaignFinanceRows(rows) {
 async function registerCampaignFinanceReconciliation(app, {pool,auth,admin,json}) {
   app.get("/api/admin/advertiser/finance-reconciliation", auth, admin, async (req, res) => {
     try {
-      const [campaignResult, invoiceResult] = await Promise.all([
+      const [campaignResult, invoiceResult, legacyTaskFundingResult] = await Promise.all([
         pool.query(`
           SELECT c.id AS campaign_id,c.campaign_reference,c.status AS campaign_status,
             c.budget_kes AS campaign_budget_kes,p.status AS payment_status,
@@ -64,6 +67,7 @@ async function registerCampaignFinanceReconciliation(app, {pool,auth,admin,json}
             p.reward_budget_kes,p.business_fund_id AS payment_business_fund_id,
             c.funding_id AS campaign_funding_id,
             bf.external_reference AS fund_external_reference,
+            bf.funding_scope AS fund_funding_scope,
             bf.gross_amount AS fund_gross_amount,
             bf.available_amount AS fund_available_amount,
             bf.reserved_amount AS fund_reserved_amount,
@@ -93,6 +97,13 @@ async function registerCampaignFinanceReconciliation(app, {pool,auth,admin,json}
           WHERE p.status='funded' AND c.id IS NULL
           ORDER BY p.paid_at DESC NULLS LAST
           LIMIT 200
+        `),
+        pool.query(`
+          SELECT t.id AS task_id,t.title,t.funding_id,bf.external_reference,
+            bf.gross_amount,bf.available_amount,bf.reserved_amount,t.reserved_reward_total
+          FROM tasks t JOIN business_funds bf ON bf.id=t.funding_id
+          WHERE bf.funding_scope='campaign_only'
+          ORDER BY t.created_at DESC LIMIT 200
         `)
       ]);
       const classified = classifyCampaignFinanceRows(campaignResult.rows);
@@ -113,8 +124,9 @@ async function registerCampaignFinanceReconciliation(app, {pool,auth,admin,json}
         verifiedFundingLinks: classified.verifiedFundingLinks,
         issues: classified.issues,
         fundedInvoicesAwaitingCampaign: invoiceResult.rows,
+        legacyTaskFundingConflicts: legacyTaskFundingResult.rows.map(r => ({...r, severity:"critical", note:"A task references an advertiser campaign-only fund. This may be a legacy cross-use; investigate and reconcile manually before changing any balances."})),
         manualLaunchControls,
-        note: "This report compares stored records only. Business-fund available/reserved balances may also support other WORKHUB programmes and are not treated as campaign-specific cash. Manual launch attestations are not cash reservations. No ledger entries, balances, wallets, or payouts are changed."
+        note: "This report compares stored records only. Business-fund available/reserved balances are not treated as campaign-specific cash. Legacy task references to campaign-only funds are surfaced for manual investigation. Manual launch attestations are not cash reservations. No ledger entries, balances, wallets, or payouts are changed."
       });
     } catch (e) {
       console.error("WORKHUB_CAMPAIGN_FINANCE_RECONCILIATION_FAILED", {code:e?.code || "UNKNOWN"});
