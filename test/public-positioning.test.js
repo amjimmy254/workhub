@@ -27,3 +27,5 @@ test("signup and sign-in introductions explain learning and opportunities before
  assert.match(page,/access practical learning, discover eligible digital opportunities, manage assignments and review your activity/);
  assert.match(page,/Review the provider, eligibility, requirements and terms before taking part/);
 });
+
+// Keep homepage assertions aligned with the live learning-first public positioning.
