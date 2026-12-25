@@ -464,3 +464,58 @@ test("admin placement creation returns a one-time widget embed code", () => {
   assert.match(source, /data-placement-token=/);
   assert.match(source, /shown once and works only on the verified publisher domain/);
 });
+
+
+test("publisher placement list is scoped to the authenticated publisher and never selects token hashes", async () => {
+  let sqlSeen = "", paramsSeen;
+  const pool = { query: async (sql, params) => { sqlSeen = String(sql); paramsSeen = params; return { rowCount: 0, rows: [] }; } };
+  const handler = harness(pool)["GET /api/my/publisher-placements"].at(-1), res = response();
+  await handler({ user: { id: "publisher-member-1" } }, res);
+  assert.deepEqual(paramsSeen, ["publisher-member-1"]);
+  assert.match(sqlSeen, /pa\.member_id=\$1/);
+  assert.doesNotMatch(sqlSeen, /tracking_token_hash/);
+  assert.deepEqual(res.body.placements, []);
+});
+
+test("publisher embed rotation rejects invalid placement ids before database access", async () => {
+  const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+  const handler = harness(pool)["POST /api/my/publisher-placements/:id/embed-code"].at(-1), res = response();
+  await handler({ params: { id: "not-a-uuid" }, user: { id: "publisher-member-1" } }, res);
+  assert.equal(res.statusCode, 404);
+});
+
+test("publisher embed rotation requires a fully eligible owned placement and rotates its opaque token", async () => {
+  const calls = [];
+  const pool = { query: async (sql, params) => {
+    calls.push({ sql: String(sql), params });
+    if (calls.length === 1) return { rowCount: 1, rows: [{
+      id: "11111111-1111-4111-8111-111111111111", placement_reference: "WH-PLC-ABC123",
+      placement_name: "Resources", publisher_application_id: "application-1", campaign_id: "campaign-1",
+      landing_url: "https://publisher.example/resources", tracking_token_hash: "old-hash"
+    }] };
+    if (calls.length === 2) return { rowCount: 1, rows: [{ id: "11111111-1111-4111-8111-111111111111", placement_reference: "WH-PLC-ABC123" }] };
+    if (calls.length === 3) return { rowCount: 1, rows: [] };
+    throw new Error("Unexpected query");
+  } };
+  const handler = harness(pool)["POST /api/my/publisher-placements/:id/embed-code"].at(-1), res = response();
+  await handler({ params: { id: "11111111-1111-4111-8111-111111111111" }, user: { id: "publisher-member-1" } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body.embedCode, /data-placement-token="[A-Za-z0-9_-]{43}"/);
+  assert.equal(res.body.placementReference, "WH-PLC-ABC123");
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[0].params, ["11111111-1111-4111-8111-111111111111", "publisher-member-1"]);
+  assert.equal(calls[1].params[1], "11111111-1111-4111-8111-111111111111");
+  assert.equal(calls[1].params[2], "old-hash");
+  assert.match(calls[2].sql, /publisher_embed_code_rotated/);
+  assert.doesNotMatch(calls[2].params[1], /[A-Za-z0-9_-]{43}/);
+});
+
+test("publisher embed rotation is rate-limited and documents invalidation of the previous code", () => {
+  const source = fs.readFileSync("attribution-routes.js", "utf8");
+  assert.match(source, /publisherEmbedLimit = rateLimit/);
+  assert.match(source, /limit: 5/);
+  assert.match(source, /The previous code has been invalidated/);
+  assert.match(source, /p\.status='approved'/);
+  assert.match(source, /x\.status='active'/);
+  assert.match(source, /pp\.verification_status='verified' AND pp\.review_status='approved'/);
+});
