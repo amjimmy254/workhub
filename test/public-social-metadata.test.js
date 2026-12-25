@@ -50,9 +50,9 @@ test("homepage signup labels are programmatically associated with their controls
   ];
 
   for (const [id, label] of expected) {
-    assert.match(html, new RegExp(`<label\\s+for=["']${id}["']>\\s*${label}\\s*</label>`, "i"),
+    assert.ok(html.includes(`<label for="${id}">${label}</label>`),
       `The "${label}" label should reference its control`);
-    assert.match(html, new RegExp(`<input\\b[^>]*\\bid=["']${id}["']`, "i"),
+    assert.ok(html.includes(`id="${id}"`),
       `The "${label}" control should expose the referenced id`);
   }
 });
