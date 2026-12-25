@@ -84,6 +84,8 @@ The current draft implementation in PR #191 covers the following safe foundation
 
 **Stage 7 ledger foundation:** an empty KES-only double-entry journal schema, account catalogue, idempotency key, deferred balance enforcement, append-only posted journal protection, and pure whole-KSh balance validation are now included in the draft. There are deliberately no journal-posting, reservation/release, payable-accrual, settlement, refund, wallet, or payout endpoints. The schema does not yet reconcile business-fund allocations or move money.
 
+**Stage 7A read-only reconciliation:** an admin-only report compares each advertiser campaign, invoice, business-fund link, amount/reference, launch-control status and posted campaign reserve/release journals. It flags missing/mismatched funding links and manual launch attestations without ledger-backed reserves. It is read-only and explicitly does not treat general business-fund balances as campaign-specific reserves.
+
 **Still not implemented:** live transaction-safe reservation/release posting, publisher payable posting, publisher settlement or payouts, member offerwall inventory/reward allocation, self-service advertiser/publisher accounts, automated fraud scoring, or production provider postback onboarding.
 
 The current PR is still a draft and is not merged or deployed. No new payment link was created, no payment was collected by this work, and no member balance, withdrawal setting, PalPluss configuration or unrelated project was changed. Live operation still requires provider/legal approval, configured secrets, verified funds and independent review.
@@ -122,6 +124,10 @@ Define network roles, traffic policies, ledger separation, provider approvals an
 - Admin UI for placement review, conversion validation, launch controls and performance reports.
 
 ### Stage 7 — finance ledger foundation (schema only; posting not implemented)
+- Add an admin-only, read-only reconciliation endpoint at `/api/admin/advertiser/finance-reconciliation`.
+- Compare funded invoice IDs/references/amounts against campaign and business-fund links; identify campaign budgets that exceed funded reward budgets.
+- Identify reserved/live/paused launch controls that lack sufficient posted campaign-reserve journal evidence.
+- Report funded invoices without a campaign for follow-up. Never interpret the shared business-fund available/reserved totals as campaign-specific reserves.
 - Create a separate KES-only account catalogue and double-entry journal schema.
 - Require unique idempotency keys, campaign/business-fund source references, deferred debit/credit balance checks and append-only posted evidence.
 - Keep publisher business payables separate from member wallets and member reward liabilities.
