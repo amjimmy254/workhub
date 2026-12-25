@@ -151,3 +151,27 @@ test("delivery log writes are best-effort and never block conversion processing"
  assert.match(source,/await logDelivery\(click\.advertiser_request_id,click\.campaign_id,payload\.eventId,"accepted"/);
  assert.match(source,/catch\(e\)\{console\.error\("WORKHUB_DELIVERY_LOG_WRITE_FAILED"/);
 });
+
+test("production advertiser credentials are campaign-scoped, encrypted, one-time and revocable",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/CREATE TABLE IF NOT EXISTS advertiser_api_credentials/);
+ assert.match(source,/secret_ciphertext text NOT NULL/);
+ assert.match(source,/createCipheriv\("aes-256-gcm"/);
+ assert.match(source,/secretShownOnce/);
+ assert.match(source,/conversion:write/);
+ assert.match(source,/advertiser_credential_issued/);
+ assert.match(source,/advertiser_credential_revoked/);
+ assert.match(source,/x-workhub-key-id/);
+ assert.match(source,/credentialCampaignId/);
+ assert.match(source,/expires_at>now\(\)/);
+ assert.match(source,/WHERE credential_id=\$1 AND advertiser_request_id=\$2 AND status='active'/);
+ assert.match(source,/campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live'/);
+ assert.match(source,/campaign_reserve/);
+ assert.doesNotMatch(source,/SELECT k\.credential_id,k\.scope,k\.status,k\.created_at,k\.expires_at,k\.last_used_at,k\.revoked_at,c\.campaign_reference,c\.campaign_name,secret_ciphertext/);
+});
+test("credential issuance requires same-origin HTTPS and rate limiting",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/function sameOriginHttps/);
+ assert.match(source,/app\.post\("\/api\/my\/developer\/credentials",auth,credentialLimit/);
+ assert.match(source,/if\(!sameOriginHttps\(req\)\)/);
+});
