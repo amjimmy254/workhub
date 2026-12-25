@@ -36,5 +36,5 @@ test("admin publisher review includes explicit workspace access activation contr
  assert.match(source,/approved_property_count/);
  assert.match(source,/Enable Publisher workspace/);
  assert.match(source,/Suspend access/);
- assert.match(source,/Each campaign and integration still requires separate approval/);
+ assert.match(source,/does not approve campaigns or integrations/);
 });
