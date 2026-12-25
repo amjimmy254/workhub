@@ -6,6 +6,7 @@ The WORKHUB admin workspace now includes a Publisher network operations view.
 - Load approved publisher applications and approved, funded campaigns eligible for publisher placements.
 - Create pending publisher placements with HTTPS landing URLs. Tracking tokens are returned once and must be stored securely by the operator.
 - Approve placements independently from campaign launch.
+- Review pending conversion events and record confirmed/rejected outcomes, with reversals for previously confirmed events and an audit note.
 - Create campaign launch-control records, record finance reservation evidence, and request launch approval from a second administrator.
 - Pause or close launch controls.
 - Run read-only publisher performance reports with optional inclusive click-date filters.
