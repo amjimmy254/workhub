@@ -303,3 +303,63 @@ test("verified advertiser payment reversals pause live campaigns and stop all de
  assert.match(routes,/JOIN advertiser_campaign_payments pay ON pay\.id=c\.payment_id AND pay\.status='funded'/);
  assert.doesNotMatch(routes,/INSERT INTO wallets|UPDATE wallets|INSERT INTO wallet_transactions/);
 });
+
+test("member and eligible publisher campaign earning preview is read-only and never calculates a payable", async () => {
+  const calls=[];
+  const pool={query:async(sql,params)=>{
+    calls.push({sql,params});
+    if(sql.includes("FROM campaign_conversions cv") && sql.includes("COALESCE(cv.member_id,cl.member_id)=$1") && sql.includes("pending_conversions") && sql.includes("confirmed_conversion_value_kes")) {
+      if(sql.includes("JOIN advertiser_campaigns")) return {rowCount:1,rows:[{campaign_reference:"WH-CMP-1",campaign_name:"Example campaign",confirmed_conversions:2,confirmed_conversion_value_kes:"500",pending_conversions:1}]};
+      return {rowCount:1,rows:[{pending_conversions:1,confirmed_conversions:2,rejected_conversions:0,reversed_conversions:0,confirmed_conversion_value_kes:"500"}]};
+    }
+    if(sql.includes("FROM publisher_applications a")) return {rowCount:1,rows:[{id:"publisher-app-1",application_reference:"WH-PUB-1",status:"approved",access_status:"active",has_approved_property:true}]};
+    if(sql.includes("FROM publisher_campaign_placements p") && sql.includes("COUNT(*) FILTER")) {
+      if(sql.includes("JOIN advertiser_campaigns c")) return {rowCount:1,rows:[{campaign_reference:"WH-CMP-1",campaign_name:"Example campaign",confirmed_conversions:3,confirmed_conversion_value_kes:"750",pending_conversions:0}]};
+      return {rowCount:1,rows:[{pending_conversions:0,confirmed_conversions:3,rejected_conversions:0,reversed_conversions:0,confirmed_conversion_value_kes:"750"}]};
+    }
+    throw new Error("Unexpected query: "+sql);
+  }};
+  const handler=harness(pool)["GET /api/my/campaign-earning-preview"].at(-1),res=response();
+  await handler({user:{id:"member-1"}},res);
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.previewOnly,true);
+  assert.equal(res.body.member.summary.confirmed_conversion_value_kes,"500");
+  assert.equal(res.body.publisher.summary.confirmed_conversion_value_kes,"750");
+  assert.equal(res.body.publisher.available,true);
+  assert.equal(res.body.memberWalletsChanged,false);
+  assert.equal(res.body.publisherPayablesCreated,false);
+  assert.match(res.body.definitions.confirmedConversionValue,/not the member's allocated share/);
+  assert.match(res.body.definitions.allocation,/No publisher\/member split/);
+  assert.equal(calls.length,5);
+  assert.ok(calls.every(x=>x.params[0]==="member-1" || x.params[0]==="publisher-app-1"));
+  assert.ok(calls.every(x=>/^\s*SELECT/i.test(x.sql)));
+  assert.doesNotMatch(calls.map(x=>x.sql).join("\n"),/INSERT|UPDATE|DELETE|wallet_transactions|publisher_payables/i);
+});
+
+test("campaign earning preview hides publisher metrics until all workspace approvals are active", async () => {
+  const pool={query:async(sql)=>{
+    if(sql.includes("FROM campaign_conversions cv") && sql.includes("COALESCE(cv.member_id,cl.member_id)=$1")) return {rowCount:1,rows:[{pending_conversions:0,confirmed_conversions:0,rejected_conversions:0,reversed_conversions:0,confirmed_conversion_value_kes:"0"}]};
+    if(sql.includes("JOIN advertiser_campaigns c") && sql.includes("COALESCE(cv.member_id,cl.member_id)=$1")) return {rowCount:0,rows:[]};
+    if(sql.includes("FROM publisher_applications a")) return {rowCount:1,rows:[{id:"publisher-app-1",application_reference:"WH-PUB-1",status:"approved",access_status:"pending",has_approved_property:true}]};
+    throw new Error("Publisher metrics must not be queried before access is active.");
+  }};
+  const handler=harness(pool)["GET /api/my/campaign-earning-preview"].at(-1),res=response();
+  await handler({user:{id:"member-1"}},res);
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.publisher.available,false);
+  assert.equal(res.body.publisher.status,"workspace_access_required");
+  assert.equal(res.body.publisher.summary,null);
+});
+
+test("campaign earning preview is authenticated and returns only read-only reporting fields", async () => {
+  const routes=harness({query:async()=>{throw new Error("No database access expected");}});
+  const handler=routes["GET /api/my/campaign-earning-preview"].at(-1),res=response();
+  await handler({user:{}},res);
+  assert.equal(res.statusCode,401);
+  const source=fs.readFileSync("attribution-routes.js","utf8");
+  assert.match(source,/app\.get\("\/api\/my\/campaign-earning-preview", auth/);
+  assert.match(source,/financialBalancesChanged: false/);
+  assert.match(source,/publisherPayablesCreated: false/);
+  assert.doesNotMatch(source,/INSERT INTO publisher_payables|INSERT INTO member_reward|UPDATE wallets|INSERT INTO wallet_transactions/);
+});
+
