@@ -9,6 +9,9 @@ test("admin workspace exposes publisher network operations without financial mut
  assert.match(source,/\/api\/admin\/advertiser\/launch-controls/);
  assert.match(source,/\/api\/admin\/advertiser\/publisher-performance/);
  assert.match(source,/\/api\/admin\/advertiser\/conversions/);
+ assert.match(source,/\/api\/admin\/advertiser\/finance-reconciliation/);
+ assert.match(source,/Campaign funding reconciliation/);
+ assert.match(source,/Read-only audit complete/);
  assert.match(source,/Save validation/);
  assert.match(source,/querySelectorAll\("\[data-review-conversion\]"\)/);
  assert.match(source,/Record reservation evidence/);
