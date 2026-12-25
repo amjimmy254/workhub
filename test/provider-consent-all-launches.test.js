@@ -83,8 +83,9 @@ test("TheoremReach survey launch requires explicit consent before provider confi
 });
 
 test("BitLabs, Monlix and PubScale member launch UI requires visible provider-specific consent", async () => {
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile(new URL("../public/workspace-ui.js", import.meta.url), "utf8");
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const source = fs.readFileSync(path.join(process.cwd(), "public/workspace-ui.js"), "utf8");
   for (const [id, provider] of [
     ["whBitLabsConsent", "BitLabs"],
     ["whMonlixConsent", "Monlix"],
