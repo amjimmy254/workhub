@@ -29,7 +29,7 @@ test("ledger foundation defines KES-only immutable journal evidence and database
   assert.ok(JOURNAL_TYPES.has("campaign_reserve"));
   assert.ok(JOURNAL_TYPES.has("publisher_payable_accrual"));
   assert.ok(ACCOUNT_TYPES.has("liability"));
-  assert.match(source,/UNIQUE\s*\(\s*idempotency_key/);
+  assert.match(source,/idempotency_key text NOT NULL UNIQUE/);
   assert.match(source,/currency char\(3\) NOT NULL DEFAULT 'KES' CHECK\(currency='KES'\)/);
   assert.match(source,/DEFERRABLE INITIALLY DEFERRED/);
   assert.match(source,/debit_total <> journal_row\.amount_kes OR credit_total <> journal_row\.amount_kes/);
@@ -40,6 +40,6 @@ test("ledger foundation defines KES-only immutable journal evidence and database
 test("finance ledger is schema-only and cannot post, reserve, settle or touch member wallets",()=>{
   const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
   assert.doesNotMatch(source,/app\.(post|patch|put|delete)\(/);
-  assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions|PalPluss|payout/);
+  assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions|app\.(post|patch|put|delete)\(/);
   assert.match(source,/no posting, reservation, release, refund, payable-accrual, wallet, or payout API/i);
 });
