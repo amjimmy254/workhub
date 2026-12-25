@@ -263,6 +263,22 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const token = String(req.params.token || "");
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return res.status(404).send("Campaign link not found.");
     const hash = crypto.createHash("sha256").update(token).digest("hex");
+    try {
+      const check = await pool.query("SELECT id FROM campaign_member_click_tokens WHERE token_hash=$1 AND consumed_at IS NULL AND expires_at>now()", [hash]);
+      if (!check.rowCount) return res.status(404).send("This campaign link has expired or was already used.");
+      res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+      return res.type("html").send("<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Continue to campaign</title><body style='font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px;color:#1f2937'><h1>Continue to this opportunity</h1><p>This secure link is single-use and expires shortly. Continue only if you intended to open this campaign.</p><form method='post' action='/m/" + token + "/continue'><button style='padding:12px 20px;border:0;border-radius:8px;background:#176b52;color:white;font-weight:600'>Continue</button></form></body></html>");
+    } catch (e) {
+      console.error("WORKHUB_MEMBER_CLICK_PREVIEW_FAILED", { code: e?.code || "UNKNOWN" });
+      return res.status(503).send("Campaign tracking is temporarily unavailable.");
+    }
+  });
+
+  app.post("/m/:token/continue", clickLimit, async (req, res) => {
+    if (!sameOrigin(req)) return res.status(403).send("Request origin could not be verified.");
+    const token = String(req.params.token || "");
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return res.status(404).send("Campaign link not found.");
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -280,7 +296,9 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       await client.query("INSERT INTO campaign_clicks(click_reference,placement_id,campaign_id,member_id,country_code,source_ip_hash,user_agent_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '24 hours')", [clickReference,row.placement_id,row.campaign_id,row.member_id,(String(member.country).toUpperCase() === "KENYA" ? "KE" : String(member.country).toUpperCase()),ipHash,uaHash]);
       await client.query("COMMIT");
       res.set("Referrer-Policy", "no-referrer").set("Cache-Control", "no-store");
-      return res.redirect(302, row.landing_url);
+      const destination = new URL(row.landing_url);
+      destination.searchParams.set("wh_click_ref", clickReference);
+      return res.redirect(302, destination.toString());
     } catch (e) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("WORKHUB_MEMBER_CLICK_CONSUME_FAILED", { code: e?.code || "UNKNOWN" });
