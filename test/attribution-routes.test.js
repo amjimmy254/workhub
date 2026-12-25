@@ -98,7 +98,25 @@ test("publisher performance report validates date and UUID filters", () => {
 
 test("traffic redirects and conversion postbacks require posted campaign reserve journals",()=>{
  const source=fs.readFileSync("attribution-routes.js","utf8");
- assert.equal((source.match(/FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted'/g)||[]).length,2);
+ assert.ok((source.match(/FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted'/g)||[]).length >= 2);
  assert.match(source,/journal_type='campaign_reserve'/);
  assert.match(source,/journal_type='campaign_release'/);
+});
+
+test("member campaign attribution is permission-gated, opaque, one-time and does not credit wallets", () => {
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.ok(source.includes("/api/my/member-campaigns"));
+ assert.ok(source.includes("traffic_policy IN ('incentivized','both')"));
+ assert.ok(source.includes("traffic_permission_reference"));
+ assert.ok(source.includes("campaign_member_click_tokens"));
+ assert.ok(source.includes("expires_at>now()"));
+ assert.ok(source.includes("consumed_at IS NULL"));
+ assert.ok(source.includes("UPDATE campaign_member_click_tokens SET consumed_at=now()"));
+ assert.ok(source.includes("campaign_clicks(click_reference,placement_id,campaign_id,member_id"));
+ assert.ok(source.includes("campaign_conversions(campaign_id,placement_id,click_id,member_id"));
+ assert.ok(source.includes("Request origin could not be verified"));
+ assert.ok(source.includes("/m/:token/continue"));
+ assert.ok(source.includes("wh_click_ref"));
+ assert.ok(source.includes("form-action"));
+ assert.doesNotMatch(source,/UPDATE wallets|INSERT INTO wallet_transactions/);
 });

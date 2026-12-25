@@ -36,6 +36,10 @@ async function ensureAttributionSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_clicks_campaign_clicked_idx ON campaign_clicks(campaign_id,clicked_at DESC)");
+  await pool.query("ALTER TABLE campaign_clicks ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_clicks_member_clicked_idx ON campaign_clicks(member_id,clicked_at DESC)");
+  await pool.query("CREATE TABLE IF NOT EXISTS campaign_member_click_tokens (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), token_hash text NOT NULL UNIQUE, member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT, placement_id uuid NOT NULL REFERENCES publisher_campaign_placements(id) ON DELETE RESTRICT, campaign_id uuid NOT NULL REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT, expires_at timestamptz NOT NULL, consumed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now())");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_member_click_tokens_expiry_idx ON campaign_member_click_tokens(expires_at) WHERE consumed_at IS NULL");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_conversions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -53,6 +57,8 @@ async function ensureAttributionSchema(pool) {
       UNIQUE(campaign_id,advertiser_event_id)
     )
   `);
+  await pool.query("ALTER TABLE campaign_conversions ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_member_received_idx ON campaign_conversions(member_id,received_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_campaign_status_idx ON campaign_conversions(campaign_id,status,received_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_tracking_audit (
@@ -177,6 +183,129 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }
   });
 
+  const memberClickLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+  const sameOrigin = req => {
+    const origin = String(req.get("origin") || "");
+    const host = String(req.get("host") || "");
+    try { const parsed = new URL(origin); return parsed.protocol === "https:" && parsed.host === host; }
+    catch { return false; }
+  };
+
+  // Members see only campaigns expressly approved for incentivized member traffic.
+  app.get("/api/my/member-campaigns", auth, async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT c.id AS campaign_id,c.campaign_reference,c.campaign_name,c.campaign_model,
+          c.conversion_event,c.campaign_terms,c.reward_per_conversion_kes,
+          c.start_date,c.end_date,p.id AS placement_id,p.placement_reference,
+          p.placement_name
+        FROM members m
+        JOIN advertiser_campaigns c ON c.placement_scope IN ('members','both')
+          AND c.traffic_policy IN ('incentivized','both')
+          AND length(coalesce(c.traffic_permission_reference,'')) >= 6
+          AND c.status='approved'
+          AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
+          AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+          AND (CASE WHEN upper(m.country) IN ('KE','KENYA') THEN 'KE' ELSE upper(m.country) END)=ANY(c.target_countries)
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live'
+          AND lc.reserved_budget_kes>=c.budget_kes
+        JOIN campaign_finance_journals j ON j.campaign_id=c.id AND j.status='posted'
+        JOIN publisher_campaign_placements p ON p.campaign_id=c.id AND p.status='approved'
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id AND pa.status='approved'
+        WHERE m.id=$1 AND m.account_status='active'
+          AND (SELECT COALESCE(SUM(CASE WHEN j2.journal_type='campaign_reserve' THEN j2.amount_kes WHEN j2.journal_type='campaign_release' THEN -j2.amount_kes ELSE 0 END),0)
+               FROM campaign_finance_journals j2 WHERE j2.campaign_id=c.id AND j2.status='posted')>=c.budget_kes
+        GROUP BY c.id,p.id
+        ORDER BY c.created_at DESC,p.created_at DESC
+        LIMIT 100
+      `, [req.user.id]);
+      return json(res, { campaigns: result.rows, rewardsArePendingValidation: true, note: "Only campaigns explicitly permitted for incentivized member traffic are listed. A click or conversion does not create an available wallet balance." });
+    } catch (e) {
+      console.error("WORKHUB_MEMBER_CAMPAIGNS_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Member campaigns are temporarily unavailable." }, 503);
+    }
+  });
+
+  // Issue a short-lived, opaque first-party link. Member identity stays server-side.
+  app.post("/api/my/member-campaigns/:campaignId/placements/:placementId/click-token", auth, memberClickLimit, async (req, res) => {
+    if (!sameOrigin(req)) return json(res, { error: "Request origin could not be verified." }, 403);
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.campaignId) || !/^[0-9a-f-]{36}$/i.test(req.params.placementId)) return json(res, { error: "Campaign or placement is invalid." }, 400);
+    const token = crypto.randomBytes(32).toString("base64url");
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    try {
+      const eligible = await pool.query(`
+        SELECT p.id AS placement_id,p.campaign_id
+        FROM members m
+        JOIN publisher_campaign_placements p ON p.id=$2 AND p.campaign_id=$3 AND p.status='approved'
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id AND pa.status='approved'
+        JOIN advertiser_campaigns c ON c.id=p.campaign_id AND c.status='approved'
+          AND c.placement_scope IN ('members','both')
+          AND c.traffic_policy IN ('incentivized','both')
+          AND length(coalesce(c.traffic_permission_reference,''))>=6
+          AND (CASE WHEN upper(m.country) IN ('KE','KENYA') THEN 'KE' ELSE upper(m.country) END)=ANY(c.target_countries)
+          AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
+          AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes
+        WHERE m.id=$1 AND m.account_status='active'
+          AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0)
+               FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes
+      `, [req.user.id, req.params.placementId, req.params.campaignId]);
+      if (!eligible.rowCount) return json(res, { error: "This campaign placement is not available to your account." }, 409);
+      await pool.query("INSERT INTO campaign_member_click_tokens(token_hash,member_id,placement_id,campaign_id,expires_at) VALUES($1,$2,$3,$4,now()+interval '10 minutes')", [hash, req.user.id, eligible.rows[0].placement_id, eligible.rows[0].campaign_id]);
+      return json(res, { url: "/m/" + token, expiresInSeconds: 600, message: "This private campaign link expires in 10 minutes and can be used once." }, 201);
+    } catch (e) {
+      console.error("WORKHUB_MEMBER_CLICK_TOKEN_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "A campaign link could not be created." }, 503);
+    }
+  });
+
+  app.get("/m/:token", clickLimit, async (req, res) => {
+    const token = String(req.params.token || "");
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return res.status(404).send("Campaign link not found.");
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    try {
+      const check = await pool.query("SELECT id FROM campaign_member_click_tokens WHERE token_hash=$1 AND consumed_at IS NULL AND expires_at>now()", [hash]);
+      if (!check.rowCount) return res.status(404).send("This campaign link has expired or was already used.");
+      res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer").set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+      return res.type("html").send("<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Continue to campaign</title><body style='font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px;color:#1f2937'><h1>Continue to this opportunity</h1><p>This secure link is single-use and expires shortly. Continue only if you intended to open this campaign.</p><form method='post' action='/m/" + token + "/continue'><button style='padding:12px 20px;border:0;border-radius:8px;background:#176b52;color:white;font-weight:600'>Continue</button></form></body></html>");
+    } catch (e) {
+      console.error("WORKHUB_MEMBER_CLICK_PREVIEW_FAILED", { code: e?.code || "UNKNOWN" });
+      return res.status(503).send("Campaign tracking is temporarily unavailable.");
+    }
+  });
+
+  app.post("/m/:token/continue", clickLimit, async (req, res) => {
+    if (!sameOrigin(req)) return res.status(403).send("Request origin could not be verified.");
+    const token = String(req.params.token || "");
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return res.status(404).send("Campaign link not found.");
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const row = (await client.query("SELECT t.*,p.landing_url,c.target_countries,c.max_conversions FROM campaign_member_click_tokens t JOIN publisher_campaign_placements p ON p.id=t.placement_id JOIN advertiser_campaigns c ON c.id=t.campaign_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes WHERE t.token_hash=$1 AND t.consumed_at IS NULL AND t.expires_at>now() AND p.status='approved' AND pa.status='approved' AND c.status='approved' AND c.placement_scope IN ('members','both') AND c.traffic_policy IN ('incentivized','both') AND length(coalesce(c.traffic_permission_reference,''))>=6 AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE) AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes FOR UPDATE OF t,p,c", [hash])).rows[0];
+      if (!row) { await client.query("ROLLBACK"); return res.status(404).send("This campaign link has expired or was already used."); }
+      const member = (await client.query("SELECT country FROM members WHERE id=$1 AND account_status='active' FOR SHARE", [row.member_id])).rows[0];
+      if (!member || !row.target_countries.includes(String(member.country || "").toUpperCase() === "KENYA" ? "KE" : String(member.country || "").toUpperCase())) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is not available to this account."); }
+      const used = await client.query("SELECT count(*)::int AS total FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')", [row.campaign_id]);
+      if (Number(used.rows[0].total) >= Number(row.max_conversions)) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is no longer accepting traffic."); }
+      const clickReference = "WHCLK-" + crypto.randomBytes(18).toString("hex");
+      const ip = String(req.ip || ""), ua = String(req.get("user-agent") || "");
+      const ipHash = ip ? crypto.createHash("sha256").update(ip).digest("hex") : null;
+      const uaHash = ua ? crypto.createHash("sha256").update(ua).digest("hex") : null;
+      await client.query("UPDATE campaign_member_click_tokens SET consumed_at=now() WHERE id=$1", [row.id]);
+      await client.query("INSERT INTO campaign_clicks(click_reference,placement_id,campaign_id,member_id,country_code,source_ip_hash,user_agent_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '24 hours')", [clickReference,row.placement_id,row.campaign_id,row.member_id,(String(member.country).toUpperCase() === "KENYA" ? "KE" : String(member.country).toUpperCase()),ipHash,uaHash]);
+      await client.query("COMMIT");
+      res.set("Referrer-Policy", "no-referrer").set("Cache-Control", "no-store");
+      const destination = new URL(row.landing_url);
+      destination.searchParams.set("wh_click_ref", clickReference);
+      return res.redirect(302, destination.toString());
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("WORKHUB_MEMBER_CLICK_CONSUME_FAILED", { code: e?.code || "UNKNOWN" });
+      return res.status(503).send("Campaign tracking is temporarily unavailable.");
+    } finally { client.release(); }
+  });
+
   app.get("/r/:token", clickLimit, async (req, res) => {
     try {
       const token = String(req.params.token || "");
@@ -228,7 +357,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       if (country && !click.target_countries.includes(country)) { await client.query("ROLLBACK"); return json(res, { error: "Click country is outside the campaign target." }, 400); }
       const totals = await client.query("SELECT count(*)::int AS total,COALESCE(sum(reward_amount_kes),0)::bigint AS reserved FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')", [click.campaign_id]);
       if (Number(totals.rows[0].total) >= Number(click.max_conversions) || Number(totals.rows[0].reserved) + Number(click.reward_per_conversion_kes) > Math.min(Number(click.budget_kes),Number(click.reserved_budget_kes))) { await client.query("ROLLBACK"); return json(res, { error: "Campaign conversion cap has been reached." }, 409); }
-      const inserted = await client.query("INSERT INTO campaign_conversions(campaign_id,placement_id,click_id,advertiser_event_id,conversion_event,reward_amount_kes) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(campaign_id,advertiser_event_id) DO NOTHING RETURNING id,status", [click.campaign_id, click.placement_id, click.id, payload.eventId, payload.conversionEvent, click.reward_per_conversion_kes]);
+      const inserted = await client.query("INSERT INTO campaign_conversions(campaign_id,placement_id,click_id,member_id,advertiser_event_id,conversion_event,reward_amount_kes) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(campaign_id,advertiser_event_id) DO NOTHING RETURNING id,status", [click.campaign_id, click.placement_id, click.id, click.member_id || null, payload.eventId, payload.conversionEvent, click.reward_per_conversion_kes]);
       if (!inserted.rowCount) { await client.query("ROLLBACK"); return json(res, { error: "Duplicate advertiser event." }, 409); }
       await client.query("UPDATE campaign_clicks SET status='converted' WHERE id=$1", [click.id]);
       await client.query("INSERT INTO campaign_tracking_audit(action,target_type,target_id,details) VALUES('conversion_pending','campaign_conversion',$1,$2::jsonb)", [inserted.rows[0].id, JSON.stringify({ campaignId: click.campaign_id, placementId: click.placement_id, eventId: payload.eventId })]);
