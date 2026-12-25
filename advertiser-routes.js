@@ -5,6 +5,8 @@ const campaignTypes = new Set(["social_content","website_testing","app_testing",
 const statuses = new Set(["received","reviewing","quoted","approved","declined"]);
 
 async function ensureAdvertiserSchema(pool) {
+  // Isolate advertiser reward funding from the general WORKHUB task pool.
+  await pool.query("ALTER TABLE business_funds ADD COLUMN IF NOT EXISTS funding_scope text NOT NULL DEFAULT 'general' CHECK(funding_scope IN ('general','campaign_only'))");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS advertiser_campaign_requests (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -89,6 +91,8 @@ async function ensureAdvertiserSchema(pool) {
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_status_created_idx ON advertiser_campaigns(status,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_request_idx ON advertiser_campaigns(request_id,created_at DESC)");
+  // Backfill existing advertiser-linked funds; this labels records but changes no balances.
+  await pool.query("UPDATE business_funds bf SET funding_scope='campaign_only' FROM advertiser_campaign_payments p WHERE p.business_fund_id=bf.id AND bf.funding_scope<>'campaign_only'");
 }
 
 function registerAdvertisers(app, deps) {
