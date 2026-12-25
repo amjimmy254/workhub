@@ -662,7 +662,9 @@ function renderAdvertiserWorkspace(data){
  const root=$("advertiserWorkspace");root.classList.remove("hidden");
  const request=data.request,details=$("advertiserRequestDetails");details.replaceChildren();
  details.append(cell("h3",request.business_name+" · "+request.request_reference));
- details.append(cell("p","Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
+ details.append(cell("p,"Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
+ const requestGuidance=({received:"Your enquiry has been received. WORKHUB will assess suitability and may request clarification.",reviewing:"Your enquiry is under review. No payment or campaign launch is due at this stage.",quoted:"A proposed scope or quote is available for discussion. Confirm the written terms with WORKHUB before any payment.",approved:"Your advertiser request is approved. Campaign setup and funding are still separate steps.",declined:"This enquiry was declined. Read the review note and contact support if you need clarification."})[request.status]||"Check the request status and any review note below.";
+ details.append(cell("p","Next step: "+requestGuidance));
  details.append(cell("p","Objective: "+request.campaign_objective));
  details.append(cell("p","Target audience: "+request.target_audience));
  details.append(cell("p","Proposed budget: "+money(request.proposed_budget_kes)+" · Requested start: "+(request.target_start_date||"Not set")));
@@ -690,7 +692,19 @@ function renderAdvertiserWorkspace(data){
  else if(!fundedCount)$("advertiserCampaignFormMessage").textContent="A provider-confirmed funded campaign invoice is required before you can prepare a campaign brief.";
  else $("advertiserCampaignFormMessage").textContent="Select a funded invoice to begin. The reward cap cannot exceed its funded campaign budget.";
  const campaignRoot=$("advertiserCampaignList");campaignRoot.replaceChildren();
- for(const c of data.campaigns||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Rejected · see WORKHUB review note"})[c.status]||c.status;item.append(cell("p","Review: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));if(c.admin_notes)item.append(cell("p","Review note: "+c.admin_notes));campaignRoot.append(item);}
+ for(const c of data.campaigns||[]){
+  const item=document.createElement("div");item.className="property-item advertiser-campaign-review";
+  item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));
+  const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Changes or clarification required · see review note"})[c.status]||c.status;
+  item.append(cell("p","Review status: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));
+  const nextStep=({draft:"WORKHUB has received your brief. Wait for the review decision; avoid submitting a duplicate campaign.",reviewing:"Your brief is being assessed. Check the review note for any requested clarification.",approved:"Your campaign brief is approved, but it is not live. Separate launch, placement, reserve and tracking checks must still pass.",rejected:"Read the reviewer note carefully. Contact publisher support through the Help Centre if the requested correction or resubmission path is unclear. A rejected brief is not automatically editable or resubmitted."})[c.status]||"Check the review note below or contact support for the next step.";
+  item.append(cell("p","Next step: "+nextStep));
+  item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));
+  item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));
+  if(c.admin_notes){const note=cell("p","WORKHUB review note: "+c.admin_notes);note.classList.add("advertiser-review-note");item.append(note);}
+  if(c.updated_at)item.append(cell("p","Last updated: "+new Date(c.updated_at).toLocaleString("en-KE")));
+  campaignRoot.append(item);
+ }
  if(!(data.campaigns||[]).length)campaignRoot.append(cell("p","Campaign setup will appear here after an invoice is confirmed funded and the campaign brief is prepared."));
 }
 async function loadAdvertiserDeveloperAccess(){
