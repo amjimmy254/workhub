@@ -44,8 +44,9 @@ main{max-width:940px;margin:auto;padding:38px 20px 70px}.eyebrow{color:var(--tea
 <pre>const crypto = require("node:crypto");
 
 const secret = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
-if (!secret || secret.length < 32) {
-  throw new Error("A securely provisioned WORKHUB secret is required");
+const keyId = process.env.WORKHUB_ADVERTISER_KEY_ID;
+if (!secret || secret.length < 32 || !keyId) {
+  throw new Error("Store the one-time campaign credential ID and secret securely on your server");
 }
 
 const payload = {
@@ -66,6 +67,7 @@ const response = await fetch(
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "x-workhub-key-id": keyId,
       "x-workhub-signature": signature
     },
     body
