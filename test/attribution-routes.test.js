@@ -446,7 +446,7 @@ test("public placement widget returns approved campaign content only to a verifi
   assert.equal(res.body.measurement.impressions, false);
   assert.equal(res.headers["Access-Control-Allow-Origin"], "https://publisher.example");
   assert.equal(statements.length, 3);
-  assert.ok(statements.every(sql => /^\\s*SELECT/i.test(sql)));
+  assert.ok(statements.every(sql => /^\s*SELECT/i.test(sql)));
 });
 
 test("publisher widget loader uses text-only rendering and does not claim impression measurement", () => {
@@ -454,5 +454,13 @@ test("publisher widget loader uses text-only rendering and does not claim impres
   assert.match(source, /textContent/);
   assert.match(source, /credentials: "omit"/);
   assert.match(source, /mode: "cors"/);
-  assert.doesNotMatch(source, /innerHTML|localStorage|document\\.cookie|IntersectionObserver|impression/i);
+  assert.doesNotMatch(source, /innerHTML|localStorage|document\.cookie|IntersectionObserver|impression/i);
+});
+
+
+test("admin placement creation returns a one-time widget embed code", () => {
+  const source = fs.readFileSync("attribution-routes.js", "utf8");
+  assert.match(source, /const embedCode =/);
+  assert.match(source, /data-placement-token=/);
+  assert.match(source, /shown once and works only on the verified publisher domain/);
 });
