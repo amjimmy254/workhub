@@ -205,3 +205,47 @@ test("Offers V2 callback rejects mismatched placement, slot, schema and currency
     else process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET = prior;
   }
 });
+
+
+test("Offers V2 callback rejects a reused transaction or idempotency key with a different payload", async () => {
+  const callbackSecret = "callback-conflict-test-secret";
+  const timestampNow = new Date().toISOString();
+  const originalPayload = {
+    schemaVersion: "2.0.0", callbackType: "REWARD_CONFIRMED", transactionId: "rr-conflict-tx",
+    originalTransactionId: null, placementId: "plc_rSesc066qjp", adSlotId: "slot_ikt1ThqEVGf",
+    externalUserId: "11111111-1111-4111-8111-111111111111", campaignId: "campaign-1",
+    virtualAmountMinorUnits: 50, virtualCurrency: "Coins", usdPayoutMicros: 750000,
+    status: "CONFIRMED", sandbox: true, occurredAt: timestampNow
+  };
+  const storedPayload = { ...originalPayload, virtualAmountMinorUnits: 75 };
+  const app = { get() {}, post(path, ...args) { if (path.endsWith("/callback")) this.callback = args[args.length - 1]; } };
+  registerRapidReachOffersV2(app, {
+    pool: { query: async () => ({ rowCount: 1, rows: [{ id: originalPayload.externalUserId }] }) },
+    tx: async fn => fn({ query: async sql => {
+      if (String(sql).includes("INSERT INTO rapidoreach_offers_v2_nonces")) return { rowCount: 1, rows: [{ nonce: "nonce" }] };
+      if (String(sql).includes("INSERT INTO rapidoreach_offers_v2_events")) return { rowCount: 0, rows: [] };
+      if (String(sql).includes("SELECT id,payload FROM rapidoreach_offers_v2_events")) return { rowCount: 1, rows: [{ id: 42, payload: storedPayload }] };
+      return { rowCount: 0, rows: [] };
+    } }),
+    json: (res, data, status = 200) => ({ status, data }),
+    auth: (_req, _res, next) => next()
+  });
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const signature = crypto.createHmac("sha256", callbackSecret)
+    .update(timestampNow + "." + nonce + "." + canonicalJson(originalPayload), "utf8").digest("hex");
+  const headers = {
+    "X-RapidReach-Key-Id": "test-key", "X-RapidReach-Timestamp": timestampNow,
+    "X-RapidReach-Nonce": nonce, "X-RapidReach-Signature": signature,
+    "Idempotency-Key": "test-conflict-key"
+  };
+  const prior = process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET;
+  process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET = callbackSecret;
+  try {
+    const result = await app.callback({ body: originalPayload, get: name => headers[name] || "" }, mockResponse());
+    assert.equal(result.status, 409);
+    assert.match(result.data.error, /different payload/i);
+  } finally {
+    if (prior === undefined) delete process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET;
+    else process.env.RAPIDOREACH_OFFERS_V2_CALLBACK_SECRET = prior;
+  }
+});
