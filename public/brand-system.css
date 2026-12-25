@@ -1302,31 +1302,3 @@ body:not(.wh-document) #authPanel .auth-switch a{color:#315f86!important}
 @media(prefers-reduced-motion:reduce){
  body:not(.wh-document) .earth-hero{animation:none!important}
 }
-
-/* Prevent page-level horizontal scrolling while preserving intentional wide content. */
-html,body{
-  width:100%!important;
-  max-width:100%!important;
-  overflow-x:clip!important;
-}
-body:not(.wh-document) main,
-body:not(.wh-document) .wrap,
-body.wh-authenticated #whShell,
-body.wh-authenticated #whShell .wh-content{
-  max-width:100%!important;
-  min-width:0!important;
-}
-/* Keep the app frame clipped, but let its vertical content area scroll normally. */
-body.wh-authenticated #whShell{overflow-x:clip!important}
-body.wh-authenticated #whShell .wh-content{overflow-x:clip!important}
-/* Wide data remains accessible with a local horizontal scroll rather than widening the page. */
-body:not(.wh-document) main table,
-body.wh-document .wrap table,
-body.wh-authenticated #whShell .wh-content table,
-body #admin table{
-  display:block!important;
-  max-width:100%!important;
-  overflow-x:auto!important;
-  overscroll-behavior-x:contain;
-  -webkit-overflow-scrolling:touch;
-}
