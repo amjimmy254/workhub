@@ -46,6 +46,24 @@ function validateBalancedJournal(amountKes, lines) {
   return { amountKes, debitTotalKes: debits, creditTotalKes: credits, balanced: true };
 }
 
+function validateCampaignFundingAllocation(input) {
+  const paymentStatus = String(input?.paymentStatus || "");
+  const campaignId = String(input?.campaignId || "").trim();
+  const paymentId = String(input?.paymentId || "").trim();
+  const paymentFundId = String(input?.paymentBusinessFundId || "").trim();
+  const campaignFundId = String(input?.campaignFundingId || "").trim();
+  const amountKes = input?.allocationAmountKes;
+  const invoiceBudgetKes = input?.invoiceRewardBudgetKes;
+  const campaignBudgetKes = input?.campaignBudgetKes;
+  if (paymentStatus !== "funded") throw new Error("Campaign allocation requires a provider-confirmed funded invoice.");
+  if (!campaignId || !paymentId || !paymentFundId || !campaignFundId || paymentFundId !== campaignFundId) throw new Error("Campaign, invoice, and matching funding identifiers are required.");
+  for (const [label, value] of [["allocation", amountKes], ["invoice reward budget", invoiceBudgetKes], ["campaign budget", campaignBudgetKes]]) {
+    if (!Number.isSafeInteger(value) || value <= 0) throw new Error(label + " must be a positive whole-KSh safe integer.");
+  }
+  if (amountKes > invoiceBudgetKes || amountKes > campaignBudgetKes) throw new Error("Allocation cannot exceed either the funded invoice reward budget or the campaign budget.");
+  return Object.freeze({ campaignId, paymentId, businessFundId: campaignFundId, amountKes, currency: "KES", status: "proposed", financialBalancesChanged: false });
+}
+
 async function ensureCampaignFinanceLedgerSchema(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_finance_accounts (
@@ -92,6 +110,43 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_campaign_idx ON campaign_finance_journals(campaign_id,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_fund_idx ON campaign_finance_journals(business_fund_id,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_status_idx ON campaign_finance_journals(status,created_at DESC)");
+  // Campaign-specific allocations are separate from shared business_funds totals.
+  // Schema only: this stage creates no allocation rows and moves no money.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_funding_allocations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      campaign_id uuid NOT NULL UNIQUE REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT,
+      payment_id uuid NOT NULL UNIQUE REFERENCES advertiser_campaign_payments(id) ON DELETE RESTRICT,
+      business_fund_id uuid NOT NULL REFERENCES business_funds(id) ON DELETE RESTRICT,
+      allocation_amount_kes bigint NOT NULL CHECK(allocation_amount_kes > 0),
+      currency char(3) NOT NULL DEFAULT 'KES' CHECK(currency='KES'),
+      status text NOT NULL DEFAULT 'proposed' CHECK(status IN ('proposed','allocated','released','cancelled')),
+      idempotency_key text NOT NULL UNIQUE CHECK(length(idempotency_key) BETWEEN 12 AND 180),
+      created_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      approved_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      approved_at timestamptz,
+      released_at timestamptz,
+      CHECK(approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by),
+      CHECK((status='allocated' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) OR status<>'allocated')
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_funding_allocations_fund_idx ON campaign_funding_allocations(business_fund_id,status)");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_funding_allocation_events (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      allocation_id uuid NOT NULL REFERENCES campaign_funding_allocations(id) ON DELETE RESTRICT,
+      event_type text NOT NULL CHECK(event_type IN ('proposed','approved','released','cancelled')),
+      amount_kes bigint NOT NULL CHECK(amount_kes > 0),
+      idempotency_key text NOT NULL UNIQUE CHECK(length(idempotency_key) BETWEEN 12 AND 180),
+      actor_member_id uuid REFERENCES members(id) ON DELETE RESTRICT,
+      evidence_reference text,
+      memo text NOT NULL CHECK(length(memo) BETWEEN 8 AND 1000),
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_funding_allocation_events_allocation_idx ON campaign_funding_allocation_events(allocation_id,created_at)");
+
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_finance_journal_lines (
@@ -189,4 +244,4 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   `);
 }
 
-module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, ensureCampaignFinanceLedgerSchema };
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, ensureCampaignFinanceLedgerSchema };
