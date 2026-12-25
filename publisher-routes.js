@@ -42,6 +42,8 @@ async function ensurePublisherSchema(pool){
  await pool.query("CREATE TABLE IF NOT EXISTS publisher_properties(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,property_name text NOT NULL,property_url text NOT NULL,hostname text NOT NULL,verification_token text NOT NULL UNIQUE,verification_status text NOT NULL DEFAULT 'pending' CHECK(verification_status IN ('pending','verified')),review_status text NOT NULL DEFAULT 'pending' CHECK(review_status IN ('pending','approved','rejected','suspended')),verified_at timestamptz,admin_notes text,reviewed_by uuid REFERENCES members(id) ON DELETE SET NULL,reviewed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(application_id,hostname))");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_properties_member_created_idx ON publisher_properties(member_id,created_at DESC)");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_properties_review_idx ON publisher_properties(review_status,verification_status,created_at DESC)");
+ await pool.query("CREATE TABLE IF NOT EXISTS publisher_workspace_access(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL UNIQUE REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','suspended')),granted_by uuid REFERENCES members(id) ON DELETE SET NULL,granted_at timestamptz,admin_notes text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_workspace_access_member_status_idx ON publisher_workspace_access(member_id,status)");
 }
 
 function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolveTxt}){
@@ -159,6 +161,46 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    return json(res,{property:r.rows[0],message:"Property review saved. Approval does not activate campaign traffic or integrations."});
   } catch(e) { return json(res,{error:"Publisher property review could not be saved."},503); }
  });
+
+ app.get("/api/my/publisher-workspace",auth,async(req,res)=>{
+  try {
+   const a=await pool.query("SELECT id,application_reference,publisher_name,status FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+   if(!a.rowCount)return json(res,{application:null,access:{status:"not_applied",enabled:false},properties:[]});
+   const appRow=a.rows[0];
+   const [access,properties]=await Promise.all([
+    pool.query("SELECT status,granted_at,admin_notes FROM publisher_workspace_access WHERE application_id=$1 AND member_id=$2",[appRow.id,req.user.id]),
+    pool.query("SELECT id,property_name,property_url,verification_status,review_status,verified_at,admin_notes FROM publisher_properties WHERE application_id=$1 AND member_id=$2 ORDER BY created_at DESC",[appRow.id,req.user.id])
+   ]);
+   const grant=access.rows[0]||{status:"pending",granted_at:null,admin_notes:null};
+   const eligible=appRow.status==="approved"&&properties.rows.some(p=>p.verification_status==="verified"&&p.review_status==="approved");
+   const enabled=grant.status==="active"&&eligible;
+   return json(res,{application:{reference:appRow.application_reference,name:appRow.publisher_name,status:appRow.status},access:{status:enabled?"active":grant.status==="active"?"checks_required":grant.status,enabled,granted_at:grant.granted_at,admin_notes:grant.admin_notes},properties:properties.rows,capabilities:{campaign_discovery:false,provider_integrations:false,tracking_links:false,settlements:false},message:enabled?"Publisher workspace access is enabled. Each campaign and integration still requires separate approval.":"Publisher access remains restricted until the application, at least one property and explicit workspace activation are approved."});
+  } catch(e) { return json(res,{error:"Publisher workspace status is temporarily unavailable."},503); }
+ });
+ app.get("/api/admin/publisher/workspace-access",auth,admin,async(req,res)=>{
+  try {
+   const r=await pool.query("SELECT a.id AS application_id,a.member_id,a.application_reference,a.publisher_name,a.contact_email,a.status AS application_status,COALESCE(x.status,'pending') AS access_status,x.granted_at,x.admin_notes,COUNT(p.id)::int AS property_count,COUNT(p.id) FILTER(WHERE p.verification_status='verified' AND p.review_status='approved')::int AS approved_property_count FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id LEFT JOIN publisher_properties p ON p.application_id=a.id WHERE a.member_id IS NOT NULL GROUP BY a.id,x.status,x.granted_at,x.admin_notes ORDER BY a.updated_at DESC LIMIT 300");
+   return json(res,{applications:r.rows});
+  } catch(e) { return json(res,{error:"Publisher access review queue is temporarily unavailable."},503); }
+ });
+ app.patch("/api/admin/publisher/workspace-access/:applicationId",auth,admin,async(req,res)=>{
+  try {
+   const status=String(req.body?.status||"").trim(),notes=String(req.body?.adminNotes||"").trim();
+   if(!["active","suspended","pending"].includes(status)||notes.length>3000)return json(res,{error:"Choose a valid workspace access status and keep notes under 3,000 characters."},400);
+   const appRow=await pool.query("SELECT id,member_id,status FROM publisher_applications WHERE id=$1",[req.params.applicationId]);
+   if(!appRow.rowCount)return json(res,{error:"Publisher application not found."},404);
+   const a=appRow.rows[0];
+   if(!a.member_id)return json(res,{error:"The publisher application must be linked to a verified WORKHUB account first."},409);
+   if(status==="active"){
+    if(a.status!=="approved")return json(res,{error:"Approve the publisher application before enabling workspace access."},409);
+    const property=await pool.query("SELECT 1 FROM publisher_properties WHERE application_id=$1 AND member_id=$2 AND verification_status='verified' AND review_status='approved' LIMIT 1",[a.id,a.member_id]);
+    if(!property.rowCount)return json(res,{error:"At least one DNS-verified and WORKHUB-approved property is required before enabling publisher access."},409);
+   }
+   const r=await pool.query("INSERT INTO publisher_workspace_access(application_id,member_id,status,granted_by,granted_at,admin_notes) VALUES($1,$2,$3,$4,CASE WHEN $3='active' THEN now() ELSE NULL END,$5) ON CONFLICT(application_id) DO UPDATE SET status=EXCLUDED.status,member_id=EXCLUDED.member_id,granted_by=EXCLUDED.granted_by,granted_at=CASE WHEN EXCLUDED.status='active' THEN now() ELSE publisher_workspace_access.granted_at END,admin_notes=EXCLUDED.admin_notes,updated_at=now() RETURNING application_id,status,granted_at,admin_notes",[a.id,a.member_id,status,req.user.id,notes||null]);
+   return json(res,{access:r.rows[0],message:status==="active"?"Publisher workspace access enabled. Campaigns and integrations remain separately gated.":"Publisher workspace access status updated."});
+  } catch(e) { return json(res,{error:"Publisher workspace access could not be updated."},503); }
+ });
+
  app.get("/api/admin/publisher/applications",auth,admin,async(req,res)=>{
   try{
    const r=await pool.query("SELECT id,application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed,status,admin_notes,created_at,updated_at FROM publisher_applications ORDER BY created_at DESC LIMIT 200");
