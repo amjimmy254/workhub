@@ -82,7 +82,9 @@ The current draft implementation in PR #191 covers the following safe foundation
 - **Stage 5 — reporting:** implemented as read-only publisher/campaign/placement reporting. Confirmed conversion value is not a payable.
 - **Stage 6 — admin operations UI:** implemented for placement creation/review, conversion validation/reversal, launch controls, and performance reporting.
 
-**Not implemented:** a transaction-safe reservation/release ledger, publisher payable ledger, publisher settlement or payouts, member offerwall inventory/reward allocation, self-service advertiser/publisher accounts, automated fraud scoring, or production provider postback onboarding.
+**Stage 7 ledger foundation:** an empty KES-only double-entry journal schema, account catalogue, idempotency key, deferred balance enforcement, append-only posted journal protection, and pure whole-KSh balance validation are now included in the draft. There are deliberately no journal-posting, reservation/release, payable-accrual, settlement, refund, wallet, or payout endpoints. The schema does not yet reconcile business-fund allocations or move money.
+
+**Still not implemented:** live transaction-safe reservation/release posting, publisher payable posting, publisher settlement or payouts, member offerwall inventory/reward allocation, self-service advertiser/publisher accounts, automated fraud scoring, or production provider postback onboarding.
 
 The current PR is still a draft and is not merged or deployed. No new payment link was created, no payment was collected by this work, and no member balance, withdrawal setting, PalPluss configuration or unrelated project was changed. Live operation still requires provider/legal approval, configured secrets, verified funds and independent review.
 
@@ -119,11 +121,12 @@ Define network roles, traffic policies, ledger separation, provider approvals an
 ### Stage 6 — admin operations
 - Admin UI for placement review, conversion validation, launch controls and performance reports.
 
-### Stage 7 — finance ledger and settlement groundwork (not implemented)
-- Design a separate, idempotent campaign reserve/release and publisher payable ledger.
-- Reconcile only against provider-confirmed funds and documented advertiser terms.
+### Stage 7 — finance ledger foundation (schema only; posting not implemented)
+- Create a separate KES-only account catalogue and double-entry journal schema.
+- Require unique idempotency keys, campaign/business-fund source references, deferred debit/credit balance checks and append-only posted evidence.
 - Keep publisher business payables separate from member wallets and member reward liabilities.
-- Require independent security, legal, accounting and payment-provider review before any payout implementation.
+- No journal posting, reserve/release movement, payable accrual, reconciliation or payout endpoint is enabled yet.
+- Before enabling posting, independently review the existing business-funds model, provider reconciliation, campaign budget allocation, reversal/dispute accounting, permissions and concurrency tests.
 
 ### Stage 8 — member inventory and reward allocation (not implemented)
 - Add member-facing campaign inventory only when advertiser and upstream-provider terms expressly allow the traffic model.
