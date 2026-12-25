@@ -222,7 +222,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    return json(res,{error:"Publisher application could not be updated."},503);
   }
  });
-}
+
 
 
  app.get("/api/my/publisher-analytics",auth,async(req,res)=>{
@@ -243,4 +243,5 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
   }catch(e){console.error("WORKHUB_PUBLISHER_ANALYTICS_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher analytics are temporarily unavailable."},503);}
  });
 
+}
 module.exports={ensurePublisherSchema,registerPublisherRoutes};
