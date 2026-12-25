@@ -57,3 +57,6 @@ This remains groundwork only. No allocation transition is currently exposed thro
 Advertiser reward funds are now tagged with a separate `campaign_only` funding scope. The schema migration labels existing business-fund records linked to advertiser invoices as campaign-only without changing their amounts or balances. New PalPluss-confirmed advertiser reward funds are created with that scope. Manual task publication and automatic task generation accept only `general` funds, preventing advertiser campaign budgets from being consumed by unrelated WORKHUB assignments.
 
 This is a funding-scope safeguard, not a reserve or settlement implementation. It does not move money, credit member wallets, or alter existing balances. Existing advertiser funds remain attached to their advertiser invoices and campaigns.
+
+
+Campaign draft creation also requires the linked reward fund to be tagged `campaign_only`, carry the exact advertiser invoice-derived external reference, and have a gross amount equal to the invoice reward budget. A funded invoice without this matching isolated fund cannot create a campaign draft.
