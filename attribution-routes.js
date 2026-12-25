@@ -136,7 +136,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const to = String(req.query.to || "").trim();
     const campaignId = String(req.query.campaignId || "").trim();
     const publisherId = String(req.query.publisherId || "").trim();
-    const validDate = value => !value || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")) && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value);
+    const validDate = value => !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")) && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value);
     if (!validDate(from) || !validDate(to) || (from && to && from > to)) return json(res, { error: "Enter a valid date range." }, 400);
     if ((campaignId && !/^[0-9a-f-]{36}$/i.test(campaignId)) || (publisherId && !/^[0-9a-f-]{36}$/i.test(publisherId))) return json(res, { error: "Campaign or publisher filter is invalid." }, 400);
     try {
