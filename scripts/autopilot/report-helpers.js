@@ -3,6 +3,16 @@
 const FAILED_CONCLUSIONS = new Set(["failure", "cancelled", "timed_out", "action_required"]);
 const ACTIVE_STATUSES = new Set(["queued", "in_progress", "waiting", "pending"]);
 
+function validateReportConfig({ repository, token }) {
+  if (repository !== "amjimmy254/workhub") {
+    throw new Error(`Refusing to inspect out-of-scope repository: ${repository || "missing"}`);
+  }
+  if (typeof token !== "string" || token.trim().length === 0) {
+    throw new Error("GITHUB_TOKEN is required");
+  }
+  return true;
+}
+
 function summarizeWorkflowRuns(workflowRuns, limit = 12) {
   const runs = Array.isArray(workflowRuns) ? workflowRuns.slice(0, limit) : [];
   return {
@@ -22,4 +32,4 @@ function formatWorkflowRun(run) {
   return `- [${name}](${url}) — ${status}/${conclusion}; ${event}; ${createdAt}`;
 }
 
-module.exports = { summarizeWorkflowRuns, formatWorkflowRun };
+module.exports = { validateReportConfig, summarizeWorkflowRuns, formatWorkflowRun };
