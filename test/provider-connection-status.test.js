@@ -108,3 +108,12 @@ test("member-facing ready status uses neutral activity language", () => {
   assert.equal(JSON.stringify(status).toLowerCase().includes("publisher"), false);
   assert.equal(JSON.stringify(status).toLowerCase().includes("advertiser"), false);
 });
+
+
+test("member-facing BitLabs unavailable message uses neutral wording", () => {
+  const source = require("node:fs").readFileSync(require.resolve("../provider-routes"), "utf8");
+  const match = source.match(/function bitlabsWallUrl[\\s\\S]*?function providerConnectionStatus/);
+  assert.ok(match);
+  assert.match(match[0], /This activity is not available yet/);
+  assert.doesNotMatch(match[0], /publisher|advertiser/i);
+});
