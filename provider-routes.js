@@ -209,6 +209,17 @@ function providerConnectionStatus(env = process.env) {
   };
 }
 
+
+function memberProviderConnectionStatus(env = process.env) {
+  const statuses = providerConnectionStatus(env);
+  for (const status of Object.values(statuses)) {
+    status.message = status.canLaunch
+      ? "Available. Review the activity details and terms before participating."
+      : "Not available yet. WORKHUB is completing the required checks.";
+  }
+  return statuses;
+}
+
 function pubscaleConfig() {
   return {
     secret: String(process.env.PUBSCALE_SECRET_KEY || "").trim(),
@@ -522,7 +533,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     }
   });
 
-  app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:providerConnectionStatus()}));
+  app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:memberProviderConnectionStatus()}));
 
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
@@ -870,4 +881,4 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   });
 }
 
-module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus,cpagripConfig,cpagripEventId,verifyCpagripPostback};
+module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus,memberProviderConnectionStatus,cpagripConfig,cpagripEventId,verifyCpagripPostback};
