@@ -287,7 +287,7 @@ test("admin webhook operations report fails closed when aggregate query fails",a
 
 test("credential issuance locks the same latest advertiser application selected by listing and revocation",()=>{
  const source=fs.readFileSync("attribution-routes.js","utf8");
- assert.match(source,/SELECT id,status FROM advertiser_campaign_requests WHERE member_id=\\$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE/);
- assert.doesNotMatch(source,/SELECT id,status FROM advertiser_campaign_requests WHERE member_id=\\$1 FOR UPDATE/);
- assert.match(source,/SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=\\$1 ORDER BY created_at DESC LIMIT 1/);
+ assert.ok(source.includes("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE"));
+ assert.ok(!source.includes("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 FOR UPDATE"));
+ assert.ok(source.includes("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1"));
 });
