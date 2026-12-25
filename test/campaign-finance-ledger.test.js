@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const {validateBalancedJournal,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
+const {validateBalancedJournal,validateCampaignFundingAllocation,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
 
 test("campaign finance journal validation accepts balanced whole-KSh double entries",()=>{
   const result=validateBalancedJournal(1250,[
@@ -42,4 +42,41 @@ test("finance ledger is schema-only and cannot post, reserve, settle or touch me
   assert.doesNotMatch(source,/app\.(post|patch|put|delete)\(/);
   assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions|app\.(post|patch|put|delete)\(/);
   assert.match(source,/deliberately exposes no posting/i);
+});
+
+test("campaign funding allocation proposal requires confirmed matching funding and stays within both budgets",()=>{
+  const proposal=validateCampaignFundingAllocation({
+    paymentStatus:"funded",campaignId:"campaign-1",paymentId:"invoice-1",
+    paymentBusinessFundId:"fund-1",campaignFundingId:"fund-1",
+    allocationAmountKes:8000,invoiceRewardBudgetKes:10000,campaignBudgetKes:9000
+  });
+  assert.equal(proposal.status,"proposed");
+  assert.equal(proposal.amountKes,8000);
+  assert.equal(proposal.currency,"KES");
+  assert.equal(proposal.financialBalancesChanged,false);
+  assert.throws(()=>validateCampaignFundingAllocation({
+    paymentStatus:"awaiting_payment",campaignId:"c",paymentId:"p",
+    paymentBusinessFundId:"f",campaignFundingId:"f",
+    allocationAmountKes:10,invoiceRewardBudgetKes:10,campaignBudgetKes:10
+  }),/provider-confirmed funded invoice/);
+  assert.throws(()=>validateCampaignFundingAllocation({
+    paymentStatus:"funded",campaignId:"c",paymentId:"p",
+    paymentBusinessFundId:"f1",campaignFundingId:"f2",
+    allocationAmountKes:10,invoiceRewardBudgetKes:10,campaignBudgetKes:10
+  }),/matching funding identifiers/);
+  assert.throws(()=>validateCampaignFundingAllocation({
+    paymentStatus:"funded",campaignId:"c",paymentId:"p",
+    paymentBusinessFundId:"f",campaignFundingId:"f",
+    allocationAmountKes:11,invoiceRewardBudgetKes:10,campaignBudgetKes:10
+  }),/cannot exceed/);
+});
+
+test("campaign-specific allocation schema is idempotent and separate from shared fund balances",()=>{
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/CREATE TABLE IF NOT EXISTS campaign_funding_allocations/);
+  assert.match(source,/campaign_id uuid NOT NULL UNIQUE/);
+  assert.match(source,/payment_id uuid NOT NULL UNIQUE/);
+  assert.match(source,/idempotency_key text NOT NULL UNIQUE/);
+  assert.match(source,/CREATE TABLE IF NOT EXISTS campaign_funding_allocation_events/);
+  assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions/);
 });
