@@ -4,15 +4,15 @@ const fs = require("node:fs");
 const { evaluateAgentTask } = require("./task-policy");
 
 function section(body, heading) {
-  const lines = body.split(/\\r?\\n/);
-  const headingIndex = lines.findIndex((line) => line.trim().toLowerCase() === `### ${heading}`.toLowerCase());
+  const lines = body.split(/\r?\n/);
+  const headingIndex = lines.findIndex((line) => line.trim().toLowerCase() === \`### \${heading}\`.toLowerCase());
   if (headingIndex < 0) return "";
   const contentLines = [];
   for (let index = headingIndex + 1; index < lines.length; index += 1) {
-    if (/^###\\s+/.test(lines[index])) break;
+    if (/^###\s+/.test(lines[index])) break;
     contentLines.push(lines[index]);
   }
-  return contentLines.join("\\n").trim();
+  return contentLines.join("\n").trim();
 }
 
 function parseTaskIssue(issue) {
