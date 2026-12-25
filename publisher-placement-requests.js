@@ -34,6 +34,8 @@ function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
  });
  app.post("/api/my/publisher-placement-requests",auth,limit,async(req,res)=>{
   try{
+   const origin=req.get("origin");
+   if(origin){let parsedOrigin;try{parsedOrigin=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsedOrigin.host!==req.get("host")||parsedOrigin.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
    const campaignId=String(req.body?.campaignId||"").trim(),propertyId=String(req.body?.propertyId||"").trim();
    const name=String(req.body?.placementName||"").trim().replace(/\\s+/g," ").slice(0,120);
    const description=String(req.body?.placementDescription||"").trim().slice(0,1600);
@@ -43,8 +45,10 @@ function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
    if(url.protocol!=="https:"||!url.hostname.includes(".")||url.username||url.password||url.port)return json(res,{error:"The destination must be a public HTTPS URL without credentials or a custom port."},400);
    const owner=await pool.query("SELECT a.id,a.status,x.status AS access_status FROM publisher_applications a JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
    if(!owner.rowCount||owner.rows[0].status!=="approved"||owner.rows[0].access_status!=="active")return json(res,{error:"An approved application and active Publisher workspace are required."},403);
-   const property=await pool.query("SELECT id FROM publisher_properties WHERE id=$1 AND application_id=$2 AND member_id=$3 AND verification_status='verified' AND review_status='approved'",[propertyId,owner.rows[0].id,req.user.id]);
+   const property=await pool.query("SELECT id,hostname FROM publisher_properties WHERE id=$1 AND application_id=$2 AND member_id=$3 AND verification_status='verified' AND review_status='approved'",[propertyId,owner.rows[0].id,req.user.id]);
    if(!property.rowCount)return json(res,{error:"Choose a property that has passed ownership verification and WORKHUB review."},403);
+   const propertyHost=String(property.rows[0].hostname||"").toLowerCase();
+   if(url.hostname.toLowerCase()!==propertyHost&&!url.hostname.toLowerCase().endsWith("."+propertyHost))return json(res,{error:"The destination must use the verified publisher domain or one of its subdomains."},400);
    const campaign=await pool.query("SELECT c.id,c.campaign_reference FROM advertiser_campaigns c JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes WHERE c.id=$1 AND c.status='approved' AND c.placement_scope IN ('publishers','both') AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)",[campaignId]);
    if(!campaign.rowCount)return json(res,{error:"This campaign is not currently eligible for publisher placement requests."},409);
    const r=await pool.query("INSERT INTO publisher_placement_requests(application_id,member_id,property_id,campaign_id,placement_name,placement_description,proposed_landing_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,status,created_at",[owner.rows[0].id,req.user.id,propertyId,campaignId,name,description,url.toString()]);
