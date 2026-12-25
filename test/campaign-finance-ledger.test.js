@@ -94,6 +94,9 @@ test("campaign allocation lifecycle requires distinct approval and only permits 
 test("database schema protects allocation identity, lifecycle, and append-only event history",()=>{
   const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
   assert.match(source,/workhub_guard_campaign_funding_allocation/);
+  assert.match(source,/AS \\$function\\\$/);
+  assert.match(source,/NEW\.approved_by IS DISTINCT FROM OLD\.approved_by/);
+  assert.match(source,/NEW\.approved_at IS DISTINCT FROM OLD\.approved_at/);
   assert.match(source,/Allocation approval requires a separate approver and timestamp/);
   assert.match(source,/Invalid campaign funding allocation state transition/);
   assert.match(source,/workhub_prevent_campaign_allocation_event_mutation/);
