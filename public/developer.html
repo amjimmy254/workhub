@@ -36,7 +36,7 @@ main{max-width:940px;margin:auto;padding:38px 20px 70px}.eyebrow{color:var(--tea
   "clickReference": "opaque-click-reference",
   "conversionEvent": "approved-event-name"
 }</pre>
-<p>All three values must be strings with at least three characters and no more than 200 characters. The event name must exactly match the conversion event configured for the approved campaign.</p>
+<p>All three values must be strings without surrounding whitespace or control characters. `eventId` and `clickReference` are limited to 128 characters; `conversionEvent` is limited to 80 characters. The JSON body must not exceed 4 KB and must contain only these three fields. The event name must exactly match the conversion event configured for the approved campaign.</p>
 <h3>Signature</h3>
 <p>WORKHUB verifies an HMAC-SHA256 signature over the exact compact JSON serialization of the fields in this order: <code>eventId</code>, <code>clickReference</code>, <code>conversionEvent</code>. Send the lowercase hexadecimal digest in the <code>x-workhub-signature</code> header. The optional <code>sha256=</code> prefix is accepted.</p>
 <p>Generate the signature on your trusted server only. Never embed the secret in frontend JavaScript, mobile apps, public repositories or URLs.</p>
@@ -81,10 +81,19 @@ console.log(response.status, result);</pre>
 <li><code>202</code> — accepted into the pending validation queue.</li>
 <li><code>400</code> — required fields or approved conversion event are invalid.</li>
 <li><code>401</code> — signature is invalid.</li>
-<li><code>409</code> — click is unknown, expired or already used; event is duplicated; or campaign limits have been reached.</li>
+<li><code>409</code> — click is unknown, expired or already used, or campaign limits have been reached.</li>
+<li><code>202</code> with <code>duplicate: true</code> — an exact retry of an already accepted event; the original conversion status is returned unchanged.</li>
 <li><code>503</code> — postback is not configured or processing is temporarily unavailable.</li>
 </ul>
 <p>A successful response means the event was received for validation. It does not mean the conversion is confirmed, and it does not create a member reward, publisher payable, settlement or payout.</p>
+</section>
+
+<section class="panel">
+<h2>Advertiser campaign reporting</h2>
+<p><strong>Method:</strong> <code>GET</code><br><strong>Endpoint:</strong> <code>https://workhub.co.ke/api/my/developer/report</code></p>
+<p>Available to an authenticated account with an approved advertiser application. The endpoint returns only campaigns belonging to that advertiser account, including campaign and launch status, clicks, conversions by validation status, and pending/confirmed conversion value for the selected period.</p>
+<p>Optional query parameters: <code>from=YYYY-MM-DD</code> and <code>to=YYYY-MM-DD</code>. Supply both together. The default period is the most recent 30 calendar days; the maximum requested range is 90 days. Results are limited to 200 campaigns.</p>
+<p>The report is read-only. Conversion values are attribution metrics only; they are not invoices, publisher payables, settlement instructions or member wallet credits. No campaign funding or financial ledger is changed by reading this report.</p>
 </section>
 
 <section class="panel">
