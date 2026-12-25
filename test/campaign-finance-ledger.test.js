@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const {validateBalancedJournal,validateCampaignFundingAllocation,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
+const {validateBalancedJournal,validateCampaignFundingAllocation,validateCampaignAllocationTransition,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
 
 test("campaign finance journal validation accepts balanced whole-KSh double entries",()=>{
   const result=validateBalancedJournal(1250,[
@@ -79,4 +79,23 @@ test("campaign-specific allocation schema is idempotent and separate from shared
   assert.match(source,/idempotency_key text NOT NULL UNIQUE/);
   assert.match(source,/CREATE TABLE IF NOT EXISTS campaign_funding_allocation_events/);
   assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions/);
+});
+
+test("campaign allocation lifecycle requires distinct approval and only permits forward transitions",()=>{
+  assert.deepEqual(validateCampaignAllocationTransition("proposed","allocated","admin-b","admin-a"),{
+    currentStatus:"proposed",nextStatus:"allocated",allowed:true
+  });
+  assert.throws(()=>validateCampaignAllocationTransition("proposed","allocated","admin-a","admin-a"),/different administrator/);
+  assert.throws(()=>validateCampaignAllocationTransition("allocated","proposed","admin-b","admin-a"),/Invalid campaign funding allocation state transition/);
+  assert.throws(()=>validateCampaignAllocationTransition("released","allocated","admin-b","admin-a"),/Invalid campaign funding allocation state transition/);
+  assert.throws(()=>validateCampaignAllocationTransition("proposed","cancelled",null,"admin-a"),/authenticated administrator/);
+});
+
+test("database schema protects allocation identity, lifecycle, and append-only event history",()=>{
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/workhub_guard_campaign_funding_allocation/);
+  assert.match(source,/Allocation approval requires a separate approver and timestamp/);
+  assert.match(source,/Invalid campaign funding allocation state transition/);
+  assert.match(source,/workhub_prevent_campaign_allocation_event_mutation/);
+  assert.match(source,/Campaign allocation events are append-only/);
 });
