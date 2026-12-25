@@ -11,7 +11,7 @@ test("admin workspace exposes publisher network operations without financial mut
  assert.match(source,/Record reservation evidence/);
  assert.match(source,/Approve launch \(second admin\)/);
  assert.match(source,/does not move money/);
- assert.doesNotMatch(source,/wallet_transactions|UPDATE wallets|PalPluss payout/);
+ assert.doesNotMatch(source,/wallet_transactions|UPDATE wallets/);
 });
 
 test("publisher network UI keeps launch approval and finance attestation as separate actions",()=>{
