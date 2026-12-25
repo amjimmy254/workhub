@@ -62,3 +62,5 @@ This is a funding-scope safeguard, not a reserve or settlement implementation. I
 Campaign draft creation also requires the linked reward fund to be tagged `campaign_only`, carry the exact advertiser invoice-derived external reference, and have a gross amount equal to the invoice reward budget. A funded invoice without this matching isolated fund cannot create a campaign draft.
 
 The read-only reconciliation now also verifies the `campaign_only` scope and lists any legacy WORKHUB task records still referencing campaign-only funds. These potential historical overlaps are surfaced for manual investigation only; the report does not alter task funding or balances.
+
+The general task funding queue now lists only `general` funds, matching the server-side publication and scheduler restrictions. Campaign-only funds remain available for campaign-specific reconciliation and are not exposed as selectable general task funding.
