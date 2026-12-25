@@ -126,6 +126,30 @@ footer a{color:var(--blue);text-decoration:none}
  <h3>Your campaign workspace</h3><p id="advertiserWorkspaceStatus" class="message" aria-live="polite"></p>
  <div id="advertiserRequestDetails" class="property-item"></div>
  <h3>Invoices and funding</h3><div id="advertiserPaymentList"></div>
+ <section id="advertiserCampaignBuilder" class="property-item hidden" aria-labelledby="campaignBuilderTitle">
+  <h3 id="campaignBuilderTitle">Prepare a campaign brief</h3>
+  <p>Available only for an approved advertiser request with a provider-confirmed funded campaign invoice. Initial self-service campaigns are limited to non-incentivized publisher traffic.</p>
+  <form id="advertiserCampaignForm">
+   <label for="campaignPaymentId">Funded campaign invoice</label><select id="campaignPaymentId" name="paymentId" required><option value="">Choose a funded invoice</option></select>
+   <label for="campaignName">Campaign name</label><input id="campaignName" name="campaignName" maxlength="140" minlength="4" required placeholder="e.g. Kenya customer registration">
+   <label for="campaignModel">Pricing model</label><select id="campaignModel" name="campaignModel" required><option value="">Choose a model</option><option value="CPA">CPA — action</option><option value="CPL">CPL — lead</option><option value="CPI">CPI — install</option><option value="CPE">CPE — engagement</option><option value="survey">Survey</option><option value="other">Other</option></select>
+   <label for="campaignEvent">What counts as a valid conversion?</label><textarea id="campaignEvent" name="conversionEvent" rows="2" minlength="10" maxlength="500" required placeholder="Describe the exact event that must be completed and verified."></textarea>
+   <label for="campaignCountries">Target countries (two-letter codes, comma separated)</label><input id="campaignCountries" name="targetCountries" required maxlength="120" placeholder="KE, UG, TZ">
+   <label for="campaignAudience">Audience and eligibility rules</label><textarea id="campaignAudience" name="audienceRules" rows="3" minlength="10" maxlength="1500" required placeholder="Who may participate, exclusions, age/geography requirements and other restrictions."></textarea>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="campaignReward">Reward per verified conversion (KSh)</label><input id="campaignReward" name="rewardPerConversionKes" type="number" min="1" step="1" required></div>
+    <div><label for="campaignCap">Maximum conversions</label><input id="campaignCap" name="maxConversions" type="number" min="1" max="1000000" step="1" required></div>
+   </div>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="campaignStart">Proposed start date</label><input id="campaignStart" name="startDate" type="date"></div>
+    <div><label for="campaignEnd">Proposed end date</label><input id="campaignEnd" name="endDate" type="date"></div>
+   </div>
+   <label for="campaignTerms">Campaign terms and participant requirements</label><textarea id="campaignTerms" name="campaignTerms" rows="4" minlength="80" maxlength="5000" required placeholder="Include the full steps, eligibility, evidence, privacy, duplicate/fraud rules and conditions for a valid conversion."></textarea>
+   <div class="notice"><strong>Review and activation are separate.</strong> Submitting creates a draft for WORKHUB review. It does not reserve funds, activate traffic, authorize incentivized/member traffic or initiate payouts. Any later launch requires separate WORKHUB approval.</div>
+   <div class="actions"><button class="btn" id="submitAdvertiserCampaign" type="submit">Submit campaign brief for review</button></div>
+   <div id="advertiserCampaignFormMessage" class="message" aria-live="polite"></div>
+  </form>
+ </section>
  <h3>Campaign review</h3><div id="advertiserCampaignList"></div>
 </div>
 </article>
@@ -358,10 +382,19 @@ function renderAdvertiserWorkspace(data){
  details.append(cell("p","Proposed budget: "+money(request.proposed_budget_kes)+" · Requested start: "+(request.target_start_date||"Not set")));
  if(request.admin_notes)details.append(cell("p","WORKHUB review note: "+request.admin_notes));
  const paymentRoot=$("advertiserPaymentList");paymentRoot.replaceChildren();
- for(const p of data.payments||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",p.external_reference+" · "+p.status));item.append(cell("p","Total: "+money(p.total_amount_kes)+" · Campaign budget: "+money(p.reward_budget_kes)+" · WORKHUB fee: "+money(p.workhub_fee_kes)));if(p.paid_at)item.append(cell("p","Provider-confirmed payment date: "+new Date(p.paid_at).toLocaleDateString("en-KE")));paymentRoot.append(item);}
+ const paymentSelect=$("campaignPaymentId");paymentSelect.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a funded invoice";paymentSelect.append(placeholder);
+ let fundedCount=0;
+ for(const p of data.payments||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",p.external_reference+" · "+p.status));item.append(cell("p","Total: "+money(p.total_amount_kes)+" · Campaign budget: "+money(p.reward_budget_kes)+" · WORKHUB fee: "+money(p.workhub_fee_kes)));if(p.paid_at)item.append(cell("p","Provider-confirmed payment date: "+new Date(p.paid_at).toLocaleDateString("en-KE")));paymentRoot.append(item);
+  if(p.id&&p.status==="funded"){const option=document.createElement("option");option.value=p.id;option.textContent=p.external_reference+" · funded reward budget "+money(p.reward_budget_kes);paymentSelect.append(option);fundedCount++;}
+ }
  if(!(data.payments||[]).length)paymentRoot.append(cell("p","No invoice has been issued. WORKHUB will confirm the agreed scope and pricing before requesting payment."));
+ const builder=$("advertiserCampaignBuilder");builder.classList.toggle("hidden",!(request.status==="approved"&&fundedCount>0));
+ if(request.status!=="approved")$("advertiserCampaignFormMessage").textContent="Campaign setup becomes available after WORKHUB approves your advertiser request.";
+ else if(!fundedCount)$("advertiserCampaignFormMessage").textContent="A provider-confirmed funded campaign invoice is required before you can prepare a campaign brief.";
+ else $("advertiserCampaignFormMessage").textContent="Select a funded invoice to begin. The reward cap cannot exceed its funded campaign budget.";
  const campaignRoot=$("advertiserCampaignList");campaignRoot.replaceChildren();
- for(const c of data.campaigns||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));item.append(cell("p","Review: "+c.status+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));if(c.admin_notes)item.append(cell("p","Review note: "+c.admin_notes));campaignRoot.append(item);}
+ for(const c of data.campaigns||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Rejected · see WORKHUB review note"})[c.status]||c.status;item.append(cell("p","Review: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));if(c.admin_notes)item.append(cell("p","Review note: "+c.admin_notes));campaignRoot.append(item);}
  if(!(data.campaigns||[]).length)campaignRoot.append(cell("p","Campaign setup will appear here after an invoice is confirmed funded and the campaign brief is prepared."));
 }
 async function loadAdvertiser(){
@@ -381,6 +414,21 @@ async function link(kind){
  catch(e){message.textContent=e.message;}
  finally{button.disabled=false;}
 }
+$("advertiserCampaignForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=$("advertiserCampaignForm"),button=$("submitAdvertiserCampaign"),message=$("advertiserCampaignFormMessage");
+ const countries=$("campaignCountries").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const payload={paymentId:$("campaignPaymentId").value,campaignName:$("campaignName").value.trim(),campaignModel:$("campaignModel").value,conversionEvent:$("campaignEvent").value.trim(),targetCountries:countries,audienceRules:$("campaignAudience").value.trim(),rewardPerConversionKes:Number($("campaignReward").value),maxConversions:Number($("campaignCap").value),startDate:$("campaignStart").value,endDate:$("campaignEnd").value,campaignTerms:$("campaignTerms").value.trim()};
+ button.disabled=true;message.textContent="Submitting your campaign brief for WORKHUB review…";
+ try{
+  const response=await fetch("/api/my/advertiser-campaigns",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({error:"Unexpected server response."}));
+  if(!response.ok)throw Error(result.error||"Campaign brief could not be submitted.");
+  message.textContent=result.message||"Campaign brief submitted for review.";
+  form.reset();await loadAdvertiser();
+ }catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;}
+});
 if(!token){$("signin").classList.remove("hidden");}
 else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");loadPublisher();loadAdvertiser();}
 document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
