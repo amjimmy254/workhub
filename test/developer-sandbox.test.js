@@ -37,9 +37,6 @@ test("sandbox schema stores only scoped synthetic event metadata", async () => {
   await ensureDeveloperSandboxSchema({ query: async sql => { queries.push(sql); return { rows: [] }; } });
   const schema = queries.join("\n");
   assert.match(schema, /UNIQUE\s*\(advertiser_request_id, event_id\)/);
-  assert.match(schema, /UNIQUE\s*\(advertiser_request_id, event_id\)/);
-  assert.match(schema, /UNIQUE\s*\(advertiser_request_id, event_id\)/);
-  assert.match(schema, /UNIQUE\s*\(advertiser_request_id, event_id\)/);
   assert.doesNotMatch(schema, /test_secret|signature|wallet_transactions|campaign_conversions/i);
 });
 
