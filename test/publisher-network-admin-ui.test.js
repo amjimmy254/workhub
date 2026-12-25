@@ -15,6 +15,7 @@ test("admin workspace exposes publisher network operations without financial mut
  assert.match(source,/Save validation/);
  assert.match(source,/querySelectorAll\("\[data-review-conversion\]"\)/);
  assert.match(source,/Record reservation evidence/);
+ assert.match(source,/Traffic remains disabled until posted campaign-ledger reserve journals cover the full budget/);
  assert.match(source,/Approve launch \(second admin\)/);
  assert.match(source,/does not move money/);
  assert.doesNotMatch(source,/wallet_transactions|UPDATE wallets/);
