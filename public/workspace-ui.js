@@ -933,7 +933,7 @@ document.head.appendChild(visualStyle);
  document.head.appendChild(workspacePolishStyle);
  const professionalRefreshLink=document.createElement("link");
  professionalRefreshLink.rel="stylesheet";
- professionalRefreshLink.href="/professional-refresh.css";
+ professionalRefreshLink.href="/professional-refresh.css?v=20261226-brandmark";
  document.head.appendChild(professionalRefreshLink);
  const shell=document.createElement("section");shell.id="whShell";shell.className="wh-shell";
  shell.innerHTML=`<header class="wh-head" aria-label="Member account header"><button class="wh-menu-toggle" id="whMenuToggle" type="button" aria-label="Open navigation menu" aria-controls="whNavigation" aria-expanded="false">☰</button><div class="wh-brand-block wh-account-identity"><h2 id="whGreeting">Welcome</h2><span id="whVerificationStatus" class="wh-verification-status" aria-live="polite">Checking account status…</span><p id="whHeaderUsername" class="wh-header-username"></p></div><div class="wh-header-actions"><button type="button" class="wh-header-action wh-header-notifications" data-wh="updates" aria-label="Notifications" title="Notifications"><span class="wh-header-icon" aria-hidden="true">♧</span><span class="wh-header-action-label">Notifications</span><b id="whHeaderNotificationCount" aria-live="polite" hidden></b></button><button type="button" class="wh-header-action wh-header-profile" data-wh="profile" aria-label="Open your profile" title="Profile and account"><span class="wh-header-avatar"><img id="whHeaderAvatarImage" alt="" hidden><span id="whHeaderAvatarFallback">M</span></span><span class="wh-header-profile-label">Account</span></button></div></header>
