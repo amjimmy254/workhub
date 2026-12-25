@@ -73,6 +73,10 @@ The current launch control still requires posted campaign_reserve less posted ca
 - Member wallet credit requires a separately authorized, idempotent wallet transaction linked to approved conversion and payable evidence. A journal must not directly mutate the member wallet.
 - Cash payout requires separate payout authorization, provider/M-Pesa confirmation, settlement reference, and reconciliation. No payout is initiated by this specification.
 
+## 4. Independent accountant review worksheet
+
+Use [the independent accountant review worksheet](accountant-review-publisher-ledger.md) to record the principal/agent conclusion, distributable revenue formula, recognition events, tax treatment, chart of accounts, reversal policy, and reviewer sign-off. No unresolved or conditional field should be treated as approved. The worksheet is a review aid, not an accounting opinion or authority to post entries.
+
 ## 4. Accepted commercial settlement decisions\n\nThe current product decisions are documented in [Publisher Commercial Settlement Rules](campaign-commercial-settlement-policy.md). They record monthly Net 30 publisher settlements, confirmed eligible conversions only, WORKHUB 30% / publisher pool 70%, and publisher-controlled member splits. These are commercial rules, not a signed accounting policy; the principal/agent analysis, distributable revenue base, fee allocation, recognition point, tax treatment and reversal accounting still require qualified written approval.\n\n## 4. Accounting decisions requiring qualified review
 
 Do not implement account mappings or production posting until a qualified accountant familiar with relevant Kenyan requirements and actual contracts has approved these decisions in writing:
