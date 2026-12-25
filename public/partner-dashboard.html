@@ -121,6 +121,12 @@ footer a{color:var(--blue);text-decoration:none}
 <p id="advertiserRef" class="reference"></p>
 <div class="actions"><button class="btn" id="linkAdvertiser" type="button">Link my request</button><a class="btn secondary" href="/advertise.html">Campaign requirements</a></div>
 <div id="advertiserMessage" class="message" aria-live="polite"></div>
+<div id="advertiserWorkspace" class="analytics-subpanel hidden">
+ <h3>Your campaign workspace</h3><p id="advertiserWorkspaceStatus" class="message" aria-live="polite"></p>
+ <div id="advertiserRequestDetails" class="property-item"></div>
+ <h3>Invoices and funding</h3><div id="advertiserPaymentList"></div>
+ <h3>Campaign review</h3><div id="advertiserCampaignList"></div>
+</div>
 </article>
 </section>
 <section id="partnerAnalytics" class="panel partner-section hidden">
@@ -309,9 +315,31 @@ $("propertyForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 $("publisherIntegrationForm").addEventListener("submit",async event=>{event.preventDefault();const button=$("submitIntegrationRequest");button.disabled=true;$("integrationMessage").textContent="Submitting your request for review…";try{const categories=[...document.querySelectorAll('input[name="integrationCategory"]:checked')].map(el=>el.value);const response=await fetch("/api/my/publisher-integration-requests",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({propertyId:$("integrationProperty").value,integrationMethod:$("integrationMethod").value,categories,trafficDetails:$("integrationTraffic").value,technicalNotes:$("integrationNotes").value})});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(!response.ok)throw Error(data.error||"Request could not be submitted.");$("integrationMessage").textContent=data.message;$("publisherIntegrationForm").reset();await loadPublisherIntegrationRequests();}catch(e){$("integrationMessage").textContent=e.message;}finally{button.disabled=false;}});
+function renderAdvertiserWorkspace(data){
+ const root=$("advertiserWorkspace");root.classList.remove("hidden");
+ const request=data.request,details=$("advertiserRequestDetails");details.replaceChildren();
+ details.append(cell("h3",request.business_name+" · "+request.request_reference));
+ details.append(cell("p","Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
+ details.append(cell("p","Objective: "+request.campaign_objective));
+ details.append(cell("p","Target audience: "+request.target_audience));
+ details.append(cell("p","Proposed budget: "+money(request.proposed_budget_kes)+" · Requested start: "+(request.target_start_date||"Not set")));
+ if(request.admin_notes)details.append(cell("p","WORKHUB review note: "+request.admin_notes));
+ const paymentRoot=$("advertiserPaymentList");paymentRoot.replaceChildren();
+ for(const p of data.payments||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",p.external_reference+" · "+p.status));item.append(cell("p","Total: "+money(p.total_amount_kes)+" · Campaign budget: "+money(p.reward_budget_kes)+" · WORKHUB fee: "+money(p.workhub_fee_kes)));if(p.paid_at)item.append(cell("p","Provider-confirmed payment date: "+new Date(p.paid_at).toLocaleDateString("en-KE")));paymentRoot.append(item);}
+ if(!(data.payments||[]).length)paymentRoot.append(cell("p","No invoice has been issued. WORKHUB will confirm the agreed scope and pricing before requesting payment."));
+ const campaignRoot=$("advertiserCampaignList");campaignRoot.replaceChildren();
+ for(const c of data.campaigns||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));item.append(cell("p","Review: "+c.status+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));if(c.admin_notes)item.append(cell("p","Review note: "+c.admin_notes));campaignRoot.append(item);}
+ if(!(data.campaigns||[]).length)campaignRoot.append(cell("p","Campaign setup will appear here after an invoice is confirmed funded and the campaign brief is prepared."));
+}
 async function loadAdvertiser(){
- try{const d=await api("/api/my/advertiser-request");setStatus("advertiserStatus",d.request?statusText(d.request.status,"advertiser"):"No request linked");$("advertiserRef").textContent=d.request?"Reference: "+d.request.request_reference:"";if(d.request)loadPartnerAnalytics("advertiser");}
- catch(e){$("advertiserMessage").textContent=e.message;}
+ try{
+  const d=await api("/api/my/advertiser-workspace");
+  if(!d.request){setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}
+  setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
+  $("advertiserRef").textContent="Reference: "+d.request.request_reference;
+  $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
+  renderAdvertiserWorkspace(d);loadPartnerAnalytics("advertiser");
+ }catch(e){$("advertiserMessage").textContent=e.message;}
 }
 async function link(kind){
  const pub=kind==="publisher",button=$(pub?"linkPublisher":"linkAdvertiser"),message=$(pub?"publisherMessage":"advertiserMessage"),path=pub?"/api/my/publisher-application/link":"/api/my/advertiser-request/link";
