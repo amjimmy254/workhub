@@ -25,3 +25,19 @@ Funded invoices without campaigns are reported for review; they are not automati
 
 ## Not implemented by this stage
 No ledger posting, fund allocation, reserve/release movement, payable accrual, member reward, settlement, refund, chargeback, or payout is performed or enabled.
+
+
+# Stage 8 — campaign-specific allocation foundation
+
+The finance ledger schema now includes two campaign-specific tables:
+
+- `campaign_funding_allocations`: one allocation proposal per campaign and per advertiser invoice, linked to the exact campaign, funded payment, and business-fund record. It uses KES whole amounts, unique idempotency keys, and separate proposer/approver identities.
+- `campaign_funding_allocation_events`: append-oriented event evidence for proposals, approvals, releases, and cancellations, with unique idempotency keys and actor/evidence references.
+
+A pure validation helper accepts an allocation proposal only when the invoice is provider-confirmed as funded, the invoice and campaign reference the same business-fund ID, and the proposed amount is within both the invoice reward budget and campaign budget.
+
+## Stage 8 boundaries
+
+This is schema and validation groundwork only. It creates no allocation records, posts no journal, changes no launch control, and does not reserve or release funds. It does not read or decrement the shared `business_funds.available_amount` aggregate. No public or admin mutation endpoint is added. No member wallet or payout path is involved.
+
+The next review must implement transactional posting only after confirming exact database constraints and a campaign-specific available-funds source. It must lock the relevant invoice/campaign/allocation rows, enforce idempotency inside one database transaction, post balanced journals, and maintain two-person approval. Provider reversals and release accounting must be handled before enabling launch.
