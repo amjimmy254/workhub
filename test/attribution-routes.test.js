@@ -62,6 +62,25 @@ test("postback retries return the original conversion for an exact previously ac
  assert.match(source,/The original result is unchanged/);
 });
 
+
+test("postback rejects unexpected fields and oversized identifiers before database access", async () => {
+  const previous = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET = "test-secret-that-is-long-enough-for-hmac";
+  try {
+    const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+    const handler = harness(pool)["POST /api/postbacks/advertiser/conversion"].at(-1);
+    const extra = response();
+    await handler({ body: { eventId: "evt-1", clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration", memberEmail: "private@example.com" }, get: () => "" }, extra);
+    assert.equal(extra.statusCode, 400);
+    const oversized = response();
+    await handler({ body: { eventId: "x".repeat(129), clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration" }, get: () => "" }, oversized);
+    assert.equal(oversized.statusCode, 400);
+  } finally {
+    if (previous !== undefined) process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET = previous;
+    else delete process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  }
+});
+
 test("postback HMAC uses a stable, explicit field order", () => {
   const secret = "test-secret-that-is-long-enough-for-hmac";
   const payload = { eventId: "evt-1", clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration" };
