@@ -88,45 +88,50 @@ The current PR is still a draft and is not merged or deployed. No new payment li
 
 ## Delivery stages
 
+### Stage 0 — architecture and safeguards
+Define network roles, traffic policies, ledger separation, provider approvals and launch gates.
 
-### Stage 0 — Architecture and safeguards (this document)
-Document roles, event lifecycle, ledger separation, existing-system boundaries, and launch gates. No runtime or payment behavior changes.
+### Stage 1 — publisher onboarding foundation
+- Publisher application intake and private manual review.
+- Property ownership, traffic sources, countries, placements and privacy disclosures.
+- Approval does not create publisher login credentials or authorize traffic.
 
-### Stage 1 — Advertiser and publisher onboarding foundation
-- Add publisher application intake and a private admin review queue.
-- Extend advertiser onboarding from enquiry to a verified advertiser profile only after manual checks.
-- Capture business identity, website/app ownership, traffic sources, countries, placement types, and consent/disclosures.
-- Add role-specific access controls; do not grant publisher permissions based on a member-supplied role field.
-- No campaign serving, click tracking, conversion credit, or payouts in this stage.
+### Stage 2 — advertiser and campaign management
+- Advertiser enquiry review, campaign briefs, budgets, conversion definitions and terms.
+- Payment-link creation remains locked behind the existing explicit PalPluss/KYC/collection approval switches.
+- Campaign approval and provider-confirmed funding are separate prerequisites.
 
-### Stage 2 — Campaign management and funding
-- Add campaign drafts, versioned terms, budgets, caps, approved countries, placements, and review states.
-- Require advertiser acceptance of the final campaign terms.
-- Require reconciled collected funds or documented, approved credit before a campaign can be activated.
-- Reserve the full maximum payable budget before launch.
-- No automatic member reward or publisher payable on a campaign draft.
+### Stage 3 — attribution and conversion validation
+- Opaque tracking tokens, hashed storage, click references, signed postbacks and deduplication.
+- Country, date, placement, click-expiry and conversion-cap checks.
+- Pending conversion queue with manual confirmation, rejection and reversal.
 
-### Stage 3 — Attribution and conversion validation
-- Issue opaque click references and store attribution server-side.
-- Add signed postback endpoints and provider-specific adapters.
-- Enforce campaign/placement matching, time windows, caps, rate limits, event idempotency, fraud flags, pending/confirmed/reversed states, and audit trails.
-- Keep all events pending until validation and funding reconciliation; callbacks never directly move cash or member balances.
+### Stage 4 — controlled launch gate
+- Require approved campaign, provider-confirmed funding and an approved publisher placement.
+- Record finance reservation evidence only after funds are independently ring-fenced.
+- Require a different administrator to approve live launch.
+- This is an attestation gate, not an automated reservation ledger.
 
-### Stage 4 — Publisher reporting and settlement
-- Show publisher clicks, valid conversions, pending/approved/reversed values, and statements.
-- Reconcile advertiser receivables and publisher payables.
-- Add separate publisher payout onboarding, authorization, fees, approvals, and test mode.
-- No publisher payout until payment-provider permission, legal review, and reconciliation controls are verified.
+### Stage 5 — publisher reporting
+- Read-only click and conversion reporting by publisher, campaign and placement.
+- Reporting values do not create publisher payables or member rewards.
 
-### Stage 5 — Member offerwall and reward allocation
-- Add WORKHUB member-facing campaign inventory only for campaigns whose terms explicitly permit the member traffic and reward model.
-- Distinguish member rewards from publisher commission and WORKHUB fee.
-- Reserve the member reward budget before showing a payable offer.
-- Credit existing member earnings only through the established audited wallet/ledger workflow after valid conversion approval and confirmed funding.
+### Stage 6 — admin operations
+- Admin UI for placement review, conversion validation, launch controls and performance reports.
 
-### Stage 6 — Scale and optimization
-- Country and currency expansion, advertiser APIs, publisher SDKs, campaign analytics, anomaly detection, dispute tooling, tax statements, and service-level monitoring.
-- Scale only after shared rate limiting, queueing, reconciliation, incident response, and security reviews are in place.
+### Stage 7 — finance ledger and settlement groundwork (not implemented)
+- Design a separate, idempotent campaign reserve/release and publisher payable ledger.
+- Reconcile only against provider-confirmed funds and documented advertiser terms.
+- Keep publisher business payables separate from member wallets and member reward liabilities.
+- Require independent security, legal, accounting and payment-provider review before any payout implementation.
+
+### Stage 8 — member inventory and reward allocation (not implemented)
+- Add member-facing campaign inventory only when advertiser and upstream-provider terms expressly allow the traffic model.
+- Define a separately funded member reward budget and use existing audited wallet workflows only after approvals.
+- Do not treat publisher commission as member reward funding.
+
+### Stage 9 — scale and optimization (not implemented)
+- Provider adapters, fraud and anomaly review, dispute tooling, country expansion, tax statements and operational monitoring.
 
 ## Required acceptance tests before any live launch
 
