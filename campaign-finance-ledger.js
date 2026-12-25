@@ -62,6 +62,30 @@ function validateJournalApproval(input) {
   return Object.freeze({ createdBy, approvedBy, approvalReference, approved: true, financialBalancesChanged: false });
 }
 
+function validateJournalPosting(input) {
+  const createdBy = String(input?.createdBy || "").trim();
+  const approvedBy = String(input?.approvedBy || "").trim();
+  const postedBy = String(input?.postedBy || "").trim();
+  if (!createdBy || !approvedBy || !postedBy) throw new Error("Journal creator, approver and poster are required.");
+  if (createdBy === approvedBy || createdBy === postedBy || approvedBy === postedBy) {
+    throw new Error("Journal creator, approver and poster must be three different administrators.");
+  }
+  return Object.freeze({ createdBy, approvedBy, postedBy, postingAuthorized: true, financialBalancesChanged: false });
+}
+
+function validateCampaignAllocationRelease(input) {
+  const createdBy = String(input?.createdBy || "").trim();
+  const releasedBy = String(input?.releasedBy || "").trim();
+  const releaseApprovedBy = String(input?.releaseApprovedBy || "").trim();
+  const approvalReference = String(input?.releaseApprovalReference || "").trim();
+  if (!createdBy || !releasedBy || !releaseApprovedBy) throw new Error("Allocation creator, release approver and releaser are required.");
+  if (createdBy === releasedBy || createdBy === releaseApprovedBy || releasedBy === releaseApprovedBy) {
+    throw new Error("Allocation creator, release approver and releaser must be three different administrators.");
+  }
+  if (approvalReference.length < 8 || approvalReference.length > 300) throw new Error("A verifiable reserve-release approval evidence reference is required.");
+  return Object.freeze({ createdBy, releasedBy, releaseApprovedBy, approvalReference, releaseAuthorized: true, financialBalancesChanged: false });
+}
+
 function validateCampaignFundingAllocation(input) {
   const paymentStatus = String(input?.paymentStatus || "");
   const campaignId = String(input?.campaignId || "").trim();
@@ -237,8 +261,8 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
         RAISE EXCEPTION 'Journal approval evidence must be complete' USING ERRCODE='23514';
       END IF;
       IF NEW.status='posted' AND (NEW.approved_by IS NULL OR NEW.approved_at IS NULL OR
-         NEW.posted_by IS NULL OR NEW.posted_at IS NULL OR NEW.posted_by=NEW.created_by) THEN
-        RAISE EXCEPTION 'Posting requires independent finance approval and a non-creator poster' USING ERRCODE='23514';
+         NEW.posted_by IS NULL OR NEW.posted_at IS NULL OR NEW.posted_by=NEW.created_by OR NEW.posted_by=NEW.approved_by) THEN
+        RAISE EXCEPTION 'Posting requires creator, approver and poster to be three different administrators' USING ERRCODE='23514';
       END IF;
       RETURN NEW;
     END;
@@ -267,6 +291,22 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
       CHECK((status='allocated' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) OR status<>'allocated')
     )
   `);
+  await pool.query("ALTER TABLE campaign_funding_allocations ADD COLUMN IF NOT EXISTS released_by uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE campaign_funding_allocations ADD COLUMN IF NOT EXISTS release_approved_by uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE campaign_funding_allocations ADD COLUMN IF NOT EXISTS release_approved_at timestamptz");
+  await pool.query("ALTER TABLE campaign_funding_allocations ADD COLUMN IF NOT EXISTS release_approval_reference text");
+  await pool.query(`
+    DO $release_migration$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='campaign_funding_allocation_release_evidence_complete') THEN
+        ALTER TABLE campaign_funding_allocations ADD CONSTRAINT campaign_funding_allocation_release_evidence_complete
+          CHECK(status <> 'released' OR
+            (released_at IS NOT NULL AND released_by IS NOT NULL AND release_approved_by IS NOT NULL AND
+             release_approved_at IS NOT NULL AND length(trim(release_approval_reference)) BETWEEN 8 AND 300 AND
+             released_by <> created_by AND release_approved_by <> created_by AND released_by <> release_approved_by)) NOT VALID;
+      END IF;
+    END $release_migration$;
+  `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_funding_allocations_fund_idx ON campaign_funding_allocations(business_fund_id,status)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_funding_allocation_events (
@@ -293,12 +333,20 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
          NEW.created_by IS DISTINCT FROM OLD.created_by OR
          (OLD.status <> 'proposed' AND NEW.approved_by IS DISTINCT FROM OLD.approved_by) OR
          (OLD.status <> 'proposed' AND NEW.approved_at IS DISTINCT FROM OLD.approved_at) OR
-         (OLD.status <> 'allocated' AND NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+         (OLD.status <> 'allocated' AND (NEW.released_at IS DISTINCT FROM OLD.released_at OR
+          NEW.released_by IS DISTINCT FROM OLD.released_by OR
+          NEW.release_approved_by IS DISTINCT FROM OLD.release_approved_by OR
+          NEW.release_approved_at IS DISTINCT FROM OLD.release_approved_at OR
+          NEW.release_approval_reference IS DISTINCT FROM OLD.release_approval_reference)) THEN
         RAISE EXCEPTION 'Campaign allocation identity and amount are immutable' USING ERRCODE='55000';
       END IF;
       IF NEW.status IS NOT DISTINCT FROM OLD.status AND
          (NEW.approved_by IS DISTINCT FROM OLD.approved_by OR NEW.approved_at IS DISTINCT FROM OLD.approved_at OR
-          NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
+          NEW.released_at IS DISTINCT FROM OLD.released_at OR
+          NEW.released_by IS DISTINCT FROM OLD.released_by OR
+          NEW.release_approved_by IS DISTINCT FROM OLD.release_approved_by OR
+          NEW.release_approved_at IS DISTINCT FROM OLD.release_approved_at OR
+          NEW.release_approval_reference IS DISTINCT FROM OLD.release_approval_reference) THEN
         RAISE EXCEPTION 'Allocation approval and release metadata can change only during a valid state transition' USING ERRCODE='55000';
       END IF;
       IF NEW.status IS DISTINCT FROM OLD.status THEN
@@ -312,7 +360,12 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
             RAISE EXCEPTION 'Cancelled proposal cannot carry approval or release metadata' USING ERRCODE='23514';
           END IF;
         ELSIF OLD.status='allocated' AND NEW.status='released' THEN
-          IF NEW.released_at IS NULL THEN RAISE EXCEPTION 'Allocation release requires a timestamp' USING ERRCODE='23514'; END IF;
+          IF NEW.released_at IS NULL OR NEW.released_by IS NULL OR NEW.release_approved_by IS NULL OR
+             NEW.release_approved_at IS NULL OR length(trim(COALESCE(NEW.release_approval_reference,''))) NOT BETWEEN 8 AND 300 OR
+             NEW.released_by=OLD.created_by OR NEW.release_approved_by=OLD.created_by OR
+             NEW.released_by=NEW.release_approved_by THEN
+            RAISE EXCEPTION 'Allocation release requires independent three-party approval, releaser and evidence' USING ERRCODE='23514';
+          END IF;
         ELSE RAISE EXCEPTION 'Invalid campaign funding allocation state transition: % -> %',OLD.status,NEW.status USING ERRCODE='23514';
         END IF;
       END IF;
@@ -431,4 +484,4 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   `);
 }
 
-module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateJournalApproval, validateCampaignFundingAllocation, prepareCampaignAllocationPreview, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateJournalApproval, validateJournalPosting, validateCampaignAllocationRelease, validateCampaignFundingAllocation, prepareCampaignAllocationPreview, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
