@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("crypto");
+const fs = require("fs");
 const { registerAttributionRoutes } = require("../attribution-routes");
 
 function harness(pool) {
