@@ -218,6 +218,20 @@ footer{padding-bottom:16px}
   </div>
   <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
   <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
+ 
+  <section class="property-item" aria-labelledby="publisherDetailedReportTitle">
+   <h4 id="publisherDetailedReportTitle">Placement performance report</h4>
+   <p>View recorded clicks and conversion statuses for approved placements over a selected period. Impressions are not tracked in this report.</p>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="publisherReportFrom">From</label><input id="publisherReportFrom" type="date"></div>
+    <div><label for="publisherReportTo">To</label><input id="publisherReportTo" type="date"></div>
+   </div>
+   <div class="actions"><button class="btn secondary" id="loadPublisherDetailedReport" type="button">Load placement report</button><button class="btn secondary" id="exportPublisherDetailedReport" type="button" disabled>Download CSV</button></div>
+   <div id="publisherDetailedReportStatus" class="message" aria-live="polite"></div>
+   <div id="publisherDetailedReportTable" class="analytics-table-wrap"></div>
+   <p class="analytics-note">Confirmed conversion value is a reporting metric only—not a payable balance, invoice or settlement instruction. No impression estimate is shown because impressions are not recorded.</p>
+  </section>
+
   <p class="analytics-note">Confirmed conversion value is reporting information only. It is not a payable balance, invoice or proof of settlement. Pending conversions are excluded from confirmed value.</p>
  </div>
  <div id="advertiserAnalyticsPanel" class="analytics-subpanel hidden">
@@ -374,6 +388,52 @@ $("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
  }catch(e){status.textContent=e.message;$("advertiserDetailedReportMetrics").replaceChildren();$("advertiserDetailedReportTable").replaceChildren();}
  finally{button.disabled=false;}
 });
+
+let publisherDetailedReportRows=[];
+function publisherReportCsvCell(value){
+ const raw=String(value??"");
+ const safe=/^[=+@\\-\\t\\r]/.test(raw)?"'"+raw:raw;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
+async function loadPublisherDetailedReport(){
+ const from=$("publisherReportFrom").value,to=$("publisherReportTo").value;
+ const button=$("loadPublisherDetailedReport"),status=$("publisherDetailedReportStatus");
+ if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
+ if((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000>89){status.textContent="The reporting period cannot exceed 90 days.";return;}
+ button.disabled=true;status.textContent="Loading approved placement activity…";
+ try{
+  const data=await api("/api/my/publisher-performance-report?"+new URLSearchParams({from,to}).toString());
+  publisherDetailedReportRows=data.rows||[];
+  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+publisherDetailedReportRows.length+" approved placements · Impressions: "+(data.impressions?.label||"Not tracked")+".";
+  analyticsTable("publisherDetailedReportTable",[
+   {key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},
+   {key:"clicks",label:"Clicks"},{key:"conversions_received",label:"Received"},
+   {key:"conversions_pending",label:"Pending"},{key:"conversions_confirmed",label:"Confirmed"},
+   {key:"conversions_rejected",label:"Rejected"},{key:"conversions_reversed",label:"Reversed"},
+   {key:"confirmed_conversion_value_kes",label:"Confirmed value",format:money}
+  ],publisherDetailedReportRows);
+  $("exportPublisherDetailedReport").disabled=!publisherDetailedReportRows.length;
+ }catch(e){status.textContent=e.message;publisherDetailedReportRows=[];$("publisherDetailedReportTable").replaceChildren();$("exportPublisherDetailedReport").disabled=true;}
+ finally{button.disabled=false;}
+}
+$("publisherReportFrom").value=reportDateOffset(29);
+$("publisherReportTo").value=new Date().toISOString().slice(0,10);
+$("loadPublisherDetailedReport").addEventListener("click",loadPublisherDetailedReport);
+$("exportPublisherDetailedReport").addEventListener("click",()=>{
+ if(!publisherDetailedReportRows.length)return;
+ const columns=[
+  ["Campaign","campaign_name"],["Placement","placement_name"],["Placement reference","placement_reference"],
+  ["Clicks","clicks"],["Conversions received","conversions_received"],["Pending","conversions_pending"],
+  ["Confirmed","conversions_confirmed"],["Rejected","conversions_rejected"],["Reversed","conversions_reversed"],
+  ["Confirmed conversion value KES","confirmed_conversion_value_kes"]
+ ];
+ const lines=[columns.map(x=>publisherReportCsvCell(x[0])).join(","),
+  ...publisherDetailedReportRows.map(row=>columns.map(x=>publisherReportCsvCell(row[x[1]])).join(","))];
+ const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="workhub-publisher-placement-report.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+});
+
 async function loadPublisher(){
  try{
   let d=await api("/api/my/publisher-application");
