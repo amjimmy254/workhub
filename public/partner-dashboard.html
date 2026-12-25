@@ -132,6 +132,13 @@ footer{padding-bottom:16px}
 .campaign-preview dt{color:#71818d;font-size:11px;font-weight:750}
 .campaign-preview dd{margin:0;color:#304b5a;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap}
 .campaign-preview .preview-disclaimer{margin:12px 0 0;color:#71818d;font-size:11px}
+.campaign-status-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0 15px}
+.campaign-status-stage{min-width:0;padding:9px 10px;border:1px solid #e0e8ed;border-radius:9px;background:#f7f9fa;color:#71818d;font-size:10px;font-weight:750;line-height:1.4}
+.campaign-status-stage.is-complete{border-color:#cfe5d9;background:#f3f9f5;color:#34745e}
+.campaign-status-stage.is-current{border-color:#c9dce7;background:#f0f6f9;color:#315f7d}
+.campaign-status-stage.is-action{border-color:#ead6ce;background:#fff7f4;color:#965844}
+.campaign-status-stage span{display:block;margin-bottom:3px;font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:420px){.campaign-status-track{gap:5px}.campaign-status-stage{padding:8px 6px;font-size:9px}}
 @media(max-width:520px){.campaign-preview dl{grid-template-columns:1fr;gap:3px}.campaign-preview dd{margin-bottom:8px}}
 @media(max-width:620px){.campaign-guidance{padding:13px}.campaign-guidance ul{padding-left:17px}}
 </style>
@@ -757,6 +764,16 @@ function renderAdvertiserWorkspace(data){
   item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));
   const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Changes or clarification required · see review note"})[c.status]||c.status;
   item.append(cell("p","Review status: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));
+  const stageNames=["Brief received","WORKHUB review","Launch checks"];
+  const stageIndex=({draft:0,reviewing:1,approved:2,rejected:1})[c.status]??0;
+  const track=document.createElement("div");track.className="campaign-status-track";track.setAttribute("role","list");track.setAttribute("aria-label","Campaign progress");
+  stageNames.forEach((name,index)=>{
+   const stage=document.createElement("div");stage.className="campaign-status-stage"+(index<stageIndex?" is-complete":index===stageIndex?(c.status==="rejected"?" is-action":" is-current"):"");
+   stage.setAttribute("role","listitem");
+   const state=document.createElement("span");state.textContent=index<stageIndex?"Complete":index===stageIndex?(c.status==="rejected"?"Action needed":"Current"):"Next";
+   stage.append(state,document.createTextNode(name));track.append(stage);
+  });
+  item.append(track);
   const nextStep=({draft:"WORKHUB has received your brief. Wait for the review decision; avoid submitting a duplicate campaign.",reviewing:"Your brief is being assessed. Check the review note for any requested clarification.",approved:"Your campaign brief is approved, but it is not live. Separate launch, placement, reserve and tracking checks must still pass.",rejected:"Read the reviewer note carefully. Contact publisher support through the Help Centre if the requested correction or resubmission path is unclear. A rejected brief is not automatically editable or resubmitted."})[c.status]||"Check the review note below or contact support for the next step.";
   item.append(cell("p","Next step: "+nextStep));
   item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));
