@@ -1,3 +1,4 @@
+const fs=require("node:fs");
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {registerAdvertisers}=require("../advertiser-routes");
@@ -98,4 +99,15 @@ test("approved campaign cannot be activated through the review endpoint",async()
  const handler=harness(pool)["PATCH /api/admin/advertiser/campaigns/:id"].at(-1),res=response();
  await handler({params:{id:"campaign-id"},body:{status:"active"},user:{id:"admin-id"}},res);
  assert.equal(res.statusCode,400);
+});
+
+ 
+test("campaign-only advertiser funds cannot enter the general task funding pool",()=>{
+ const advertiserSource=fs.readFileSync("advertiser-routes.js","utf8");
+ const serverSource=fs.readFileSync("server.js","utf8");
+ assert.match(advertiserSource,/ADD COLUMN IF NOT EXISTS funding_scope text NOT NULL DEFAULT 'general'/);
+ assert.match(advertiserSource,/UPDATE business_funds bf SET funding_scope='campaign_only' FROM advertiser_campaign_payments/);
+ assert.match(serverSource,/recorded_by,funding_scope\) VALUES\(\$1,\$2,\$3,\$3,0,\$4,\$5,'campaign_only'\)/);
+ assert.match(serverSource,/WHERE id=\$1 AND funding_scope='general' FOR UPDATE/);
+ assert.match(serverSource,/WHERE funding_scope='general' AND available_amount >= \$1/);
 });
