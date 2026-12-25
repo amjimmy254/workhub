@@ -49,3 +49,19 @@ test("public publisher and advertiser forms only submit review requests, not rol
  assert.doesNotMatch(publisher,/INSERT INTO members/);
  assert.doesNotMatch(advertiser,/INSERT INTO members/);
 });
+
+test("partner status workspace links applications only to verified signed-in member endpoints",()=>{
+ const page=fs.readFileSync("public/partner-dashboard.html","utf8");
+ const publisher=fs.readFileSync("publisher-routes.js","utf8");
+ const advertiser=fs.readFileSync("advertiser-routes.js","utf8");
+ assert.match(page,/localStorage\.getItem\("workhub_token"\)/);
+ assert.match(page,/\/api\/my\/publisher-application\/link/);
+ assert.match(page,/\/api\/my\/advertiser-request\/link/);
+ assert.match(page,/does not grant Publisher or Advertiser privileges/i);
+ assert.match(publisher,/ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members\(id\)/);
+ assert.match(advertiser,/ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members\(id\)/);
+ assert.match(publisher,/lower\(contact_email\)=lower\(\$2\)/);
+ assert.match(advertiser,/lower\(contact_email\)=lower\(\$2\)/);
+ assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",auth,/);
+ assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",auth,/);
+});
