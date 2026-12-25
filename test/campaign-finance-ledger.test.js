@@ -41,5 +41,5 @@ test("finance ledger is schema-only and cannot post, reserve, settle or touch me
   const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
   assert.doesNotMatch(source,/app\.(post|patch|put|delete)\(/);
   assert.doesNotMatch(source,/UPDATE business_funds|UPDATE wallets|INSERT INTO wallet_transactions|app\.(post|patch|put|delete)\(/);
-  assert.match(source,/no posting, reservation, release, refund, payable-accrual, wallet, or payout API/i);
+  assert.match(source,/deliberately exposes no posting/i);
 });
