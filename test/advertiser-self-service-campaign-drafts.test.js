@@ -25,6 +25,6 @@ test("advertiser campaign reward cap cannot exceed funded campaign budget",async
  await h({body:payload({rewardPerConversionKes:200,maxConversions:30}),user:{id:"member-id"}},res);assert.equal(res.statusCode,400);assert.match(res.body.error,/cannot exceed/i);
 });
 test("advertiser self-service draft requires approved request and funded campaign-only payment",async()=>{
- const pool={query:async(sql)=>sql.startsWith("SELECT p.*")?{rows:[{...funded(),request_status:"reviewing"}]}:{rows:[],rowCount:1};const h=harness(pool)["POST /api/my/advertiser-campaigns"].at(-1),res=response();
+ const pool={query:async(sql)=>sql.startsWith("SELECT p.*")?{rows:[{...funded(),request_status:"reviewing"}]}:{rows:[],rowCount:1}};const h=harness(pool)["POST /api/my/advertiser-campaigns"].at(-1),res=response();
  await h({body:payload(),user:{id:"member-id"}},res);assert.equal(res.statusCode,409);assert.match(res.body.error,/approved/i);
 });
