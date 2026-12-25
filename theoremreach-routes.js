@@ -132,8 +132,9 @@ async function autoCreditTheoremReach(db, transactionId, ledger) {
 }
 
 function registerTheoremReach(app, { pool, tx, auth, ledger }) {
-  app.get("/api/my/theoremreach-wall", auth, async (req, res) => {
+  app.post("/api/my/theoremreach-wall", auth, async (req, res) => {
     try {
+      if (req.body?.consentAccepted !== true) return res.status(400).json({ error: "Please review TheoremReach's privacy notice and provide consent before opening surveys." });
       const env = process.env;
       const partnerId = String(env.THEOREMREACH_PARTNER_ID || env.THEOREMREACH_PLACEMENT_ID || "").trim();
       if (env.WORKHUB_THEOREMREACH_APPROVED !== "true" || env.WORKHUB_THEOREMREACH_CASH_REDEMPTION_APPROVED !== "true" || env.WORKHUB_THEOREMREACH_AGGREGATION_APPROVED !== "true" || !env.THEOREMREACH_APP_ID || !env.THEOREMREACH_API_KEY || !env.THEOREMREACH_SECRET_KEY || !/^[A-Za-z0-9_-]{1,128}$/.test(partnerId)) {
@@ -158,8 +159,8 @@ function registerTheoremReach(app, { pool, tx, auth, ledger }) {
         .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "").replace(/\n/g, "");
       const url = baseUrl + "&hash=" + signature;
       await pool.query(
-        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
-        [transactionId, memberId, partnerId, "TheoremReach survey"]
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,$3,$4,$5,now())",
+        [transactionId, memberId, partnerId, "TheoremReach survey", "theoremreach-survey-consent-2026-12-25"]
       );
       return res.json({ provider: "TheoremReach", url });
     } catch (e) {
