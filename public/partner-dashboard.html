@@ -662,7 +662,7 @@ function renderAdvertiserWorkspace(data){
  const root=$("advertiserWorkspace");root.classList.remove("hidden");
  const request=data.request,details=$("advertiserRequestDetails");details.replaceChildren();
  details.append(cell("h3",request.business_name+" · "+request.request_reference));
- details.append(cell("p,"Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
+ details.append(cell("p","Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
  const requestGuidance=({received:"Your enquiry has been received. WORKHUB will assess suitability and may request clarification.",reviewing:"Your enquiry is under review. No payment or campaign launch is due at this stage.",quoted:"A proposed scope or quote is available for discussion. Confirm the written terms with WORKHUB before any payment.",approved:"Your advertiser request is approved. Campaign setup and funding are still separate steps.",declined:"This enquiry was declined. Read the review note and contact support if you need clarification."})[request.status]||"Check the request status and any review note below.";
  details.append(cell("p","Next step: "+requestGuidance));
  details.append(cell("p","Objective: "+request.campaign_objective));
