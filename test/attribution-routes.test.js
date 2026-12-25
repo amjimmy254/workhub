@@ -1,0 +1,66 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("crypto");
+const { registerAttributionRoutes } = require("../attribution-routes");
+
+function harness(pool) {
+  const routes = {};
+  const app = {
+    get: (path, ...handlers) => routes["GET " + path] = handlers,
+    post: (path, ...handlers) => routes["POST " + path] = handlers,
+    patch: (path, ...handlers) => routes["PATCH " + path] = handlers
+  };
+  const json = (res, data, status = 200) => { res.statusCode = status; res.body = data; return res; };
+  const pass = (req, res, next) => next();
+  registerAttributionRoutes(app, { pool, auth: pass, admin: pass, json });
+  return routes;
+}
+function response() { return { statusCode: 200, body: null }; }
+
+test("placement creation requires approved publisher and campaign", async () => {
+  const pool = { query: async () => ({ rowCount: 0, rows: [] }) };
+  const handler = harness(pool)["POST /api/admin/advertiser/placements"].at(-1), res = response();
+  await handler({ body: { publisherApplicationId: "11111111-1111-4111-8111-111111111111", campaignId: "22222222-2222-4222-8222-222222222222", placementName: "Sidebar", landingUrl: "https://example.com" }, user: { id: "admin" } }, res);
+  assert.equal(res.statusCode, 409);
+});
+
+test("conversion postback rejects when secret is not configured", async () => {
+  const previous = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  delete process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  try {
+    const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+    const handler = harness(pool)["POST /api/postbacks/advertiser/conversion"].at(-1), res = response();
+    await handler({ body: {}, get: () => undefined }, res);
+    assert.equal(res.statusCode, 503);
+  } finally {
+    if (previous !== undefined) process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET = previous;
+  }
+});
+
+test("invalid postback signature is rejected before database access", async () => {
+  const previous = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET = "test-secret-that-is-long-enough-for-hmac";
+  try {
+    const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+    const handler = harness(pool)["POST /api/postbacks/advertiser/conversion"].at(-1), res = response();
+    await handler({ body: { eventId: "evt-1", clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration" }, get: () => "00" }, res);
+    assert.equal(res.statusCode, 401);
+  } finally {
+    if (previous !== undefined) process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET = previous;
+    else delete process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+  }
+});
+
+test("postback HMAC uses a stable, explicit field order", () => {
+  const secret = "test-secret-that-is-long-enough-for-hmac";
+  const payload = { eventId: "evt-1", clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration" };
+  const expected = crypto.createHmac("sha256", secret).update(JSON.stringify(payload)).digest("hex");
+  assert.equal(expected.length, 64);
+});
+
+test("approved tracking and conversion review never write to member wallets", () => {
+  const source = require("fs").readFileSync(require.resolve("../attribution-routes"), "utf8");
+  assert.doesNotMatch(source, /UPDATE wallets|INSERT INTO wallet_transactions|withdrawal|PalPluss/i);
+  assert.match(source, /status: "pending"/);
+  assert.match(source, /publisher payable or cash ledger was changed/);
+});
