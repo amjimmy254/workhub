@@ -50,3 +50,10 @@ The allocation schema now has database-level transition guards. Only these trans
 Pure unit tests cover the transition policy and two-person approval rule.
 
 This remains groundwork only. No allocation transition is currently exposed through an API or invoked by application code. The database guards do not themselves verify provider funds or move cash. Transactional posting with row locks, balanced journal entries, idempotency handling and independently verified funding remains a separate future stage.
+
+
+## Stage 8C — advertiser funding isolation
+
+Advertiser reward funds are now tagged with a separate `campaign_only` funding scope. The schema migration labels existing business-fund records linked to advertiser invoices as campaign-only without changing their amounts or balances. New PalPluss-confirmed advertiser reward funds are created with that scope. Manual task publication and automatic task generation accept only `general` funds, preventing advertiser campaign budgets from being consumed by unrelated WORKHUB assignments.
+
+This is a funding-scope safeguard, not a reserve or settlement implementation. It does not move money, credit member wallets, or alter existing balances. Existing advertiser funds remain attached to their advertiser invoices and campaigns.
