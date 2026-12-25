@@ -10,6 +10,7 @@
 <meta name="robots" content="noindex,follow">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
 <link rel="stylesheet" href="/professional-refresh.css">
+<link rel="stylesheet" href="/partner-experience.css">
 <style>
 :root{color-scheme:light;--ink:#203447;--muted:#647889;--line:#dce6eb;--blue:#315f7d;--teal:#327c70;--wash:#f3f7f8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#e5eff2 0,transparent 38%),var(--wash);color:var(--ink);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -64,22 +65,30 @@ footer a{color:var(--blue);text-decoration:none}
 </style>
 </head>
 <body>
-<header><div class="bar">
-<a class="brand" href="/" aria-label="WORKHUB home">WORK<span>HUB</span></a>
-<nav aria-label="Main navigation"><a href="/publishers.html">Publisher information</a><a href="/advertise.html">Advertiser information</a><a href="/help.html">Support</a></nav>
+<header class="partner-header"><div class="partner-header-inner">
+<a class="partner-brand" href="/" aria-label="WORKHUB home"><span class="partner-brand-mark" aria-hidden="true">W</span><span>WORKHUB</span></a>
+<nav class="partner-links" aria-label="Main navigation"><a href="/publishers.html">Publisher information</a><a href="/advertise.html">Advertiser information</a><a href="/help.html">Support</a><a class="primary" href="/?page=login">Sign in</a></nav>
 </div></header>
-<main>
+<main class="partner-shell">
 <section class="hero">
 <div><div class="eyebrow">WORKHUB partner centre</div><h1>One place to follow your application.</h1><p>Use your verified WORKHUB sign-in to link an application, check its review progress and understand what must happen before any partner activity can go live.</p></div>
 <div class="secure-note" aria-label="Secure account access">● Verified account access</div>
 </section>
+<nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
+<a href="#cards" aria-current="page">Overview</a>
+<a href="#publisherCard">Publisher</a>
+<a href="#advertiserCard">Advertiser</a>
+<a href="#propertyPanel">Property verification</a>
+<a href="#partnerProcess">Activation steps</a>
+<a href="#partnerSupport">Support</a>
+</nav>
 <section id="signin" class="panel signin hidden">
 <div class="role-icon" aria-hidden="true">↗</div><h2>Sign in to continue</h2>
 <p>Use the WORKHUB account with the same verified email address you supplied on your application. Your application remains separate until you link it.</p>
 <div class="actions" style="justify-content:center"><a class="btn" href="/?page=login">Sign in to WORKHUB</a><a class="btn secondary" href="/join.html">Create an account</a></div>
 </section>
 <section id="cards" class="grid hidden" aria-label="Partner applications">
-<article class="panel">
+<article id="publisherCard" class="panel partner-section">
 <div class="panel-head"><div><div class="eyebrow">Digital property network</div><h2>Publisher application</h2></div><div class="role-icon" aria-hidden="true">P</div></div>
 <p>For a website, app, game or other digital property you want WORKHUB to assess for eligible campaign distribution.</p>
 <div id="publisherStatus" class="status" aria-live="polite">Checking application…</div>
@@ -87,7 +96,7 @@ footer a{color:var(--blue);text-decoration:none}
 <div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><a class="btn secondary" href="/publishers.html">Publisher requirements</a></div>
 <div id="publisherMessage" class="message" aria-live="polite"></div>
 </article>
-<article class="panel">
+<article id="advertiserCard" class="panel partner-section">
 <div class="panel-head"><div><div class="eyebrow">Campaign services</div><h2>Advertiser request</h2></div><div class="role-icon" aria-hidden="true">A</div></div>
 <p>For a business or organisation seeking a reviewed campaign with a clear objective, audience, deliverables and budget.</p>
 <div id="advertiserStatus" class="status" aria-live="polite">Checking request…</div>
@@ -97,7 +106,7 @@ footer a{color:var(--blue);text-decoration:none}
 </article>
 </section>
 
-<section id="publisherAccessPanel" class="panel hidden">
+<section id="publisherAccessPanel" class="panel partner-section hidden">
  <div class="eyebrow">Publisher workspace access</div>
  <h2 id="publisherAccessTitle">Access review</h2>
  <p id="publisherAccessDescription">Your application, verified properties and workspace access are reviewed separately.</p>
@@ -105,7 +114,7 @@ footer a{color:var(--blue);text-decoration:none}
  <div id="publisherApprovedProperties" class="property-list"></div>
  <div class="notice">Workspace access does not automatically activate any campaign, offerwall, provider integration, tracking link or settlement. Each requires its own technical and compliance approval.</div>
 </section>
-<section id="propertyPanel" class="panel hidden">
+<section id="propertyPanel" class="panel partner-section hidden">
  <div class="eyebrow">Publisher property verification</div>
  <h2>Add a website you control</h2>
  <p>Add a public HTTPS domain, publish its unique DNS TXT ownership record, then request verification. Domain verification and WORKHUB's quality approval are separate checks.</p>
@@ -117,7 +126,7 @@ footer a{color:var(--blue);text-decoration:none}
  <div id="propertyMessage" class="message" aria-live="polite"></div>
  <div id="propertyList" class="property-list"></div>
 </section>
-<section class="panel process">
+<section id="partnerProcess" class="panel process partner-section">
 <h2>How partner activation works</h2>
 <div class="steps">
 <div class="step"><div class="step-number">01</div><strong>Create and verify your account</strong><p>Register once and verify the email address used for secure access.</p></div>
@@ -127,7 +136,7 @@ footer a{color:var(--blue);text-decoration:none}
 </div>
 </section>
 <div class="notice"><strong>Access and financial safeguards.</strong> Linking an application does not grant Publisher or Advertiser privileges. Live campaign tools, provider integrations, tracking, settlements and payments are not enabled by this status page. They require their own approved workflows and operational controls. No campaign should be represented as live until the required approvals, funding verification, tracking tests and safeguards are complete.</div>
-<footer>© WORKHUB · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/contact.html">Contact</a></footer>
+<footer id="partnerSupport">© WORKHUB · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/contact.html">Contact</a></footer>
 </main>
 <script>
 const token=localStorage.getItem("workhub_token")||"";
@@ -212,7 +221,11 @@ async function link(kind){
  finally{button.disabled=false;}
 }
 if(!token){$("signin").classList.remove("hidden");}
-else{$("cards").classList.remove("hidden");loadPublisher();loadAdvertiser();}
+else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");loadPublisher();loadAdvertiser();}
+document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
+ document.querySelectorAll("#workspaceNav a").forEach(item=>item.removeAttribute("aria-current"));
+ link.setAttribute("aria-current","page");
+}));
 $("linkPublisher").addEventListener("click",()=>link("publisher"));
 $("linkAdvertiser").addEventListener("click",()=>link("advertiser"));
 </script>

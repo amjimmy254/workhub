@@ -1,0 +1,40 @@
+/* Shared WORKHUB partner experience: consistent light theme, spacing and navigation. */
+.partner-header{position:relative;z-index:2;background:rgba(255,255,255,.96);border-bottom:1px solid #dfe7ed;box-shadow:0 4px 18px rgba(31,54,73,.045)}
+.partner-header-inner{width:min(1180px,100%);min-height:72px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.partner-brand{display:inline-flex;align-items:center;gap:9px;color:#203447;text-decoration:none;font-size:19px;font-weight:900;letter-spacing:.035em;white-space:nowrap}
+.partner-brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eaf1f5;color:#315f7d;font-size:15px}
+.partner-brand span:last-child{color:#327c70}
+.partner-links{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.partner-links a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid transparent;border-radius:9px;color:#526779;text-decoration:none;font-size:13px;font-weight:700;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.partner-links a:hover,.partner-links a:focus-visible{background:#f0f5f7;border-color:#dce6eb;color:#203447;outline:none}
+.partner-links a.primary{background:#315f7d;color:#fff;border-color:#315f7d}
+.partner-links a.primary:hover,.partner-links a.primary:focus-visible{background:#254d68;color:#fff}
+.partner-shell{max-width:1100px!important}
+.partner-workspace-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 24px;padding:8px;border:1px solid #dce6eb;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 5px 18px rgba(34,58,73,.04)}
+.partner-workspace-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border-radius:9px;color:#526779;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap}
+.partner-workspace-nav a:hover,.partner-workspace-nav a:focus-visible{background:#edf3f6;color:#203447;outline:2px solid transparent}
+.partner-workspace-nav a[aria-current=page]{background:#315f7d;color:#fff}
+.partner-section{scroll-margin-top:22px}
+.partner-section+.partner-section{margin-top:20px}
+.partner-shell .panel{padding:25px}
+.partner-shell .grid{gap:20px}
+.partner-shell .hero{margin-bottom:28px}
+.partner-shell .steps{gap:14px}
+.partner-shell input,.partner-shell select,.partner-shell textarea{min-height:44px}
+.partner-shell button:focus-visible,.partner-shell a:focus-visible{outline:3px solid #327c7044;outline-offset:2px}
+.partner-public-shell{max-width:1100px!important}
+.partner-public-shell .hero{padding:36px 0 22px}
+.partner-public-shell .card,.partner-public-shell form,.partner-public-shell .notice{border-color:#dce6eb;border-radius:16px;box-shadow:0 9px 28px rgba(34,58,73,.045)}
+.partner-public-shell .grid,.partner-public-shell .row,.partner-public-shell .cards{gap:18px}
+.partner-public-shell input,.partner-public-shell select,.partner-public-shell textarea{min-height:46px;border-radius:10px;border-color:#d4dfe6}
+.partner-public-shell input:focus,.partner-public-shell select:focus,.partner-public-shell textarea:focus{outline:3px solid #327c7022;border-color:#327c70}
+.partner-public-shell button{min-height:44px;border-radius:10px;padding:11px 18px}
+@media(max-width:720px){
+ .partner-header-inner{align-items:flex-start;flex-direction:column;padding:12px 16px;gap:9px}
+ .partner-links{justify-content:flex-start;width:100%;gap:4px}
+ .partner-links a{padding:7px 9px;font-size:12px}
+ .partner-workspace-nav{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:6px;margin-bottom:19px}
+ .partner-workspace-nav a{flex:0 0 auto;min-height:38px;padding:8px 12px}
+ .partner-shell .panel{padding:19px}
+}
+@media(prefers-reduced-motion:reduce){.partner-links a{transition:none}}
