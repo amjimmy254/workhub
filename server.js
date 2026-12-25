@@ -16,7 +16,14 @@ const {ensureTikTokSchema,registerTikTok}=require("./tiktok-routes");
 const {registerGrowth}=require("./growth-routes");
 const {registerEngagement,ensureEngagementSchema}=require("./engagement-routes");
 const {registerHubIq,ensureHubIqSchema}=require("./hub-iq-routes");
-const {ensureAdvertiserSchema,registerAdvertisers}=require("./advertiser-routes");app.set("trust proxy",1);app.disable("x-powered-by");
+const {ensureAdvertiserSchema,registerAdvertisers}=require("./advertiser-routes");app.set("trust proxy",1);
+app.use((req,res,next)=>{
+ if(req.secure)return next();
+ const canonical=new URL(process.env.WORKHUB_PUBLIC_URL||"https://workhub.co.ke");
+ canonical.protocol="https:";
+ return res.redirect(308,new URL(req.originalUrl,canonical).toString());
+});
+app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
 app.use("/api/",rateLimit({windowMs:60000,limit:180,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/health"||req.path==="/providers/cpagrip/postback"||req.path==="/providers/theoremreach/callback"||req.path==="/providers/theoremreach/events"||req.path==="/providers/rapidoreach/callback"||req.path==="/providers/rapidoreach/offers-v2/callback"}));
 const authLimiters=createAuthRateLimiters();
