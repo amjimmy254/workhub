@@ -317,6 +317,12 @@ footer{padding-bottom:16px}
  </form>
  <div id="placementRequestMessage" class="message" aria-live="polite"></div>
  <h3>Your placement requests</h3><div id="publisherPlacementRequestList" class="property-list"></div>
+ <div class="placement-embed-manager">
+  <h3>Your approved tracking placements</h3>
+  <p>Generate a fresh embed code for an approved placement. Generating a new code immediately invalidates its previous code.</p>
+  <div id="publisherEmbedPlacementList" class="property-list"></div>
+  <div id="publisherEmbedCodeResult" class="message" aria-live="polite"></div>
+ </div>
  <p class="analytics-note">An approved request is not a live tracking link. No traffic, conversion, member reward or payment begins until the separate placement and campaign controls are completed.</p>
 </section>
 <section id="partnerProcess" class="panel process partner-section">
@@ -471,7 +477,7 @@ async function loadPublisherWorkspace(){
   badge.className="status"+(status.enabled?" approved":status.status==="suspended"?" declined":" reviewing");
   description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
   $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
-  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();}
+  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}
   list.replaceChildren();
   for(const p of (d.properties||[])){
    const item=document.createElement("div");item.className="property-item";
@@ -509,6 +515,35 @@ function renderPublisherPlacementRequests(items){
  if(!items.length){const empty=document.createElement("p");empty.textContent="No placement requests submitted yet.";root.append(empty);}
 }
 async function loadPublisherPlacementRequests(){try{const d=await api("/api/my/publisher-placement-requests");renderPublisherPlacementRequests(d.requests||[]);}catch(e){$("placementRequestMessage").textContent=e.message;}}
+async function loadPublisherEmbedPlacements(){
+ const root=$("publisherEmbedPlacementList"),result=$("publisherEmbedCodeResult");root.replaceChildren();result.textContent="Loading your approved placements…";
+ try{
+  const d=await api("/api/my/publisher-placements");root.replaceChildren();
+  for(const p of (d.placements||[])){
+   const card=document.createElement("div");card.className="property-item";
+   const title=document.createElement("h3");title.textContent=(p.campaign_name||"Campaign")+" · "+p.placement_name;card.append(title);
+   const state=document.createElement("p");state.textContent="Placement: "+p.status+" · Campaign: "+p.campaign_status+" · Launch: "+(p.launch_status||"not active")+" · Verified domain: "+(p.domain_verified?"yes":"no");card.append(state);
+   const ref=document.createElement("p");ref.textContent="Reference: "+p.placement_reference;card.append(ref);
+   const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Generate / rotate embed code";button.disabled=p.status!=="approved"||p.campaign_status!=="approved"||p.launch_status!=="live"||!p.domain_verified;
+   button.addEventListener("click",async()=>{
+    if(!confirm("Generate a new embed code? Any previously issued code for this placement will stop working."))return;
+    button.disabled=true;result.textContent="Generating a new one-time code…";
+    try{
+     const response=await api("/api/my/publisher-placements/"+encodeURIComponent(p.id)+"/embed-code","POST");
+     result.replaceChildren();const note=document.createElement("p");note.textContent=response.message;result.append(note);
+     const field=document.createElement("textarea");field.readOnly=true;field.rows=3;field.value=response.embedCode;field.setAttribute("aria-label","One-time publisher embed code");result.append(field);
+     const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Copy embed code";
+     copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(response.embedCode);copy.textContent="Copied";}catch{field.focus();field.select();copy.textContent="Select and copy the code";}});
+     result.append(copy);
+    }catch(e){result.textContent=e.message;}
+    finally{button.disabled=false;}
+   });
+   card.append(button);root.append(card);
+  }
+  if(!(d.placements||[]).length)root.append(cell("p","No tracking placements are registered to your publisher account yet."));
+  result.textContent=(d.placements||[]).length?"Embed codes are not stored or displayed until you explicitly generate a fresh code.":"";
+ }catch(e){result.textContent=e.message;root.replaceChildren();}
+}
 async function loadEligiblePublisherCampaigns(){
  const select=$("placementCampaign");select.replaceChildren(new Option("Loading eligible campaigns…",""));
  try{const d=await api("/api/my/publisher-placement-campaigns");select.replaceChildren(new Option("Choose an eligible campaign",""));for(const c of (d.campaigns||[])){const option=new Option(c.campaign_name+" · "+c.campaign_reference,c.id);option.dataset.event=c.conversion_event||"";select.add(option);}if(!d.campaigns?.length)select.replaceChildren(new Option("No eligible campaigns are currently available",""));}
