@@ -111,6 +111,7 @@ test("campaign-only advertiser funds cannot enter the general task funding pool"
  assert.match(serverSource,/recorded_by,funding_scope\) VALUES\(\$1,\$2,\$3,\$3,0,\$4,\$5,'campaign_only'\)/);
  assert.match(serverSource,/WHERE id=\$1 AND funding_scope='general' FOR UPDATE/);
  assert.match(serverSource,/WHERE funding_scope='general' AND available_amount >= \$1/);
+ assert.match(serverSource,/FROM business_funds WHERE funding_scope='general' ORDER BY created_at DESC LIMIT 100/);
 });
 
 test("campaign creation rejects general-purpose funds even when invoice is funded",async()=>{
