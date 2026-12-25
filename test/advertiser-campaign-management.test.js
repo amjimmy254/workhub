@@ -28,7 +28,7 @@ function body(overrides={}){
   ...overrides
  };
 }
-function fundedPayment(){return{id:"11111111-1111-4111-8111-111111111111",request_id:"request-id",status:"funded",business_fund_id:"fund-id",reward_budget_kes:"5000",request_status:"approved"};}
+function fundedPayment(){return{id:"11111111-1111-4111-8111-111111111111",request_id:"request-id",status:"funded",business_fund_id:"fund-id",reward_budget_kes:"5000",request_status:"approved",funding_scope:"campaign_only",fund_external_reference:"WHADFUNDS-WH-INV-001",fund_gross_amount:"5000"};}
 
 test("campaign creation refuses invoices that are not provider-confirmed funded",async()=>{
  const pool={query:async()=>({rows:[{...fundedPayment(),status:"awaiting_payment"}]})};
