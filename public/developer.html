@@ -15,12 +15,12 @@ main{max-width:940px;margin:auto;padding:38px 20px 70px}.eyebrow{color:var(--tea
 </style>
 </head>
 <body>
-<header><div class="bar"><a class="brand" href="/">WORK<span>HUB</span></a><nav aria-label="Developer navigation"><a href="/publishers.html">Publishers</a><a href="/advertise.html">Advertisers</a><a href="/partner-dashboard.html">Partner workspace</a></nav></div></header>
+<header><div class="bar"><a class="brand" href="/">WORK<span>HUB</span></a><nav aria-label="Developer navigation"><a href="/publishers.html">Publishers</a><a href="/advertise.html">Advertisers</a><a href="/partner-dashboard.html">Partner workspace</a><a href="/developer-sandbox.html">Sandbox tester</a></nav></div></header>
 <main>
 <div class="eyebrow">Developer resources</div>
 <h1>Integrate with WORKHUB</h1>
 <p class="lead">Technical reference for approved publisher placements and advertiser conversion reporting. Integrations are enabled individually after partner, property, campaign, policy and funding reviews.</p>
-<div class="notice warning"><strong>Important:</strong> This guide documents the current production postback contract. It is not a self-service credential console or sandbox. Do not send test events to production, and do not request or share production secrets in public tickets or browser code.</div>
+<div class="notice warning"><strong>Important:</strong> This guide documents the current production postback contract. The separate sandbox tester validates synthetic signed callbacks for approved advertiser accounts; it does not issue production credentials or send test events to production. Do not request or share production secrets in public tickets or browser code.</div>
 <section class="panel">
 <h2>Publisher tracking</h2>
 <p>WORKHUB creates publisher placements after the publisher application and advertiser campaign have been approved. The tracking token is displayed once when an administrator creates the placement; only its SHA-256 hash is stored.</p>

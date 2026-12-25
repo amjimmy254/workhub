@@ -12,7 +12,8 @@ test("developer guide documents the live advertiser postback contract safely", (
   assert.match(html, /createHmac\("sha256"/);
   assert.match(html, /server only/i);
   assert.match(html, /does not create a member reward/i);
-  assert.match(html, /not a self-service credential console or sandbox/i);
+  assert.match(html, /separate sandbox tester/i);
+  assert.match(html, /does not issue production credentials/i);
   assert.doesNotMatch(html, /WORKHUB_ADVERTISER_POSTBACK_SECRET\s*[:=]\s*["'][^"']{32,}["']/);
 });
 

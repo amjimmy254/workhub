@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document defines the next implementation stage for publisher and advertiser developer tooling. It is an implementation plan, not a claim that a public API-key dashboard, sandbox, webhook replay tool or self-service credential manager already exists.
+Phase 3 is being delivered incrementally. The production API-key dashboard, webhook replay tool and self-service credential manager do not exist. An isolated synthetic advertiser callback tester is now implemented for approved advertiser accounts; its current scope and limitations are recorded below.
 
 The current performance-network foundation includes approved placements, opaque tracking tokens, a signed advertiser conversion postback, conversion review and separate launch/funding gates. See [Stage 3 attribution](stage-3-attribution.md), [Stage 4 launch controls](stage-4-launch-controls.md), and [Stage 8 member attribution security](stage-8-member-attribution-security.md).
 
