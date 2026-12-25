@@ -657,6 +657,50 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }catch(e){console.error("WORKHUB_DELIVERY_LOG_READ_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Delivery logs are temporarily unavailable."},503);}
   });
 
+  // Aggregated operational view of deliveries that reached the signed-event processing path.
+  // Invalid credentials/signatures and requests rejected before delivery logging are intentionally not counted.
+  app.get("/api/admin/advertiser/webhook-operations", auth, admin, async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '24 hours')::bigint AS logged_24h,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS logged_7d,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '24 hours' AND delivery_result='accepted')::bigint AS accepted_24h,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '24 hours' AND delivery_result='duplicate')::bigint AS duplicates_24h,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '24 hours' AND delivery_result='rejected')::bigint AS rejected_24h,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days' AND delivery_result='accepted')::bigint AS accepted_7d,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days' AND delivery_result='duplicate')::bigint AS duplicates_7d,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days' AND delivery_result='rejected')::bigint AS rejected_7d,
+          COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days' AND retryable=true)::bigint AS retryable_7d,
+          MAX(created_at) AS latest_logged_at
+        FROM advertiser_webhook_delivery_logs
+        WHERE created_at >= now() - interval '7 days'
+      `);
+      const row = result.rows[0] || {};
+      return json(res, {
+        windowHours: 168,
+        logged: {
+          last24Hours: Number(row.logged_24h || 0),
+          last7Days: Number(row.logged_7d || 0),
+          accepted24Hours: Number(row.accepted_24h || 0),
+          duplicates24Hours: Number(row.duplicates_24h || 0),
+          rejected24Hours: Number(row.rejected_24h || 0),
+          accepted7Days: Number(row.accepted_7d || 0),
+          duplicates7Days: Number(row.duplicates_7d || 0),
+          rejected7Days: Number(row.rejected_7d || 0),
+          retryable7Days: Number(row.retryable_7d || 0)
+        },
+        latestLoggedAt: row.latest_logged_at || null,
+        retentionDays: 90,
+        readOnly: true,
+        coverageNote: "Counts include only delivery attempts written to the delivery log after credential and signature checks. Invalid credentials, invalid signatures, malformed payloads, and failures before logging are not represented. These operational counts are not billing, funding, conversion approval or settlement records."
+      });
+    } catch (e) {
+      console.error("WORKHUB_ADVERTISER_WEBHOOK_OPERATIONS_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Advertiser webhook operations are temporarily unavailable." }, 503);
+    }
+  });
+
   app.get("/api/admin/advertiser/conversions", auth, admin, async (req, res) => {
     try {
       const r = await pool.query("SELECT v.id,v.advertiser_event_id,v.conversion_event,v.reward_amount_kes,v.status,v.validation_note,v.received_at,c.campaign_reference,c.campaign_name,p.placement_reference,pa.publisher_name FROM campaign_conversions v JOIN advertiser_campaigns c ON c.id=v.campaign_id JOIN publisher_campaign_placements p ON p.id=v.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id ORDER BY v.received_at DESC LIMIT 300");
