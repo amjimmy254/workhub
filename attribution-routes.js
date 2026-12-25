@@ -72,6 +72,20 @@ async function ensureAttributionSchema(pool) {
   )`);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_owner_created_idx ON advertiser_webhook_delivery_logs(advertiser_request_id,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_retention_idx ON advertiser_webhook_delivery_logs(created_at)");
+  await pool.query(`CREATE TABLE IF NOT EXISTS advertiser_api_credentials (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), credential_id text NOT NULL UNIQUE,
+    advertiser_request_id uuid NOT NULL REFERENCES advertiser_campaign_requests(id) ON DELETE CASCADE,
+    campaign_id uuid NOT NULL REFERENCES advertiser_campaigns(id) ON DELETE CASCADE,
+    scope text NOT NULL CHECK(scope='conversion:write'),
+    secret_ciphertext text NOT NULL, secret_iv text NOT NULL, secret_tag text NOT NULL, secret_hash text NOT NULL,
+    status text NOT NULL DEFAULT 'active' CHECK(status IN ('active','revoked','expired')),
+    expires_at timestamptz NOT NULL, last_used_at timestamptz, revoked_at timestamptz,
+    created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT, created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_api_credentials_owner_created_idx ON advertiser_api_credentials(advertiser_request_id,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_api_credentials_campaign_status_idx ON advertiser_api_credentials(campaign_id,status,expires_at)");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_api_credentials_one_active_per_campaign_idx ON advertiser_api_credentials(campaign_id) WHERE status='active'");
+
   await pool.query("DELETE FROM advertiser_webhook_delivery_logs WHERE created_at < now() - interval '90 days'");
 
 
@@ -105,9 +119,16 @@ async function ensureAttributionSchema(pool) {
   `);
 }
 
+
+function credentialEncryptionKey(){const raw=process.env.WORKHUB_CREDENTIAL_ENCRYPTION_KEY||"";const key=Buffer.from(raw,"base64");return key.length===32?key:null;}
+function encryptCredentialSecret(secret,key){const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,iv);const ciphertext=Buffer.concat([cipher.update(secret,"utf8"),cipher.final()]);return{ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
+function decryptCredentialSecret(row,key){const decipher=crypto.createDecipheriv("aes-256-gcm",key,Buffer.from(row.secret_iv,"base64"));decipher.setAuthTag(Buffer.from(row.secret_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.secret_ciphertext,"base64")),decipher.final()]).toString("utf8");}
+function sameOriginHttps(req){const origin=String(req.get("origin")||""),host=String(req.get("host")||"");try{const parsed=new URL(origin);return parsed.protocol==="https:"&&parsed.host===host;}catch{return false;}}
+
 function registerAttributionRoutes(app, { pool, auth, admin, json }) {
   const clickLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
   const postbackLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
+  const credentialLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
   app.post("/api/admin/advertiser/placements", auth, admin, async (req, res) => {
     try {
@@ -439,9 +460,72 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     catch(e){console.error("WORKHUB_DELIVERY_LOG_WRITE_FAILED",{code:e?.code||"UNKNOWN"});}
   };
 
+
+  app.get("/api/my/developer/credentials",auth,async(req,res)=>{
+    try{
+      const request=(await pool.query("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
+      if(!request)return json(res,{error:"Link an advertiser request to this account first."},404);
+      if(request.status!=="approved")return json(res,{error:"Production credentials require an approved advertiser application."},403);
+      const campaigns=await pool.query(`SELECT c.id,c.campaign_reference,c.campaign_name,c.conversion_event FROM advertiser_campaigns c
+        JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id AND pay.status='funded'
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes
+        WHERE c.request_id=$1 AND c.status='approved' AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        AND EXISTS(SELECT 1 FROM publisher_campaign_placements p WHERE p.campaign_id=c.id AND p.status='approved')
+        AND (c.traffic_policy='non_incentivized' OR EXISTS(SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL))
+        AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes ORDER BY c.created_at DESC`,[request.id]);
+      const credentials=await pool.query("SELECT k.credential_id,k.scope,k.status,k.created_at,k.expires_at,k.last_used_at,k.revoked_at,c.campaign_reference,c.campaign_name FROM advertiser_api_credentials k JOIN advertiser_campaigns c ON c.id=k.campaign_id WHERE k.advertiser_request_id=$1 ORDER BY k.created_at DESC LIMIT 100",[request.id]);
+      return json(res,{applicationReference:request.request_reference,eligibleCampaigns:campaigns.rows,credentials:credentials.rows,secretShownOnce:true});
+    }catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_LIST_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Credential information is temporarily unavailable."},503);}
+  });
+  app.post("/api/my/developer/credentials",auth,credentialLimit,async(req,res)=>{
+    if(!sameOriginHttps(req))return json(res,{error:"Request origin could not be verified."},403);
+    const key=credentialEncryptionKey();if(!key)return json(res,{error:"Secure credential provisioning is not configured. Contact WORKHUB support."},503);
+    const campaignReference=String(req.body?.campaignReference||"").trim();if(!/^WH-CMP-[A-Z0-9-]{4,40}$/i.test(campaignReference))return json(res,{error:"Provide a valid approved campaign reference."},400);
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const request=(await client.query("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 FOR UPDATE",[req.user.id])).rows[0];
+      if(!request||request.status!=="approved"){await client.query("ROLLBACK");return json(res,{error:"Production credentials require an approved advertiser application."},403);}
+      const campaign=(await client.query(`SELECT c.id,c.campaign_reference FROM advertiser_campaigns c
+        JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id AND pay.status='funded'
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes
+        WHERE c.request_id=$1 AND c.campaign_reference=$2 AND c.status='approved' AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        AND EXISTS(SELECT 1 FROM publisher_campaign_placements p WHERE p.campaign_id=c.id AND p.status='approved')
+        AND (c.traffic_policy='non_incentivized' OR EXISTS(SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL))
+        AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes FOR UPDATE OF c`,[request.id,campaignReference])).rows[0];
+      if(!campaign){await client.query("ROLLBACK");return json(res,{error:"Campaign is not eligible. It must be approved, funded, live, within dates, have an approved placement and have a full posted reserve."},409);}
+      await client.query("UPDATE advertiser_api_credentials SET status='revoked',revoked_at=now() WHERE campaign_id=$1 AND status='active'",[campaign.id]);
+      const secret=crypto.randomBytes(32).toString("base64url"),credentialId="whk_"+crypto.randomBytes(12).toString("hex"),encrypted=encryptCredentialSecret(secret,key),secretHash=crypto.createHash("sha256").update(secret).digest("hex");
+      const created=(await client.query("INSERT INTO advertiser_api_credentials(credential_id,advertiser_request_id,campaign_id,scope,secret_ciphertext,secret_iv,secret_tag,secret_hash,expires_at,created_by) VALUES($1,$2,$3,'conversion:write',$4,$5,$6,$7,now()+interval '365 days',$8) RETURNING credential_id,scope,created_at,expires_at",[credentialId,request.id,campaign.id,encrypted.ciphertext,encrypted.iv,encrypted.tag,secretHash,req.user.id])).rows[0];
+      await client.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,'advertiser_credential_issued','advertiser_api_credential',$2,$3::jsonb)",[req.user.id,campaign.id,JSON.stringify({credentialId,campaignReference:campaign.campaign_reference,scope:"conversion:write",secretDisplayedOnce:true})]);
+      await client.query("COMMIT");return json(res,{credential:created,secret,warning:"Copy this secret now. It will not be shown again. Rotation immediately invalidates the previous credential."},201);
+    }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("WORKHUB_ADVERTISER_CREDENTIAL_ISSUE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Credential could not be issued."},503);}finally{client.release();}
+  });
+  app.post("/api/my/developer/credentials/:credentialId/revoke",auth,credentialLimit,async(req,res)=>{
+    if(!sameOriginHttps(req))return json(res,{error:"Request origin could not be verified."},403);
+    const id=String(req.params.credentialId||"");if(!/^whk_[a-f0-9]{24}$/.test(id))return json(res,{error:"Credential reference is invalid."},400);
+    try{
+      const request=(await pool.query("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
+      if(!request||request.status!=="approved")return json(res,{error:"Approved advertiser access is required."},403);
+      const result=await pool.query("UPDATE advertiser_api_credentials SET status='revoked',revoked_at=now() WHERE credential_id=$1 AND advertiser_request_id=$2 AND status='active' RETURNING credential_id,status,revoked_at",[id,request.id]);
+      if(!result.rowCount)return json(res,{error:"Active credential not found for this advertiser account."},404);
+      await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) SELECT $1,'advertiser_credential_revoked','advertiser_api_credential',campaign_id,$2::jsonb FROM advertiser_api_credentials WHERE credential_id=$3",[req.user.id,JSON.stringify({credentialId:id}),id]);
+      return json(res,{credential:result.rows[0],message:"Credential revoked."});
+    }catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_REVOKE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Credential could not be revoked."},503);}
+  });
+
   app.post("/api/postbacks/advertiser/conversion", postbackLimit, async (req, res) => {
-    const secret = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET || "";
-    if (secret.length < 32) return json(res, { error: "Advertiser conversion postbacks are not configured." }, 503);
+    const keyId=String(req.get("x-workhub-key-id")||"").trim();
+    let secret="",credentialCampaignId=null,credentialRow=null;
+    if(keyId){
+      if(!/^whk_[a-f0-9]{24}$/.test(keyId))return json(res,{error:"Invalid advertiser credential."},401);
+      const found=await pool.query("SELECT credential_id,campaign_id,secret_ciphertext,secret_iv,secret_tag,status,expires_at FROM advertiser_api_credentials WHERE credential_id=$1",[keyId]);
+      credentialRow=found.rows[0];
+      if(!credentialRow||credentialRow.status!=="active"||new Date(credentialRow.expires_at).getTime()<=Date.now())return json(res,{error:"Invalid or expired advertiser credential."},401);
+      const encryptionKey=credentialEncryptionKey();if(!encryptionKey)return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);
+      try{secret=decryptCredentialSecret(credentialRow,encryptionKey);credentialCampaignId=credentialRow.campaign_id;}catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_DECRYPT_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);}
+    }else{secret=process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET||"";}
+    if(secret.length<32)return json(res,{error:"Advertiser conversion postbacks are not configured."},503);
     const signature = String(req.get("x-workhub-signature") || "").replace(/^sha256=/i, "");
     const payload = { eventId: req.body?.eventId, clickReference: req.body?.clickReference, conversionEvent: req.body?.conversionEvent };
     if (![payload.eventId, payload.clickReference, payload.conversionEvent].every(x => typeof x === "string" && x.trim().length >= 3 && x.length <= 200)) return json(res, { error: "Provide eventId, clickReference and conversionEvent." }, 400);
@@ -449,10 +533,11 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const expected = crypto.createHmac("sha256", secret).update(canonical).digest("hex");
     const a = Buffer.from(signature, "hex"), b = Buffer.from(expected, "hex");
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(res, { error: "Invalid postback signature." }, 401);
+    if(credentialRow)await pool.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now()",[keyId]);
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const click = (await client.query("SELECT cl.*,c.request_id AS advertiser_request_id,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,lc.reserved_budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 FOR UPDATE OF cl,c", [payload.clickReference])).rows[0];
+      const click = (await client.query("SELECT cl.*,c.request_id AS advertiser_request_id,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,lc.reserved_budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 AND ($2::uuid IS NULL OR c.id=$2::uuid) FOR UPDATE OF cl,c", [payload.clickReference,credentialCampaignId])).rows[0];
       if (!click || click.status !== "eligible" || new Date(click.expires_at).getTime() < Date.now()) { await client.query("ROLLBACK"); if(click) await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CLICK_UNAVAILABLE"); return json(res, { error: "Unknown, expired or already-used click reference." }, 409); }
       if (click.campaign_status !== "approved" || click.placement_status !== "approved" || click.publisher_status !== "approved") { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CAMPAIGN_INELIGIBLE"); return json(res, { error: "Campaign or placement is no longer eligible." }, 409); }
       if (payload.conversionEvent !== click.required_event) { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","EVENT_MISMATCH"); return json(res, { error: "Conversion event does not match the approved campaign." }, 400); }
