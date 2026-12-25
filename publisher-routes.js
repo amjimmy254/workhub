@@ -1,4 +1,6 @@
 const crypto=require("crypto");
+const dns=require("node:dns/promises");
+const net=require("node:net");
 const rateLimit=require("express-rate-limit");
 
 async function ensurePublisherSchema(pool){
@@ -37,9 +39,12 @@ async function ensurePublisherSchema(pool){
  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx ON publisher_applications(member_id) WHERE member_id IS NOT NULL");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_status_created_idx ON publisher_applications(status,created_at DESC)");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_email_created_idx ON publisher_applications(lower(contact_email),created_at DESC)");
+ await pool.query("CREATE TABLE IF NOT EXISTS publisher_properties(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,property_name text NOT NULL,property_url text NOT NULL,hostname text NOT NULL,verification_token text NOT NULL UNIQUE,verification_status text NOT NULL DEFAULT 'pending' CHECK(verification_status IN ('pending','verified')),review_status text NOT NULL DEFAULT 'pending' CHECK(review_status IN ('pending','approved','rejected','suspended')),verified_at timestamptz,admin_notes text,reviewed_by uuid REFERENCES members(id) ON DELETE SET NULL,reviewed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(application_id,hostname))");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_properties_member_created_idx ON publisher_properties(member_id,created_at DESC)");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_properties_review_idx ON publisher_properties(review_status,verification_status,created_at DESC)");
 }
 
-function registerPublisherRoutes(app,{pool,auth,admin,json}){
+function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolveTxt}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
  app.post("/api/publisher/applications",submitLimit,async(req,res)=>{
   try{
@@ -109,6 +114,50 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
    const r=await pool.query("SELECT application_reference,status,created_at,updated_at FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
    return json(res,{application:r.rows[0]||null});
   }catch(e){return json(res,{error:"Publisher application status is temporarily unavailable."},503);}
+ });
+ app.get("/api/my/publisher-properties",auth,async(req,res)=>{
+  try { const r=await pool.query("SELECT id,property_name,property_url,hostname,verification_status,review_status,verification_token,verified_at,admin_notes,created_at,updated_at FROM publisher_properties WHERE member_id=$1 ORDER BY created_at DESC",[req.user.id]); return json(res,{properties:r.rows.map(p=>({...p,dns_record_name:"_workhub-verification."+p.hostname,dns_record_value:"workhub-verification="+p.verification_token}))}); }
+  catch(e) { return json(res,{error:"Publisher properties are temporarily unavailable."},503); }
+ });
+ app.post("/api/my/publisher-properties",auth,async(req,res)=>{
+  try {
+   const name=String(req.body?.propertyName||"").trim().replace(/\s+/g," ").slice(0,120),raw=String(req.body?.propertyUrl||"").trim().slice(0,500);
+   let parsed; try { parsed=new URL(raw); } catch { return json(res,{error:"Enter a valid HTTPS website URL."},400); }
+   const hostname=parsed.hostname.toLowerCase().replace(/\.$/,"");
+   if(parsed.protocol!=="https:"||!hostname.includes(".")||net.isIP(hostname)||hostname==="localhost"||parsed.username||parsed.password||parsed.port||parsed.search||parsed.hash) return json(res,{error:"Use a public HTTPS domain without credentials, a custom port, query string or fragment."},400);
+   if(name.length<2) return json(res,{error:"Enter a clear name for this property."},400);
+   const appRow=await pool.query("SELECT id,status FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+   if(!appRow.rowCount) return json(res,{error:"Link your publisher application before adding a property."},403);
+   if(appRow.rows[0].status==="declined") return json(res,{error:"A declined publisher application cannot add properties."},403);
+   const token=crypto.randomBytes(24).toString("hex");
+   const r=await pool.query("INSERT INTO publisher_properties(application_id,member_id,property_name,property_url,hostname,verification_token) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,property_name,property_url,hostname,verification_status,review_status,verification_token,created_at",[appRow.rows[0].id,req.user.id,name,parsed.toString(),hostname,token]);
+   const p=r.rows[0]; return json(res,{property:{...p,dns_record_name:"_workhub-verification."+hostname,dns_record_value:"workhub-verification="+token},message:"Property added. Publish the DNS TXT record, then request verification. WORKHUB review is a separate step."},201);
+  } catch(e) { if(e?.code==="23505") return json(res,{error:"This domain is already registered to this publisher application."},409); return json(res,{error:"The property could not be added right now."},503); }
+ });
+ app.post("/api/my/publisher-properties/:id/verify",auth,async(req,res)=>{
+  try {
+   const r=await pool.query("SELECT id,hostname,verification_token,verification_status,review_status FROM publisher_properties WHERE id=$1 AND member_id=$2",[req.params.id,req.user.id]);
+   if(!r.rowCount) return json(res,{error:"Publisher property not found."},404); const p=r.rows[0];
+   if(p.verification_status==="verified") return json(res,{property:{id:p.id,verification_status:p.verification_status,review_status:p.review_status},message:"Domain ownership is already verified."});
+   let records=[]; try { records=await resolveTxt("_workhub-verification."+p.hostname); } catch(e) { if(!["ENODATA","ENOTFOUND","ESERVFAIL","ETIMEOUT"].includes(e?.code)) throw e; }
+   const expected="workhub-verification="+p.verification_token;
+   if(!records.some(parts=>parts.join("")===expected)) return json(res,{error:"The verification TXT record was not found yet. Check the host and value, allow DNS time to update, then retry.",verified:false},422);
+   const updated=await pool.query("UPDATE publisher_properties SET verification_status='verified',verified_at=now(),updated_at=now() WHERE id=$1 AND member_id=$2 RETURNING id,verification_status,review_status,verified_at",[p.id,req.user.id]);
+   return json(res,{property:updated.rows[0],message:"Domain ownership verified. The property is now waiting for WORKHUB's separate quality and compliance review."});
+  } catch(e) { return json(res,{error:"Domain verification is temporarily unavailable. Please retry."},503); }
+ });
+ app.get("/api/admin/publisher/properties",auth,admin,async(req,res)=>{
+  try { const r=await pool.query("SELECT p.id,p.application_id,p.member_id,p.property_name,p.property_url,p.hostname,p.verification_status,p.review_status,p.verified_at,p.admin_notes,p.created_at,a.application_reference,a.publisher_name,a.contact_email FROM publisher_properties p JOIN publisher_applications a ON a.id=p.application_id ORDER BY p.created_at DESC LIMIT 300"); return json(res,{properties:r.rows}); }
+  catch(e) { return json(res,{error:"Publisher property review queue is temporarily unavailable."},503); }
+ });
+ app.patch("/api/admin/publisher/properties/:id",auth,admin,async(req,res)=>{
+  try {
+   const status=String(req.body?.status||"").trim(),notes=String(req.body?.adminNotes||"").trim();
+   if(!["approved","rejected","suspended"].includes(status)||notes.length>3000) return json(res,{error:"Choose a valid property review decision and keep notes under 3,000 characters."},400);
+   const r=await pool.query("UPDATE publisher_properties SET review_status=$1,admin_notes=$2,reviewed_by=$3,reviewed_at=now(),updated_at=now() WHERE id=$4 AND verification_status='verified' RETURNING id,verification_status,review_status,reviewed_at",[status,notes||null,req.user.id,req.params.id]);
+   if(!r.rowCount) { const exists=await pool.query("SELECT id,verification_status FROM publisher_properties WHERE id=$1",[req.params.id]); if(!exists.rowCount) return json(res,{error:"Publisher property not found."},404); return json(res,{error:"Verify domain ownership before making a property review decision."},409); }
+   return json(res,{property:r.rows[0],message:"Property review saved. Approval does not activate campaign traffic or integrations."});
+  } catch(e) { return json(res,{error:"Publisher property review could not be saved."},503); }
  });
  app.get("/api/admin/publisher/applications",auth,admin,async(req,res)=>{
   try{
