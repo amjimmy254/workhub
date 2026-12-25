@@ -203,6 +203,67 @@ function registerAdvertisers(app, deps) {
     }
   });
 
+
+  // Campaign drafts can only be created from an approved request with a provider-confirmed funded invoice.
+  app.post("/api/admin/advertiser/campaigns",auth,admin,async(req,res)=>{
+    try {
+      const b=req.body||{},paymentId=String(b.paymentId||"").trim();
+      const name=String(b.campaignName||"").trim(),model=String(b.campaignModel||"").trim();
+      const event=String(b.conversionEvent||"").trim(),audience=String(b.audienceRules||"").trim();
+      const placement=String(b.placementScope||"").trim(),traffic=String(b.trafficPolicy||"").trim();
+      const permission=String(b.trafficPermissionReference||"").trim(),terms=String(b.campaignTerms||"").trim();
+      const reward=Number(b.rewardPerConversionKes),cap=Number(b.maxConversions);
+      const countries=Array.isArray(b.targetCountries)?b.targetCountries.map(x=>String(x).trim().toUpperCase()).filter(Boolean):String(b.targetCountries||"").split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+      const start=String(b.startDate||"").trim(),end=String(b.endDate||"").trim();
+      const validDate=s=>!s||(/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s);
+      if(!/^[0-9a-f-]{36}$/i.test(paymentId))return json(res,{error:"Select a valid funded advertiser invoice."},400);
+      if(name.length<4||name.length>140||!["CPA","CPL","CPI","CPE","survey","other"].includes(model)||event.length<10||event.length>500)return json(res,{error:"Enter a campaign name, valid pricing model and clear conversion event."},400);
+      if(!countries.length||countries.length>30||countries.some(x=>!/^[A-Z]{2}$/.test(x)))return json(res,{error:"Enter target countries as two-letter country codes, for example KE, UG or TZ."},400);
+      if(audience.length<10||audience.length>1500||!["members","publishers","both"].includes(placement)||!["non_incentivized","incentivized","both"].includes(traffic)||terms.length<80||terms.length>5000)return json(res,{error:"Complete the audience, placement, traffic policy and campaign terms."},400);
+      if(traffic!=="non_incentivized"&&permission.length<6)return json(res,{error:"Incentivized traffic requires a written advertiser/provider permission reference."},400);
+      if(!Number.isSafeInteger(reward)||reward<1||!Number.isSafeInteger(cap)||cap<1||cap>1000000)return json(res,{error:"Enter a valid KSh reward and conversion cap."},400);
+      if(!validDate(start)||!validDate(end)||(start&&end&&end<start))return json(res,{error:"Enter valid campaign dates; the end date must not precede the start date."},400);
+      const payment=(await pool.query("SELECT p.*,r.status AS request_status FROM advertiser_campaign_payments p JOIN advertiser_campaign_requests r ON r.id=p.request_id WHERE p.id=$1",[paymentId])).rows[0];
+      if(!payment||payment.status!=="funded"||!payment.business_fund_id)return json(res,{error:"A provider-confirmed funded invoice is required before campaign setup."},409);
+      if(payment.request_status!=="approved")return json(res,{error:"The advertiser request must be approved before campaign setup."},409);
+      const budget=Number(payment.reward_budget_kes);
+      if(!Number.isSafeInteger(budget)||reward*cap>budget)return json(res,{error:"The maximum conversion rewards cannot exceed the funded member reward budget."},400);
+      const reference="WH-CMP-"+crypto.randomBytes(5).toString("hex").toUpperCase();
+      const result=await pool.query("INSERT INTO advertiser_campaigns(campaign_reference,payment_id,request_id,funding_id,campaign_name,campaign_model,conversion_event,target_countries,audience_rules,placement_scope,traffic_policy,traffic_permission_reference,campaign_terms,reward_per_conversion_kes,max_conversions,budget_kes,start_date,end_date,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8::text[],$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id,campaign_reference,status,budget_kes",[reference,payment.id,payment.request_id,payment.business_fund_id,name,model,event,countries,audience,placement,traffic,permission||null,terms,reward,cap,budget,start||null,end||null,req.user.id]);
+      await pool.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'advertiser_campaign_draft_created','advertiser_campaign',$2,$3::jsonb)",[req.user.id,result.rows[0].id,JSON.stringify({campaignReference:reference,paymentId:payment.id,fundingId:payment.business_fund_id,budgetKes:budget,trafficPolicy:traffic,trafficPermissionReference:permission||null})]);
+      return json(res,{message:"Campaign draft created against a provider-confirmed funded invoice. It is not approved for traffic and no funds have been reserved or paid out.",campaign:result.rows[0]},201);
+    } catch(e) {
+      if(e.code==="23505")return json(res,{error:"A campaign has already been created for this funded invoice."},409);
+      console.error("WORKHUB_ADVERTISER_CAMPAIGN_CREATE_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Campaign draft could not be created."},503);
+    }
+  });
+
+  app.get("/api/admin/advertiser/campaigns",auth,admin,async(req,res)=>{
+    try{
+      const r=await pool.query("SELECT c.*,p.external_reference,p.total_amount_kes,p.reward_budget_kes,p.status AS payment_status,p.paid_at,bf.available_amount,bf.reserved_amount,r.business_name,r.contact_email FROM advertiser_campaigns c JOIN advertiser_campaign_payments p ON p.id=c.payment_id JOIN advertiser_campaign_requests r ON r.id=c.request_id JOIN business_funds bf ON bf.id=c.funding_id ORDER BY c.created_at DESC LIMIT 200");
+      return json(res,{campaigns:r.rows});
+    }catch(e){console.error("WORKHUB_ADVERTISER_CAMPAIGN_QUEUE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser campaign queue is temporarily unavailable."},503);}
+  });
+
+  app.patch("/api/admin/advertiser/campaigns/:id",auth,admin,async(req,res)=>{
+    const status=String(req.body?.status||"").trim(),notes=String(req.body?.adminNotes||"").trim();
+    if(!["draft","reviewing","approved","rejected"].includes(status)||notes.length>3000)return json(res,{error:"Choose a valid review status and keep notes under 3,000 characters."},400);
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const current=(await client.query("SELECT * FROM advertiser_campaigns WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
+      if(!current){await client.query("ROLLBACK");return json(res,{error:"Advertiser campaign not found."},404);}
+      const allowed=(current.status==="draft"&&["draft","reviewing","rejected"].includes(status))||(current.status==="reviewing"&&["reviewing","approved","rejected","draft"].includes(status))||(current.status==="rejected"&&status==="draft")||(current.status==="approved"&&status==="approved");
+      if(!allowed){await client.query("ROLLBACK");return json(res,{error:"This campaign review transition is not allowed. Approved campaigns cannot go live until the separate launch and tracking stage."},409);}
+      const updated=await client.query("UPDATE advertiser_campaigns SET status=$1,admin_notes=$2,approved_by=CASE WHEN $1='approved' THEN $3 ELSE NULL END,approved_at=CASE WHEN $1='approved' THEN COALESCE(approved_at,now()) ELSE NULL END,updated_at=now() WHERE id=$4 RETURNING campaign_reference,status,updated_at",[status,notes||null,req.user.id,current.id]);
+      await client.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,$2,'advertiser_campaign',$3,$4::jsonb)",[req.user.id,"advertiser_campaign_"+status,current.id,JSON.stringify({previousStatus:current.status,newStatus:status,notes:notes||null})]);
+      await client.query("COMMIT");
+      return json(res,{campaign:updated.rows[0],message:"Campaign review saved. Approval does not activate traffic or initiate settlement."});
+    }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("WORKHUB_ADVERTISER_CAMPAIGN_REVIEW_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Campaign review could not be saved."},503);}
+    finally{client.release();}
+  });
+
   app.get("/api/admin/advertiser/campaign-requests",deps.auth,admin,async(req,res)=>{
     try {
       const r=await pool.query("SELECT id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests ORDER BY created_at DESC LIMIT 200");
