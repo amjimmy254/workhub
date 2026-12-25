@@ -200,3 +200,16 @@ test("publisher workspace access is not enabled when approved property is no lon
  await handler({user:{id:"member-1"}},res);
  assert.equal(res.body.access.enabled,false);assert.equal(res.body.access.status,"checks_required");
 });
+
+test("publisher analytics are scoped to the authenticated approved publisher and include daily weekly monthly periods",async()=>{
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("FROM publisher_applications a LEFT JOIN publisher_workspace_access"))return{rowCount:1,rows:[{id:"app-1",application_reference:"WH-PUB-1",status:"approved",access_status:"active",has_approved_property:true}]};if(sql.includes("COUNT(DISTINCT cl.id)::int AS clicks"))return{rowCount:1,rows:[{clicks:10,conversions:3,pending_conversions:1,confirmed_conversions:2,rejected_conversions:0,reversed_conversions:0,confirmed_conversion_value_kes:"200",campaigns:1}]};return{rowCount:1,rows:[{period_start:"2026-12-01",clicks:2,conversions:1,confirmed_conversions:1,confirmed_value_kes:"100"}]};}};
+ const handler=harness(pool)["GET /api/my/publisher-analytics"].at(-1),res=response();
+ await handler({user:{id:"member-7"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.summary.confirmed_conversion_value_kes,"200");assert.deepEqual(Object.keys(res.body.periods),["daily","weekly","monthly"]);assert.equal(calls[0].params[0],"member-7");assert.ok(calls.some(x=>x.sql.includes("interval '30 days'")));assert.ok(calls.some(x=>x.sql.includes("interval '12 weeks'")));assert.ok(calls.some(x=>x.sql.includes("interval '12 months'")));assert.match(res.body.definitions.confirmed_value,/not a payable balance/);
+});
+test("publisher analytics deny access before publisher and property approvals",async()=>{
+ const pool={query:async()=>({rowCount:1,rows:[{id:"app-1",status:"approved",access_status:"active",has_approved_property:false}]})};
+ const handler=harness(pool)["GET /api/my/publisher-analytics"].at(-1),res=response();
+ await handler({user:{id:"member-8"}},res);
+ assert.equal(res.statusCode,403);
+});
