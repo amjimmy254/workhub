@@ -165,6 +165,85 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }
   });
 
+  // Publisher self-service: list owned placements without exposing token material.
+  app.get("/api/my/publisher-placements", auth, async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT p.id,p.placement_reference,p.placement_name,p.landing_url,p.status,p.created_at,
+          c.campaign_name,c.status AS campaign_status,lc.status AS launch_status,
+          EXISTS(SELECT 1 FROM publisher_properties pp WHERE pp.application_id=pa.id
+            AND pp.member_id=pa.member_id AND pp.verification_status='verified'
+            AND pp.review_status='approved'
+            AND (lower(regexp_replace(pp.hostname,'^www\\.','','i'))=lower(regexp_replace(split_part(regexp_replace(p.landing_url,'^https?://','','i'), '/', 1),'^www\\.','','i'))
+              OR lower(regexp_replace(split_part(regexp_replace(p.landing_url,'^https?://','','i'), '/', 1),'^www\\.','','i')) LIKE '%.'||lower(regexp_replace(pp.hostname,'^www\\.','','i')))) AS domain_verified
+        FROM publisher_campaign_placements p
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id AND pa.member_id=$1
+        JOIN publisher_workspace_access x ON x.application_id=pa.id AND x.member_id=pa.member_id AND x.status='active'
+        JOIN advertiser_campaigns c ON c.id=p.campaign_id
+        LEFT JOIN campaign_launch_controls lc ON lc.campaign_id=c.id
+        WHERE pa.status='approved'
+        ORDER BY p.created_at DESC LIMIT 100
+      `, [req.user.id]);
+      return json(res, { placements: result.rows });
+    } catch (e) {
+      console.error("WORKHUB_MY_PUBLISHER_PLACEMENTS_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Your publisher placements are temporarily unavailable." }, 503);
+    }
+  });
+
+  // Tokens are stored only as hashes. A publisher can request a fresh one-time
+  // embed code for an owned, approved placement; this invalidates the previous code.
+  const publisherEmbedLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false });
+  app.post("/api/my/publisher-placements/:id/embed-code", auth, publisherEmbedLimit, async (req, res) => {
+    const id = String(req.params.id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return json(res, { error: "Placement was not found." }, 404);
+    try {
+      const eligible = await pool.query(`
+        SELECT p.id,p.placement_reference,p.placement_name,p.publisher_application_id,p.campaign_id,
+          p.landing_url,p.tracking_token_hash
+        FROM publisher_campaign_placements p
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id AND pa.member_id=$2 AND pa.status='approved'
+        JOIN publisher_workspace_access x ON x.application_id=pa.id AND x.member_id=pa.member_id AND x.status='active'
+        JOIN advertiser_campaigns c ON c.id=p.campaign_id AND c.status='approved'
+          AND c.placement_scope IN ('publishers','both')
+          AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
+          AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id AND pay.status='funded'
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live'
+          AND lc.reserved_budget_kes>=c.budget_kes
+        WHERE p.id=$1 AND p.status='approved'
+          AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes
+            WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0)
+            FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes
+          AND EXISTS(SELECT 1 FROM publisher_properties pp WHERE pp.application_id=pa.id
+            AND pp.member_id=pa.member_id AND pp.verification_status='verified' AND pp.review_status='approved'
+            AND (lower(regexp_replace(pp.hostname,'^www\\.','','i'))=lower(regexp_replace(split_part(regexp_replace(p.landing_url,'^https?://','','i'), '/', 1),'^www\\.','','i'))
+              OR lower(regexp_replace(split_part(regexp_replace(p.landing_url,'^https?://','','i'), '/', 1),'^www\\.','','i')) LIKE '%.'||lower(regexp_replace(pp.hostname,'^www\\.','','i'))))
+        LIMIT 1
+      `, [id, req.user.id]);
+      if (!eligible.rowCount) return json(res, { error: "This placement is not currently eligible for an embed code. Check its approval, publisher access, verified domain and campaign status." }, 409);
+      const placement = eligible.rows[0];
+      const token = crypto.randomBytes(32).toString("base64url");
+      const hash = crypto.createHash("sha256").update(token).digest("hex");
+      const updated = await pool.query(
+        "UPDATE publisher_campaign_placements SET tracking_token_hash=$1,updated_at=now() WHERE id=$2 AND tracking_token_hash=$3 AND status='approved' RETURNING id,placement_reference",
+        [hash, id, placement.tracking_token_hash]
+      );
+      if (!updated.rowCount) return json(res, { error: "The placement changed while the code was being generated. Refresh and try again." }, 409);
+      await pool.query(
+        "INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,'publisher_embed_code_rotated','publisher_campaign_placement',$2,$3::jsonb)",
+        [req.user.id, id, JSON.stringify({ placementReference: placement.placement_reference, tokenRotated: true })]
+      );
+      const rawBase = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke");
+      const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
+      const embedCode = '<script async src="' + base + '/placement-widget.js" data-placement-token="' + token + '"></script>';
+      return json(res, { embedCode, placementReference: placement.placement_reference, message: "New embed code generated. The previous code has been invalidated. Copy and store this code securely; it will not be shown again." });
+    } catch (e) {
+      console.error("WORKHUB_PUBLISHER_EMBED_ROTATION_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "A new embed code could not be generated." }, 503);
+    }
+  });
+
   app.get("/api/admin/advertiser/placements", auth, admin, async (req, res) => {
     try {
       const r = await pool.query("SELECT p.id,p.placement_reference,p.placement_name,p.landing_url,p.status,p.created_at,p.updated_at,pa.publisher_name,pa.application_reference,c.campaign_reference,c.campaign_name FROM publisher_campaign_placements p JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN advertiser_campaigns c ON c.id=p.campaign_id ORDER BY p.created_at DESC LIMIT 200");
