@@ -84,11 +84,28 @@ console.log(response.status, result);</pre>
 </ul>
 <p>A successful response means the event was received for validation. It does not mean the conversion is confirmed, and it does not create a member reward, publisher payable, settlement or payout.</p>
 </section>
+
+<section class="panel">
+<h2>Webhook delivery logs</h2>
+<p>Approved advertiser accounts can review recent production callback outcomes. Event references are one-way redacted identifiers; request bodies, signatures, credentials, raw IP addresses and personal data are not stored.</p>
+<div id="deliveryLogStatus" role="status" aria-live="polite">Sign in to load your delivery history.</div>
+<div id="deliveryLogs" class="muted"></div>
+</section>
 <div class="grid">
 <section class="panel"><h2>Security requirements</h2><ul><li>Use HTTPS and server-side secret storage.</li><li>Use a unique event ID for every conversion.</li><li>Retry only with the same event ID when your delivery outcome is uncertain.</li><li>Never send personal identifiers in click references or callback payloads.</li><li>Protect logs and redact secrets and signatures.</li></ul></section>
 <section class="panel"><h2>Before requesting activation</h2><ul><li>Complete partner and property approval.</li><li>Obtain written approval for the proposed traffic type.</li><li>Confirm campaign dates, conversion event and country rules.</li><li>Complete funding and launch-control checks.</li><li>Request secure integration provisioning from WORKHUB support.</li></ul></section>
 </div>
 <footer>WORKHUB Developer Resources · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
 </main>
+<script>
+(() => {
+ const token=localStorage.getItem("workhub_token")||"";
+ const status=document.getElementById("deliveryLogStatus"), list=document.getElementById("deliveryLogs");
+ if(!token){status.textContent="Sign in to WORKHUB, then reload this page to view logs.";return;}
+ fetch("/api/my/developer/delivery-logs",{headers:{Authorization:"Bearer "+token},cache:"no-store"})
+ .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Delivery logs unavailable.");status.textContent="Showing the latest "+data.logs.length+" events. Logs are retained for "+data.retentionDays+" days.";if(!data.logs.length){list.textContent="No production callback events have been recorded yet.";return;}data.logs.forEach(item=>{const row=document.createElement("div");row.className="event";const title=document.createElement("strong");title.textContent=item.event_reference+" · "+item.delivery_result;const detail=document.createElement("div");detail.textContent=item.campaign_reference+" · "+(item.error_code||"No error")+" · "+new Date(item.created_at).toLocaleString();row.append(title,detail);list.append(row);});})
+ .catch(error=>{status.textContent=error.message;});
+})();
+</script>
 </body>
 </html>
