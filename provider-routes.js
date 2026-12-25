@@ -246,8 +246,11 @@ function cpagripConfig(env = process.env) {
   const kenyaApproved = env.WORKHUB_CPAGRIP_KE_APPROVED === "true";
   const noPaidOffersConfirmed = env.WORKHUB_CPAGRIP_NO_PAID_OFFERS_CONFIRMED === "true";
   const approved = incentiveApproved && kenyaApproved && cashRedemptionApproved && noPaidOffersConfirmed;
-  const ready = enabled && approved && /^\d{1,12}$/.test(scriptId);
-  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,cashRedemptionApproved,noPaidOffersConfirmed,approved,ready};
+  // A tracking ID identifies a session but does not authenticate a provider callback.
+  // Require the shared postback password before any CPAGrip wall can launch or credit.
+  const callbackSecure = password.length >= 16;
+  const ready = enabled && approved && callbackSecure && /^\d{1,12}$/.test(scriptId);
+  return {scriptId,password,enabled,incentiveApproved,kenyaApproved,cashRedemptionApproved,noPaidOffersConfirmed,approved,callbackSecure,ready};
 }
 
 // CPAGrip's Global Postback fields documented in the publisher dashboard do not
@@ -306,13 +309,13 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.post("/api/providers/cpagrip/postback", async (req,res) => {
     try {
       const config = cpagripConfig();
-      if (!config.approved) return res.status(503).type("text").send("provider not approved");
+      if (!config.approved || !config.callbackSecure) return res.status(503).type("text").send("provider not approved or callback authentication is not configured");
       const p = {...(req.query||{}),...(req.body||{})};
       const trackingId = String(p.tracking_id||"").trim();
       const offerId = String(p.offer_id||"").trim();
       const payoutRaw = String(p.payout??"").trim();
       const payout = Number(payoutRaw);
-      if ((config.password && !verifyCpagripPostback(config.password,p.password)) ||
+      if (!verifyCpagripPostback(config.password,p.password) ||
           !/^[a-f0-9]{48}$/i.test(trackingId) ||
           !/^[A-Za-z0-9._-]{1,120}$/.test(offerId) ||
           !/^\d+(?:\.\d{1,6})?$/.test(payoutRaw) ||
