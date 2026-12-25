@@ -1471,7 +1471,7 @@ async function loadRapidReach(){
    if(!consent.checked){status.textContent="Please review the provider privacy notice and give consent before opening surveys.";return;}
    button.disabled=true;button.textContent="Opening surveys…";status.textContent="Preparing your secure survey session…";
    try{
-    const d=await api("/api/my/rapidoreach-wall");
+    const d=await api("/api/my/rapidoreach-wall",{method:"POST",body:JSON.stringify({consentAccepted:true})});
     if(!d.url||!/^https:\/\/www\.rapidoreach\.com\/ofw\//i.test(d.url))throw Error("WORKHUB received an invalid RapidoReach offerwall URL.");
     frame.src=d.url;wrap.hidden=false;close.hidden=false;status.textContent="RapidoReach surveys are loaded below. The provider controls eligibility and completion.";
     button.textContent="Refresh survey session";button.dataset.enabled="1";updateButton();
@@ -1499,7 +1499,7 @@ async function loadTheoremReach(){
    if(!consent.checked){status.textContent="Please review TheoremReach’s privacy notice and give consent before opening surveys.";return;}
    const popup=window.open("about:blank","_blank");if(!popup){status.textContent="Allow pop-ups for WORKHUB, then try again.";return;}popup.opener=null;
    button.disabled=true;button.textContent="Opening surveys…";
-   try{const launch=await api("/api/my/theoremreach-wall");if(!launch.url||!launch.url.startsWith("https://theoremreach.com/respondent_entry/"))throw Error("TheoremReach did not return a valid survey link.");popup.location.replace(launch.url);status.textContent="TheoremReach opened in a new tab. Its eligibility and completion rules apply.";}
+   try{const launch=await api("/api/my/theoremreach-wall",{method:"POST",body:JSON.stringify({consentAccepted:true})});if(!launch.url||!launch.url.startsWith("https://theoremreach.com/respondent_entry/"))throw Error("TheoremReach did not return a valid survey link.");popup.location.replace(launch.url);status.textContent="TheoremReach opened in a new tab. Its eligibility and completion rules apply.";}
    catch(error){popup.close();status.textContent=error.message||"TheoremReach surveys are temporarily unavailable.";}
    finally{button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();}
   });
@@ -2026,7 +2026,7 @@ async function loadProviders(){
   const twStatus=$("#whTimeWallStatus");
   if(twStatus)twStatus.textContent=statusText[tw.status]||"Pending approval";
   if(bitLabsButton){bitLabsButton.disabled=!providers.bitlabs?.canLaunch;bitLabsButton.textContent=providers.bitlabs?.canLaunch?"Open BitLabs":"Unavailable until approved";}
-  if(bitLabsButton)bitLabsButton.onclick=async()=>{const msg=$("#whBitLabsMsg");bitLabsButton.disabled=true;try{const d=await api("/api/my/bitlabs-wall");window.open(d.url,"_blank","noopener");msg.textContent="BitLabs opened in a new tab. Availability and rewards are controlled by the provider.";}catch(e){msg.textContent=e.message;}finally{bitLabsButton.disabled=false;}};
+  if(bitLabsButton)bitLabsButton.onclick=async()=>{const msg=$("#whBitLabsMsg");bitLabsButton.disabled=true;try{const d=await api("/api/my/bitlabs-wall",{method:"POST",body:JSON.stringify({consentAccepted:true})});window.open(d.url,"_blank","noopener");msg.textContent="BitLabs opened in a new tab. Availability and rewards are controlled by the provider.";}catch(e){msg.textContent=e.message;}finally{bitLabsButton.disabled=false;}};
  }catch(e){
   if(statusHost)statusHost.textContent="Partner connection status could not be checked.";
   if(bitLabsButton){bitLabsButton.disabled=true;bitLabsButton.textContent="Unavailable";}
@@ -2035,7 +2035,7 @@ async function loadProviders(){
   const d=await api("/api/my/provider-offers");
   const earningSummary=$("#whEarningSummary");if(earningSummary){const stat=earningSummary.children[1]?.querySelector("strong");if(stat)stat.textContent=String((d.offers||[]).length);}
   host.innerHTML=(d.offers||[]).map(o=>'<article class="wh-card">'+(o.image?'<img src="'+esc(o.image)+'" alt="" style="width:64px;height:64px;object-fit:contain">':"")+'<h3>'+esc(o.name)+'</h3><p>'+esc(o.description)+'</p><p class="wh-muted">Provider estimate: USD '+Number(o.payoutUsd||0).toFixed(2)+' · '+esc(o.platform||"All devices")+'</p><button type="button" data-launch-offer="'+esc(o.id)+'">Open offer</button></article>').join("")||'<div class="wh-empty">No Monlix offers are available right now. Provider approval and live Kenya inventory are required.</div>';
-  host.querySelectorAll("[data-launch-offer]").forEach(b=>b.onclick=async()=>{const msg=$("#whMonlixMsg");b.disabled=true;try{const x=await api("/api/my/provider-offers/"+encodeURIComponent(b.dataset.launchOffer)+"/launch",{method:"POST",body:"{}"});window.open(x.url,"_blank","noopener");msg.textContent="Offer opened. Completion must be verified by the provider before it can enter WORKHUB review.";}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}});
+  host.querySelectorAll("[data-launch-offer]").forEach(b=>b.onclick=async()=>{const msg=$("#whMonlixMsg");b.disabled=true;try{const x=await api("/api/my/provider-offers/"+encodeURIComponent(b.dataset.launchOffer)+"/launch",{method:"POST",body:JSON.stringify({consentAccepted:true})});window.open(x.url,"_blank","noopener");msg.textContent="Offer opened. Completion must be verified by the provider before it can enter WORKHUB review.";}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}});
  }catch(e){host.innerHTML='<div class="wh-empty">'+esc(e.message)+'</div>';}
   // Survey access is integrated into Find Jobs → Browse by category → Surveys.
   const pubHost=$("#whPubScaleOffers");if(!pubHost)return;
@@ -2070,7 +2070,7 @@ async function loadProviders(){
      '<button type="button" class="wh-pubscale-start" data-pubscale-launch="'+esc(o.id)+'">Start task <span aria-hidden="true">→</span></button>'+
      '<p class="wh-pubscale-disclaimer">Reward is provider-reported and is not KSh wallet credit until verified and approved.</p></article>';
    }).join("")||'<div class="wh-pubscale-empty"><h4>No matching tasks</h4><p>Try another category or search term.</p></div>';
-   grid.querySelectorAll("[data-pubscale-launch]").forEach(b=>b.onclick=async()=>{const msg=$("#whPubScaleMsg");b.disabled=true;b.textContent="Opening task…";try{const x=await api("/api/my/pubscale-offers/"+encodeURIComponent(b.dataset.pubscaleLaunch)+"/launch",{method:"POST",body:"{}"});window.open(x.url,"_blank","noopener");msg.textContent="Task opened in a new tab. Complete the listed requirements; PubScale must confirm completion before any reward can be reviewed by WORKHUB.";}catch(e){msg.textContent=e.message;b.disabled=false;b.innerHTML='Start task <span aria-hidden="true">→</span>';}}); 
+   grid.querySelectorAll("[data-pubscale-launch]").forEach(b=>b.onclick=async()=>{const msg=$("#whPubScaleMsg");b.disabled=true;b.textContent="Opening task…";try{const x=await api("/api/my/pubscale-offers/"+encodeURIComponent(b.dataset.pubscaleLaunch)+"/launch",{method:"POST",body:JSON.stringify({consentAccepted:true})});window.open(x.url,"_blank","noopener");msg.textContent="Task opened in a new tab. Complete the listed requirements; PubScale must confirm completion before any reward can be reviewed by WORKHUB.";}catch(e){msg.textContent=e.message;b.disabled=false;b.innerHTML='Start task <span aria-hidden="true">→</span>';}}); 
   };
   filters.querySelectorAll("[data-pubscale-category]").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.pubscaleCategory;filters.querySelectorAll(".wh-pubscale-filter").forEach(x=>x.classList.toggle("active",x===b));render();});
   search.addEventListener("input",render);
