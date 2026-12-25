@@ -190,7 +190,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
         ALTER TABLE campaign_finance_journals ADD CONSTRAINT campaign_finance_journal_approval_separate
           CHECK(approved_by IS NULL OR approved_by <> created_by);
       END IF;
-    END $;
+    END $approval_migration$;
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_status_idx ON campaign_finance_journals(status,created_at DESC)");
   await pool.query(`
