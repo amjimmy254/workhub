@@ -206,7 +206,7 @@ footer{padding-bottom:16px}
 <section id="partnerAnalytics" class="panel partner-section hidden">
  <div class="eyebrow">Performance reporting</div>
  <h2>Analytics overview</h2>
- <p>Review clicks, conversion activity and confirmed conversion value across your reporting periods. Data appears only for campaigns and placements linked to your account.</p>
+ <p>Review recorded clicks and conversion activity for approved placements. WORKHUB does not currently record placement impressions, so no impression totals or click-through rates are estimated.</p>
  <div id="publisherAnalyticsPanel" class="analytics-subpanel hidden">
   <h3>Publisher performance</h3>
   <div id="publisherAnalyticsStatus" class="message" aria-live="polite">Loading publisher analytics…</div>
@@ -218,7 +218,7 @@ footer{padding-bottom:16px}
   </div>
   <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
   <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
-  <p class="analytics-note">Confirmed conversion value is reporting information only. It is not a payable balance, invoice or proof of settlement. Pending conversions are excluded from confirmed value.</p>
+  <p class="analytics-note">Impressions are not tracked. Confirmed conversion value is reporting information only—not a payable balance, invoice or proof of settlement. Pending, rejected and reversed events are shown separately.</p>
  </div>
  <div id="advertiserAnalyticsPanel" class="analytics-subpanel hidden">
   <h3>Advertiser performance</h3>
@@ -347,7 +347,7 @@ function renderAnalytics(kind,period="monthly"){
  const rows=data.periods?.[period]||[];
  analyticsTable(prefix+"AnalyticsTable",[{key:"period_start",label:period==="daily"?"Date":period==="weekly"?"Week starting":"Month"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],rows);
  const campaigns=data.campaigns||[];
- const cols=kind==="publisher"?[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Placement status"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}]:[{key:"campaign_name",label:"Campaign"},{key:"status",label:"Status"},{key:"campaign_model",label:"Model"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}];
+ const cols=kind==="publisher"?[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Placement status"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"pending_conversions",label:"Pending"},{key:"rejected_conversions",label:"Rejected"},{key:"reversed_conversions",label:"Reversed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}]:[{key:"campaign_name",label:"Campaign"},{key:"status",label:"Status"},{key:"campaign_model",label:"Model"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}];
  analyticsTable(prefix+"CampaignTable",cols,campaigns);
  document.querySelectorAll('[data-analytics-kind="'+kind+'"]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.period===period)));
 }
