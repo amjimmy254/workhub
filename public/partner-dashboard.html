@@ -78,6 +78,43 @@ footer a{color:var(--blue);text-decoration:none}
 .analytics-note{font-size:12px;color:var(--muted);background:#f7f9fa;border-radius:10px;padding:12px}
 @media(max-width:700px){.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-metric strong{font-size:20px}}
 
+
+/* WORKHUB Partner Centre — refined workspace presentation */
+body{background:radial-gradient(ellipse at 8% 0%,#e8f0f4 0,transparent 34%),#f3f6f8}
+.partner-header{box-shadow:0 5px 22px rgba(31,54,73,.045)}
+.partner-shell{max-width:1240px!important}
+.partner-shell>.hero{align-items:center;padding:clamp(34px,5vw,58px) 0 26px;margin-bottom:8px}
+.partner-shell>.hero h1{font-size:clamp(34px,4.8vw,50px);letter-spacing:-.05em}
+.partner-shell>.hero p{font-size:15px;line-height:1.75}
+.secure-note{background:#f1f8f5;border-color:#d5e8df;color:#34745e;white-space:nowrap}
+.partner-workspace-nav{position:relative;top:auto;z-index:1;gap:5px;padding:7px;border-radius:13px}
+.partner-workspace-nav a{min-height:42px;padding:9px 13px;transition:background .15s ease,color .15s ease}
+.partner-workspace-nav a[aria-current=page]{background:#315f7d;color:#fff;box-shadow:0 3px 9px rgba(49,95,125,.16)}
+.grid>.panel,.partner-section.panel{border-radius:17px;box-shadow:0 8px 26px rgba(34,58,73,.045);transition:box-shadow .18s ease,border-color .18s ease}
+.grid>.panel:hover{border-color:#cbdbe4;box-shadow:0 12px 30px rgba(34,58,73,.075)}
+.panel-head{align-items:center}
+.role-icon{background:#edf4f7;border:1px solid #e0eaf0}
+.status{letter-spacing:.015em}
+.actions .btn{min-height:43px;padding:10px 15px;font-size:12px;transition:transform .15s ease,box-shadow .15s ease}
+.actions .btn:not(.secondary):hover{box-shadow:0 6px 16px rgba(49,95,125,.18);transform:translateY(-1px)}
+.message{line-height:1.6}
+.property-item{background:#fbfcfd;border-color:#e1e9ee}
+.property-item h3{color:#2e485b}
+.dns-record{border:1px solid #e0e9ee;background:#f1f6f8}
+.analytics-metric{background:linear-gradient(145deg,#fff,#f7fafb);border-color:#e1e9ee}
+.analytics-metric strong{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.analytics-table{border:1px solid #e3eaee;border-radius:10px;overflow:hidden}
+.analytics-table th{background:#f2f6f8}
+.notice{line-height:1.7}
+.step{background:#fff;border-color:#e1e9ee;min-height:130px}
+.step-number{background:#eaf2f6}
+footer{padding-bottom:16px}
+@media(max-width:760px){
+ .partner-shell>.hero{padding-top:28px}
+ .partner-workspace-nav{margin-left:-2px;margin-right:-2px}
+ .partner-shell .panel{padding:18px}
+}
+
 </style>
 </head>
 <body>
@@ -87,7 +124,7 @@ footer a{color:var(--blue);text-decoration:none}
 </div></header>
 <main class="partner-shell">
 <section class="hero">
-<div><div class="eyebrow">WORKHUB partner centre</div><h1>One place to follow your application.</h1><p>Use your verified WORKHUB sign-in to link an application, check its review progress and understand what must happen before any partner activity can go live.</p></div>
+<div><div class="eyebrow">WORKHUB partner centre</div><h1>Your partner workspace, from application to activation.</h1><p>Track publisher and advertiser reviews, verify digital properties, request supported integrations and placements, and review performance when approved activity is available. Your dashboard shows the next requirements without treating an application as approval.</p></div>
 <div class="secure-note" aria-label="Secure account access">● Verified account access</div>
 </section>
 <nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
