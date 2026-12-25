@@ -150,3 +150,16 @@ test("advertiser linking schema enforces one linked request per member",async()=
  await ensureAdvertiserSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
  assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));
 });
+
+test("advertiser analytics are scoped to the linked request and include daily weekly monthly performance",async()=>{
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("FROM advertiser_campaign_requests WHERE member_id"))return{rowCount:1,rows:[{id:"request-1",request_reference:"WH-AD-1",business_name:"Example",status:"approved"}]};if(sql.includes("COUNT(DISTINCT c.id)::int AS campaigns"))return{rowCount:1,rows:[{campaigns:2,approved_campaigns:1,clicks:20,conversions:4,pending_conversions:1,confirmed_conversions:2,rejected_conversions:1,reversed_conversions:0,confirmed_conversion_value_kes:"500",campaign_budget_kes:"5000"}]};return{rowCount:1,rows:[{period_start:"2026-12-01",clicks:2,conversions:1,confirmed_conversions:1,confirmed_value_kes:"100"}]};}};
+ const handler=harness(pool)["GET /api/my/advertiser-analytics"].at(-1),res=response();
+ await handler({user:{id:"advertiser-member"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.summary.clicks,20);assert.deepEqual(Object.keys(res.body.periods),["daily","weekly","monthly"]);assert.equal(calls[0].params[0],"advertiser-member");assert.ok(calls.some(x=>x.sql.includes("interval '30 days'")));assert.ok(calls.some(x=>x.sql.includes("interval '12 weeks'")));assert.ok(calls.some(x=>x.sql.includes("interval '12 months'")));assert.match(res.body.definitions.confirmed_value,/not a payment collected/);
+});
+test("advertiser analytics return no request for an account without a linked advertiser request",async()=>{
+ const pool={query:async()=>({rowCount:0,rows:[]})};
+ const handler=harness(pool)["GET /api/my/advertiser-analytics"].at(-1),res=response();
+ await handler({user:{id:"other-member"}},res);
+ assert.equal(res.statusCode,404);
+});

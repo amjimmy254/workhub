@@ -62,6 +62,22 @@ footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);color:#
 footer a{color:var(--blue);text-decoration:none}
 @media(max-width:760px){main{padding:27px 14px 48px}.bar{padding:13px 15px}.hero{display:block}.secure-note{display:inline-flex;margin-top:15px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:19px}}
 @media(max-width:390px){.steps{grid-template-columns:1fr}.bar nav{gap:9px}.bar nav a{font-size:11px}}
+
+.analytics-subpanel{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}
+.analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.analytics-metric{padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8fbfa;min-width:0}
+.analytics-metric small{display:block;color:var(--muted);font-size:12px}
+.analytics-metric strong{display:block;color:var(--ink);font-size:23px;margin-top:6px;overflow-wrap:anywhere}
+.analytics-periods{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.analytics-periods button{border:1px solid var(--line);background:#f4f7f8;color:var(--ink);border-radius:10px;padding:9px 15px;cursor:pointer}
+.analytics-periods button[aria-pressed=true]{background:#315b78;color:#fff;border-color:#315b78}
+.analytics-table-wrap{overflow-x:auto;margin:12px 0 20px}
+.analytics-table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}
+.analytics-table th,.analytics-table td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.analytics-table th{color:var(--muted);font-weight:650;background:#f8fafb}
+.analytics-note{font-size:12px;color:var(--muted);background:#f7f9fa;border-radius:10px;padding:12px}
+@media(max-width:700px){.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-metric strong{font-size:20px}}
+
 </style>
 </head>
 <body>
@@ -77,6 +93,7 @@ footer a{color:var(--blue);text-decoration:none}
 <nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
 <a href="#cards" aria-current="page">Overview</a>
 <a href="#publisherCard">Publisher</a>
+<a href="#partnerAnalytics">Analytics</a>
 <a href="#advertiserCard">Advertiser</a>
 <a href="#propertyPanel">Property verification</a>
 <a href="#partnerProcess">Activation steps</a>
@@ -104,6 +121,38 @@ footer a{color:var(--blue);text-decoration:none}
 <div class="actions"><button class="btn" id="linkAdvertiser" type="button">Link my request</button><a class="btn secondary" href="/advertise.html">Campaign requirements</a></div>
 <div id="advertiserMessage" class="message" aria-live="polite"></div>
 </article>
+</section>
+<section id="partnerAnalytics" class="panel partner-section hidden">
+ <div class="eyebrow">Performance reporting</div>
+ <h2>Analytics overview</h2>
+ <p>Review clicks, conversion activity and confirmed conversion value across your reporting periods. Data appears only for campaigns and placements linked to your account.</p>
+ <div id="publisherAnalyticsPanel" class="analytics-subpanel hidden">
+  <h3>Publisher performance</h3>
+  <div id="publisherAnalyticsStatus" class="message" aria-live="polite">Loading publisher analytics…</div>
+  <div id="publisherAnalyticsMetrics" class="analytics-metrics"></div>
+  <div class="analytics-periods" role="group" aria-label="Publisher reporting period">
+   <button type="button" data-analytics-kind="publisher" data-period="daily" aria-pressed="false">Daily</button>
+   <button type="button" data-analytics-kind="publisher" data-period="weekly" aria-pressed="false">Weekly</button>
+   <button type="button" data-analytics-kind="publisher" data-period="monthly" aria-pressed="true">Monthly</button>
+  </div>
+  <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
+  <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
+  <p class="analytics-note">Confirmed conversion value is reporting information only. It is not a payable balance, invoice or proof of settlement. Pending conversions are excluded from confirmed value.</p>
+ </div>
+ <div id="advertiserAnalyticsPanel" class="analytics-subpanel hidden">
+  <h3>Advertiser performance</h3>
+  <div id="advertiserAnalyticsStatus" class="message" aria-live="polite">Loading advertiser analytics…</div>
+  <div id="advertiserAnalyticsMetrics" class="analytics-metrics"></div>
+  <div class="analytics-periods" role="group" aria-label="Advertiser reporting period">
+   <button type="button" data-analytics-kind="advertiser" data-period="daily" aria-pressed="false">Daily</button>
+   <button type="button" data-analytics-kind="advertiser" data-period="weekly" aria-pressed="false">Weekly</button>
+   <button type="button" data-analytics-kind="advertiser" data-period="monthly" aria-pressed="true">Monthly</button>
+  </div>
+  <div id="advertiserAnalyticsTable" class="analytics-table-wrap"></div>
+  <h4>Campaign performance</h4><div id="advertiserCampaignTable" class="analytics-table-wrap"></div>
+  <p class="analytics-note">Confirmed conversion value is campaign reporting only; it is not a payment collected from or paid to you. Pending conversions are awaiting validation.</p>
+ </div>
+ <div class="notice">Reporting depends on approved tracking and recorded activity. No estimates, unverified conversions or unrecorded traffic are presented as earnings.</div>
 </section>
 
 <section id="publisherAccessPanel" class="panel partner-section hidden">
@@ -157,8 +206,37 @@ function setStatus(id,value){
  else if(value==="Under review"||value==="Quote being prepared")el.classList.add("reviewing");
  else if(value==="Not approved")el.classList.add("declined");
 }
+let publisherAnalyticsData=null,advertiserAnalyticsData=null;
+const money=value=>"KSh "+Number(value||0).toLocaleString("en-KE");
+function cell(tag,value){const el=document.createElement(tag);el.textContent=value==null?"—":String(value);return el;}
+function analyticsTable(rootId,columns,rows){
+ const root=$(rootId);root.replaceChildren();
+ if(!rows||!rows.length){root.append(cell("p","No recorded activity in this reporting period yet."));return;}
+ const table=document.createElement("table");table.className="analytics-table";
+ const head=document.createElement("thead"),hr=document.createElement("tr");columns.forEach(c=>hr.append(cell("th",c.label)));head.append(hr);table.append(head);
+ const body=document.createElement("tbody");rows.forEach(row=>{const tr=document.createElement("tr");columns.forEach(c=>tr.append(cell("td",c.format?c.format(row[c.key]):row[c.key])));body.append(tr);});table.append(body);root.append(table);
+}
+function renderAnalytics(kind,period="monthly"){
+ const data=kind==="publisher"?publisherAnalyticsData:advertiserAnalyticsData;if(!data)return;
+ const summary=data.summary||{},prefix=kind==="publisher"?"publisher":"advertiser";
+ const metrics=[["Clicks",summary.clicks],["Conversions",summary.conversions],["Confirmed conversions",summary.confirmed_conversions],["Confirmed conversion value",money(summary.confirmed_conversion_value_kes)],["Pending conversions",summary.pending_conversions],["Conversion rate",Number(summary.conversion_rate_percent||0)+"%"],["Campaigns",summary.campaigns],["Rejected / reversed",Number(summary.rejected_conversions||0)+" / "+Number(summary.reversed_conversions||0)]];
+ const metricRoot=$(prefix+"AnalyticsMetrics");metricRoot.replaceChildren();metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));metricRoot.append(box);});
+ const rows=data.periods?.[period]||[];
+ analyticsTable(prefix+"AnalyticsTable",[{key:"period_start",label:period==="daily"?"Date":period==="weekly"?"Week starting":"Month"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],rows);
+ const campaigns=data.campaigns||[];
+ const cols=kind==="publisher"?[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Placement status"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}]:[{key:"campaign_name",label:"Campaign"},{key:"status",label:"Status"},{key:"campaign_model",label:"Model"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}];
+ analyticsTable(prefix+"CampaignTable",cols,campaigns);
+ document.querySelectorAll('[data-analytics-kind="'+kind+'"]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.period===period)));
+}
+async function loadPartnerAnalytics(kind){
+ const prefix=kind==="publisher"?"publisher":"advertiser",panel=$(prefix+"AnalyticsPanel"),status=$(prefix+"AnalyticsStatus");
+ $("partnerAnalytics").classList.remove("hidden");panel.classList.remove("hidden");
+ try{const data=await api(kind==="publisher"?"/api/my/publisher-analytics":"/api/my/advertiser-analytics");if(kind==="publisher")publisherAnalyticsData=data;else advertiserAnalyticsData=data;status.textContent="Updated "+new Date().toLocaleString("en-KE")+" · Daily, weekly and monthly reporting available.";renderAnalytics(kind);}
+ catch(e){status.textContent=e.message;}
+}
+document.querySelectorAll("[data-analytics-kind]").forEach(button=>button.addEventListener("click",()=>renderAnalytics(button.dataset.analyticsKind,button.dataset.period)));
 async function loadPublisher(){
- try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";$("propertyPanel").classList.toggle("hidden",!d.application);$("publisherAccessPanel").classList.toggle("hidden",!d.application);if(d.application){loadProperties();loadPublisherWorkspace();}}
+ try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";$("propertyPanel").classList.toggle("hidden",!d.application);$("publisherAccessPanel").classList.toggle("hidden",!d.application);if(d.application){loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}}
  catch(e){$("publisherMessage").textContent=e.message;}
 }
 async function loadPublisherWorkspace(){
@@ -210,7 +288,7 @@ $("propertyForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 async function loadAdvertiser(){
- try{const d=await api("/api/my/advertiser-request");setStatus("advertiserStatus",d.request?statusText(d.request.status,"advertiser"):"No request linked");$("advertiserRef").textContent=d.request?"Reference: "+d.request.request_reference:"";}
+ try{const d=await api("/api/my/advertiser-request");setStatus("advertiserStatus",d.request?statusText(d.request.status,"advertiser"):"No request linked");$("advertiserRef").textContent=d.request?"Reference: "+d.request.request_reference:"";if(d.request)loadPartnerAnalytics("advertiser");}
  catch(e){$("advertiserMessage").textContent=e.message;}
 }
 async function link(kind){
