@@ -71,7 +71,23 @@ Existing PalPluss member withdrawals are not to be repurposed for advertiser col
 - Country-specific legal, tax, consumer-protection, advertising, privacy, and payment-provider review before expansion.
 - No guaranteed earnings claims and no recruitment-based compensation.
 
+## Implementation status — 25 December 2026
+
+The current draft implementation in PR #191 covers the following safe foundations:
+
+- **Stage 1 — publisher onboarding:** implemented as an application form and private manual-review queue. Approval does not create a publisher login or authorize traffic.
+- **Stage 2 — advertiser campaign management:** implemented as admin-managed campaign requests, invoices and campaign drafts. Advertiser payment-link creation is gated behind five explicit PalPluss/KYC/collection environment approvals. No collection switch was enabled by this work.
+- **Stage 3 — attribution and validation:** implemented with hashed one-time tracking tokens, click references, signed HMAC postbacks, caps, idempotency, and manual conversion review.
+- **Stage 4 — controlled launch gate:** implemented as a separate launch-control record with a two-person approval rule. The reservation step is a manual finance attestation only; it is not an actual ledger reservation and does not independently verify funds.
+- **Stage 5 — reporting:** implemented as read-only publisher/campaign/placement reporting. Confirmed conversion value is not a payable.
+- **Stage 6 — admin operations UI:** implemented for placement creation/review, conversion validation/reversal, launch controls, and performance reporting.
+
+**Not implemented:** a transaction-safe reservation/release ledger, publisher payable ledger, publisher settlement or payouts, member offerwall inventory/reward allocation, self-service advertiser/publisher accounts, automated fraud scoring, or production provider postback onboarding.
+
+The current PR is still a draft and is not merged or deployed. No new payment link was created, no payment was collected by this work, and no member balance, withdrawal setting, PalPluss configuration or unrelated project was changed. Live operation still requires provider/legal approval, configured secrets, verified funds and independent review.
+
 ## Delivery stages
+
 
 ### Stage 0 — Architecture and safeguards (this document)
 Document roles, event lifecycle, ledger separation, existing-system boundaries, and launch gates. No runtime or payment behavior changes.
@@ -125,6 +141,6 @@ Document roles, event lifecycle, ledger separation, existing-system boundaries, 
 - Existing sign-in, member wallet, withdrawal, PalPluss webhook, and current task workflows pass regression tests.
 - Admin actions are permission-checked and audit logged; secrets remain server-side.
 
-## Immediate next implementation unit
+## Next implementation unit
 
-Implement **Stage 1 only**: a publisher application form and a private admin review queue, with a dedicated publisher application table and explicit statuses. Keep it isolated from member authentication, member wallets, campaign serving, PalPluss, and withdrawals. Ship it behind normal review, tests, and a pull request. Do not activate publisher accounts automatically.
+Design and independently review the dedicated campaign-funding reservation and reconciliation ledger before any publisher payable or member reward workflow is built. It must be separate from member wallet balances, support idempotent reserve/release/reversal entries, reconcile to provider-confirmed business funds, and require explicit authorization before any real movement of money. Until that design and its tests are approved, keep the current launch reservation step as an attestation-only gate and do not enable live campaigns.
