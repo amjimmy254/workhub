@@ -41,7 +41,8 @@ function classifyCampaignFinanceRows(rows) {
     if (rewardBudget === null || campaignBudget === null || campaignBudget > rewardBudget) {
       add("campaign_budget_exceeds_funded_budget", "critical", "Campaign budget is invalid or exceeds the invoice's funded reward budget.");
     } else if (row.payment_status === "funded" && row.payment_business_fund_id === row.campaign_funding_id &&
-               hasFund && row.fund_external_reference === "WHADFUNDS-" + row.payment_external_reference && gross === rewardBudget) {
+               hasFund && row.fund_funding_scope === "campaign_only" &&
+               row.fund_external_reference === "WHADFUNDS-" + row.payment_external_reference && gross === rewardBudget) {
       verifiedFundingLinks++;
     }
 
