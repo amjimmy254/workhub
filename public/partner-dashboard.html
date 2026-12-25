@@ -188,6 +188,18 @@ footer{padding-bottom:16px}
   </form>
  </section>
  <h3>Campaign review</h3><div id="advertiserCampaignList"></div>
+  <section id="advertiserDeveloperPanel" class="property-item hidden">
+   <h3>Developer integration</h3>
+   <p>Credentials are available only after campaign approval, confirmed funding, launch, full reserve and approved placement. Opening this page never issues a credential.</p>
+   <label for="advertiserCredentialCampaign">Eligible live campaign</label>
+   <select id="advertiserCredentialCampaign"><option value="">No eligible campaign</option></select>
+   <div class="actions"><button class="btn" id="issueAdvertiserCredential" type="button" disabled>Issue production credential</button><a class="btn secondary" href="/developer.html">Integration guide</a></div>
+   <p id="advertiserCredentialStatus" class="message" aria-live="polite"></p>
+   <div id="advertiserCredentialSecret" class="property-item hidden"></div>
+   <h4>Credential status</h4><div id="advertiserCredentialList"></div>
+   <h4>Recent postback deliveries</h4><div id="advertiserDeliveryLogs"></div>
+   <p class="analytics-note">The secret is shown once only. Delivery history contains redacted metadata, not request bodies or signatures.</p>
+  </section>
 </div>
 </article>
 </section>
@@ -447,6 +459,42 @@ function renderAdvertiserWorkspace(data){
  for(const c of data.campaigns||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Rejected · see WORKHUB review note"})[c.status]||c.status;item.append(cell("p","Review: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));if(c.admin_notes)item.append(cell("p","Review note: "+c.admin_notes));campaignRoot.append(item);}
  if(!(data.campaigns||[]).length)campaignRoot.append(cell("p","Campaign setup will appear here after an invoice is confirmed funded and the campaign brief is prepared."));
 }
+async function loadAdvertiserDeveloperAccess(){
+ const panel=$("advertiserDeveloperPanel"),status=$("advertiserCredentialStatus");panel.classList.remove("hidden");
+ try{
+  const d=await api("/api/my/developer/credentials"),select=$("advertiserCredentialCampaign"),eligible=d.eligibleCampaigns||[];
+  select.replaceChildren(new Option(eligible.length?"Choose an eligible campaign":"No campaign currently eligible",""));
+  eligible.forEach(x=>select.append(new Option(x.campaign_name+" · "+x.campaign_reference,x.campaign_reference)));
+  $("issueAdvertiserCredential").disabled=!eligible.length;
+  status.textContent=eligible.length?"Campaign eligibility has been verified by WORKHUB.":"No campaign currently meets every production credential requirement.";
+  const list=$("advertiserCredentialList");list.replaceChildren();
+  if(!(d.credentials||[]).length)list.append(cell("p","No production credentials have been issued."));
+  for(const k of d.credentials||[]){
+   const item=document.createElement("div");item.className="property-item";
+   item.append(cell("strong",k.campaign_name+" · "+k.campaign_reference),cell("p","ID: "+k.credential_id+" · "+k.scope+" · "+k.status),cell("p","Expires: "+new Date(k.expires_at).toLocaleString("en-KE")));
+   if(k.status==="active"){const b=document.createElement("button");b.type="button";b.className="btn secondary";b.textContent="Revoke";b.addEventListener("click",async()=>{if(!confirm("Revoke this credential immediately?"))return;b.disabled=true;try{const r=await fetch("/api/my/developer/credentials/"+encodeURIComponent(k.credential_id)+"/revoke",{method:"POST",headers:{Authorization:"Bearer "+token},credentials:"same-origin"}),v=await r.json();if(!r.ok)throw Error(v.error||"Revoke failed");await loadAdvertiserDeveloperAccess();}catch(e){status.textContent=e.message;b.disabled=false;}});item.append(b);}
+   list.append(item);
+  }
+  const logs=await api("/api/my/developer/delivery-logs"),root=$("advertiserDeliveryLogs");root.replaceChildren();
+  if(!logs.logs?.length)root.append(cell("p","No postback delivery activity recorded."));
+  else for(const x of logs.logs)root.append(cell("p",new Date(x.created_at).toLocaleString("en-KE")+" · "+x.campaign_reference+" · "+x.delivery_result+" · "+(x.error_code||"No error")));
+ }catch(e){panel.classList.add("hidden");if(!e.message.includes("approved advertiser"))status.textContent=e.message;}
+}
+$("issueAdvertiserCredential").addEventListener("click",async()=>{
+ const ref=$("advertiserCredentialCampaign").value,b=$("issueAdvertiserCredential"),status=$("advertiserCredentialStatus");if(!ref)return;
+ if(!confirm("Issue a production credential? Any existing active credential for this campaign will be revoked."))return;
+ b.disabled=true;status.textContent="Issuing credential…";
+ try{
+  const r=await fetch("/api/my/developer/credentials",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},credentials:"same-origin",body:JSON.stringify({campaignReference:ref})}),d=await r.json();if(!r.ok)throw Error(d.error||"Credential issue failed");
+  const root=$("advertiserCredentialSecret");root.replaceChildren();root.classList.remove("hidden");root.append(cell("strong","One-time secret — copy it now"),cell("p",d.warning));
+  const input=document.createElement("input");input.type="password";input.readOnly=true;input.value=d.secret;input.autocomplete="off";root.append(input);
+  const actions=document.createElement("div");actions.className="actions";
+  const show=document.createElement("button");show.type="button";show.className="btn secondary";show.textContent="Show secret";show.onclick=()=>{input.type=input.type==="password"?"text":"password";show.textContent=input.type==="password"?"Show secret":"Hide secret";};
+  const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Copy secret";copy.onclick=async()=>{try{await navigator.clipboard.writeText(d.secret);copy.textContent="Copied";}catch{status.textContent="Clipboard unavailable; reveal and copy manually before clearing."; }};
+  const clear=document.createElement("button");clear.type="button";clear.className="btn secondary";clear.textContent="Clear";clear.onclick=()=>{input.value="";root.classList.add("hidden");};
+  actions.append(show,copy,clear);root.append(actions);status.textContent="Issued. Store the secret in your server-side secret manager; it cannot be retrieved again.";await loadAdvertiserDeveloperAccess();
+ }catch(e){status.textContent=e.message;}finally{b.disabled=false;}
+});
 async function loadAdvertiser(){
  try{
   const d=await api("/api/my/advertiser-workspace");
@@ -454,7 +502,7 @@ async function loadAdvertiser(){
   setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
   $("advertiserRef").textContent="Reference: "+d.request.request_reference;
   $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
-  renderAdvertiserWorkspace(d);loadPartnerAnalytics("advertiser");
+  renderAdvertiserWorkspace(d);loadPartnerAnalytics("advertiser");if(d.request.status==="approved")loadAdvertiserDeveloperAccess();
  }catch(e){$("advertiserMessage").textContent=e.message;}
 }
 async function link(kind){
