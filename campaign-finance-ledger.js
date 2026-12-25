@@ -64,6 +64,14 @@ function validateCampaignFundingAllocation(input) {
   return Object.freeze({ campaignId, paymentId, businessFundId: campaignFundId, amountKes, currency: "KES", status: "proposed", financialBalancesChanged: false });
 }
 
+function validateCampaignAllocationTransition(currentStatus, nextStatus, actorMemberId, createdByMemberId) {
+  const allowed = { proposed: new Set(["allocated", "cancelled"]), allocated: new Set(["released"]), released: new Set(), cancelled: new Set() };
+  if (!allowed[currentStatus] || !allowed[currentStatus].has(nextStatus)) throw new Error("Invalid campaign funding allocation state transition.");
+  if (nextStatus === "allocated" && createdByMemberId && actorMemberId === createdByMemberId) throw new Error("A different administrator must approve the campaign allocation.");
+  if (!actorMemberId) throw new Error("An authenticated administrator is required.");
+  return { currentStatus, nextStatus, allowed: true };
+}
+
 async function ensureCampaignFinanceLedgerSchema(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_finance_accounts (
@@ -146,6 +154,44 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_funding_allocation_events_allocation_idx ON campaign_funding_allocation_events(allocation_id,created_at)");
+  // Enforce allocation state transitions and immutable event evidence at DB level.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION workhub_guard_campaign_funding_allocation()
+    RETURNS trigger LANGUAGE plpgsql AS $
+    BEGIN
+      IF NEW.campaign_id <> OLD.campaign_id OR NEW.payment_id <> OLD.payment_id OR
+         NEW.business_fund_id <> OLD.business_fund_id OR NEW.allocation_amount_kes <> OLD.allocation_amount_kes OR
+         NEW.currency <> OLD.currency OR NEW.idempotency_key <> OLD.idempotency_key OR
+         NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+        RAISE EXCEPTION 'Campaign allocation identity and amount are immutable' USING ERRCODE='55000';
+      END IF;
+      IF NEW.status IS DISTINCT FROM OLD.status THEN
+        IF OLD.status='proposed' AND NEW.status='allocated' THEN
+          IF NEW.approved_by IS NULL OR NEW.approved_at IS NULL OR
+             (OLD.created_by IS NOT NULL AND NEW.approved_by=OLD.created_by) THEN
+            RAISE EXCEPTION 'Allocation approval requires a separate approver and timestamp' USING ERRCODE='23514';
+          END IF;
+        ELSIF OLD.status='proposed' AND NEW.status='cancelled' THEN NULL;
+        ELSIF OLD.status='allocated' AND NEW.status='released' THEN
+          IF NEW.released_at IS NULL THEN RAISE EXCEPTION 'Allocation release requires a timestamp' USING ERRCODE='23514'; END IF;
+        ELSE RAISE EXCEPTION 'Invalid campaign funding allocation state transition: % -> %',OLD.status,NEW.status USING ERRCODE='23514';
+        END IF;
+      END IF;
+      RETURN NEW;
+    END;
+    $;
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_funding_allocation_guard ON campaign_funding_allocations");
+  await pool.query(`CREATE TRIGGER campaign_funding_allocation_guard BEFORE UPDATE ON campaign_funding_allocations FOR EACH ROW EXECUTE FUNCTION workhub_guard_campaign_funding_allocation()`);
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION workhub_prevent_campaign_allocation_event_mutation()
+    RETURNS trigger LANGUAGE plpgsql AS $
+    BEGIN RAISE EXCEPTION 'Campaign allocation events are append-only' USING ERRCODE='55000'; END;
+    $;
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_funding_allocation_event_immutable ON campaign_funding_allocation_events");
+  await pool.query(`CREATE TRIGGER campaign_funding_allocation_event_immutable BEFORE UPDATE OR DELETE ON campaign_funding_allocation_events FOR EACH ROW EXECUTE FUNCTION workhub_prevent_campaign_allocation_event_mutation()`);
+
 
 
   await pool.query(`
@@ -244,4 +290,4 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   `);
 }
 
-module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, ensureCampaignFinanceLedgerSchema };
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
