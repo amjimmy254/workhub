@@ -389,7 +389,7 @@ test("campaign earning preview validates bounded inclusive date ranges and scope
 test("campaign earning preview rejects invalid, reversed and over-90-day date ranges before querying", async () => {
  const handler=harness({query:async()=>{throw new Error("No query should run");}})["GET /api/my/campaign-earning-preview"].at(-1);
  for(const query of [{from:"2026-02-30",to:"2026-03-01"},{from:"2026-12-26",to:"2026-12-25"},{from:"2026-01-01",to:"2026-04-01"}]){
-  const res=response();await handler({user:{id:"member-42"},query});
+  const res=response();await handler({user:{id:"member-42"},query},res);
   assert.equal(res.statusCode,400);
   assert.equal(res.body.previewOnly,true);
  }
