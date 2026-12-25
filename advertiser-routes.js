@@ -326,6 +326,19 @@ function registerAdvertisers(app, deps) {
 
 
 
+  // A linked advertiser can see only their own request, invoice state and campaign review records.
+  app.get("/api/my/advertiser-workspace",auth,async(req,res)=>{
+    try{
+      const request=(await pool.query("SELECT id,request_reference,business_name,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
+      if(!request)return json(res,{request:null,payments:[],campaigns:[]});
+      const [payments,campaigns]=await Promise.all([
+        pool.query("SELECT p.external_reference,p.total_amount_kes,p.reward_budget_kes,p.workhub_fee_kes,p.status,p.paid_at,p.created_at FROM advertiser_campaign_payments p WHERE p.request_id=$1 ORDER BY p.created_at DESC LIMIT 20",[request.id]),
+        pool.query("SELECT c.campaign_reference,c.campaign_name,c.campaign_model,c.conversion_event,c.target_countries,c.placement_scope,c.traffic_policy,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,c.start_date,c.end_date,c.status,c.admin_notes,c.created_at,c.updated_at,p.status AS payment_status FROM advertiser_campaigns c JOIN advertiser_campaign_payments p ON p.id=c.payment_id WHERE c.request_id=$1 ORDER BY c.created_at DESC LIMIT 50",[request.id])
+      ]);
+      return json(res,{request,payments:payments.rows,campaigns:campaigns.rows});
+    }catch(e){console.error("WORKHUB_ADVERTISER_WORKSPACE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser workspace details are temporarily unavailable."},503);}
+  });
+
   app.get("/api/my/advertiser-analytics",auth,async(req,res)=>{
     try{
       const request=await pool.query("SELECT id,request_reference,business_name,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
