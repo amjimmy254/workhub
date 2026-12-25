@@ -291,3 +291,15 @@ test("credential issuance locks the same latest advertiser application selected 
  assert.ok(!source.includes("SELECT id,status FROM advertiser_campaign_requests WHERE member_id=$1 FOR UPDATE"));
  assert.ok(source.includes("SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1"));
 });
+
+test("verified advertiser payment reversals pause live campaigns and stop all delivery paths",()=>{
+ const server=fs.readFileSync("server.js","utf8");
+ const routes=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(server,/status==="REVERSED"[\s\S]*?await tx\(async c=>/);
+ assert.match(server,/UPDATE campaign_launch_controls SET status='paused'[\s\S]*?status='live'/);
+ assert.match(server,/payment_reversal_campaign_paused/);
+ assert.match(server,/Existing reward funds were not automatically removed/);
+ assert.match(routes,/JOIN advertiser_campaign_payments cp ON cp\.id=c\.payment_id AND cp\.status='funded'/);
+ assert.match(routes,/JOIN advertiser_campaign_payments pay ON pay\.id=c\.payment_id AND pay\.status='funded'/);
+ assert.doesNotMatch(routes,/INSERT INTO wallets|UPDATE wallets|INSERT INTO wallet_transactions/);
+});
