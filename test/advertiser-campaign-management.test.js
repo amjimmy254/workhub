@@ -133,6 +133,7 @@ test("verified member can link only the newest unlinked advertiser request match
  assert.match(calls[0].sql,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(calls[0].sql,/member_id IS NULL/);
  assert.match(calls[0].sql,/ORDER BY created_at DESC LIMIT 1/);
+ assert.match(calls[0].sql,/NOT EXISTS \(SELECT 1 FROM advertiser_campaign_requests WHERE member_id=\$1\)/);
 });
 test("advertiser request status is scoped to the authenticated member",async()=>{
  let params;
@@ -142,3 +143,5 @@ test("advertiser request status is scoped to the authenticated member",async()=>
  assert.deepEqual(params,["member-2"]);
  assert.equal(res.body.request,null);
 });
+
+test("advertiser linking schema enforces one linked request per member",async()=>{\n const {ensureAdvertiserSchema}=require("../advertiser-routes");\n const statements=[];\n await ensureAdvertiserSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});\n assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));\n});\n
