@@ -84,6 +84,7 @@ async function loadNetworkOps(){
   $("#awLaunchRows").querySelectorAll("[data-launch]").forEach(b=>b.onclick=async()=>{if(!confirm("Launch tracking? A different administrator must have confirmed reservation evidence."))return;try{await patch("/api/admin/advertiser/launch-controls/"+b.dataset.launch,{action:"launch"});loadNetworkOps();}catch(e){alert(e.message);}});
   $("#awLaunchRows").querySelectorAll("[data-pause],[data-close]").forEach(b=>b.onclick=async()=>{const action=b.dataset.pause?"pause":"close";if(!confirm(action==="pause"?"Pause tracking?":"Close launch control permanently?"))return;try{await patch("/api/admin/advertiser/launch-controls/"+(b.dataset.pause||b.dataset.close),{action});loadNetworkOps();}catch(e){alert(e.message);}});
   if(status)status.textContent=placements.length+" placements · "+controls.length+" launch controls";
+   loadCampaignFinanceReconciliation();
  }catch(e){if(status)status.textContent=e.message;}
 }
 async function createPublisherPlacement(e){e.preventDefault();const f=e.target,m=$("#awPlacementCreateMsg");if(!f.elements.publisherApplicationId.value||!f.elements.campaignId.value){m.textContent="Approved publisher and eligible campaign are required.";return;}try{const d=await post("/api/admin/advertiser/placements",Object.fromEntries(new FormData(f)));m.textContent="Created. Save this one-time tracking token: "+d.trackingToken;f.reset();loadNetworkOps();}catch(err){m.textContent=err.message;}}
