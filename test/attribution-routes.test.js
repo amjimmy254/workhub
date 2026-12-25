@@ -164,6 +164,20 @@ test("incentivized member traffic requires admin-reviewed evidence, not advertis
  assert.doesNotMatch(source,/length\(coalesce\(c\.traffic_permission_reference/);
 });
 
+
+test("advertiser reporting is account-scoped, read-only and bounded to a 90-day date range",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/\/api\/my\/developer\/report",auth/);
+ assert.match(source,/advertiser_campaign_requests WHERE member_id=\$1 AND status='approved'/);
+ assert.match(source,/WHERE c\.request_id=\$1/);
+ assert.match(source,/clicked_at >= \$2::date/);
+ assert.match(source,/received_at >= \$2::date/);
+ assert.match(source,/span>89/);
+ assert.match(source,/reportingOnly:true,financialBalancesChanged:false/);
+ assert.match(source,/not invoices, publisher payables, settlement instructions or member wallet credits/);
+ assert.doesNotMatch(source,/UPDATE wallets|INSERT INTO wallet_transactions|payment_transactions/);
+});
+
 test("advertiser delivery logs are authenticated, approved-account scoped and redacted",()=>{
  const source=fs.readFileSync("attribution-routes.js","utf8");
  assert.match(source,/\/api\/my\/developer\/delivery-logs",auth/);
