@@ -24,6 +24,8 @@ jobs:
           node --check server.js
           node --check publisher-routes.js
           node --check advertiser-routes.js
+          node --check attribution-routes.js
+          node --check test/attribution-routes.test.js
           node --check test/advertiser-campaign-management.test.js
           node --check auth-rate-limits.js
           node --check test/auth-rate-limits.test.js
