@@ -284,3 +284,10 @@ test("admin webhook operations report fails closed when aggregate query fails",a
  assert.equal(res.statusCode,503);
  assert.match(res.body.error,/temporarily unavailable/);
 });
+
+test("credential issuance locks the same latest advertiser application selected by listing and revocation",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/SELECT id,status FROM advertiser_campaign_requests WHERE member_id=\\$1 ORDER BY created_at DESC LIMIT 1 FOR UPDATE/);
+ assert.doesNotMatch(source,/SELECT id,status FROM advertiser_campaign_requests WHERE member_id=\\$1 FOR UPDATE/);
+ assert.match(source,/SELECT id,request_reference,status FROM advertiser_campaign_requests WHERE member_id=\\$1 ORDER BY created_at DESC LIMIT 1/);
+});
