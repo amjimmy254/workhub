@@ -20,7 +20,7 @@ test("campaign finance journal validation rejects unbalanced or malformed entrie
   ]),/either a positive debit or a positive credit/);
   assert.throws(()=>validateBalancedJournal(0,[]),/positive whole-KSh/);
   assert.throws(()=>validateBalancedJournal(100,[
-    {debitKes:Number.MAX_SAFE_INTEGER,creditKes:0},{debitKes:0,creditKes:Number.MAX_SAFE_INTEGER}
+    {debitKes:Number.MAX_SAFE_INTEGER,creditKes:0},{debitKes:Number.MAX_SAFE_INTEGER,creditKes:0}
   ]),/safe KSh integer range/);
 });
 
