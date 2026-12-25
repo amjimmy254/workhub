@@ -54,6 +54,41 @@ async function ensureAdvertiserSchema(pool) {
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_payments_request_created_idx ON advertiser_campaign_payments(request_id,created_at DESC)");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_payments_one_open_idx ON advertiser_campaign_payments(request_id) WHERE status IN ('creating','awaiting_payment','funded')");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS advertiser_campaigns (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      campaign_reference text NOT NULL UNIQUE,
+      payment_id uuid NOT NULL UNIQUE REFERENCES advertiser_campaign_payments(id) ON DELETE RESTRICT,
+      request_id uuid NOT NULL REFERENCES advertiser_campaign_requests(id) ON DELETE RESTRICT,
+      funding_id uuid NOT NULL REFERENCES business_funds(id) ON DELETE RESTRICT,
+      campaign_name text NOT NULL,
+      campaign_model text NOT NULL CHECK(campaign_model IN ('CPA','CPL','CPI','CPE','survey','other')),
+      conversion_event text NOT NULL,
+      target_countries text[] NOT NULL,
+      audience_rules text NOT NULL,
+      placement_scope text NOT NULL CHECK(placement_scope IN ('members','publishers','both')),
+      traffic_policy text NOT NULL CHECK(traffic_policy IN ('non_incentivized','incentivized','both')),
+      traffic_permission_reference text,
+      campaign_terms text NOT NULL,
+      reward_per_conversion_kes bigint NOT NULL CHECK(reward_per_conversion_kes > 0),
+      max_conversions integer NOT NULL CHECK(max_conversions > 0),
+      budget_kes bigint NOT NULL CHECK(budget_kes > 0),
+      start_date date,
+      end_date date,
+      status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','reviewing','approved','rejected')),
+      admin_notes text,
+      created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
+      approved_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      approved_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      CHECK(reward_per_conversion_kes::numeric * max_conversions <= budget_kes),
+      CHECK(end_date IS NULL OR start_date IS NULL OR end_date >= start_date),
+      CHECK(traffic_policy = 'non_incentivized' OR length(coalesce(traffic_permission_reference,'')) >= 6)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_status_created_idx ON advertiser_campaigns(status,created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaigns_request_idx ON advertiser_campaigns(request_id,created_at DESC)");
 }
 
 function registerAdvertisers(app, deps) {
