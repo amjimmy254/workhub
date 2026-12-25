@@ -35,12 +35,11 @@ async function ensureAttributionSchema(pool) {
       status text NOT NULL DEFAULT 'eligible' CHECK(status IN ('eligible','converted','expired','blocked'))
     )
   `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_clicks_campaign_clicked_idx ON campaign_clicks(campaign_id,clicked_at DESC)");
   await pool.query("ALTER TABLE campaign_clicks ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_clicks_member_clicked_idx ON campaign_clicks(member_id,clicked_at DESC)");
   await pool.query("CREATE TABLE IF NOT EXISTS campaign_member_click_tokens (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), token_hash text NOT NULL UNIQUE, member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT, placement_id uuid NOT NULL REFERENCES publisher_campaign_placements(id) ON DELETE RESTRICT, campaign_id uuid NOT NULL REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT, expires_at timestamptz NOT NULL, consumed_at timestamptz, created_at timestamptz NOT NULL DEFAULT now())");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_member_click_tokens_expiry_idx ON campaign_member_click_tokens(expires_at) WHERE consumed_at IS NULL");
-  await pool.query("ALTER TABLE campaign_conversions ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
-  await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_member_received_idx ON campaign_conversions(member_id,received_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_conversions (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -58,6 +57,8 @@ async function ensureAttributionSchema(pool) {
       UNIQUE(campaign_id,advertiser_event_id)
     )
   `);
+  await pool.query("ALTER TABLE campaign_conversions ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_member_received_idx ON campaign_conversions(member_id,received_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_campaign_status_idx ON campaign_conversions(campaign_id,status,received_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_tracking_audit (
@@ -205,7 +206,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
           AND c.status='approved'
           AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
           AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
-          AND m.country=ANY(c.target_countries)
+          AND (CASE WHEN upper(m.country) IN ('KE','KENYA') THEN 'KE' ELSE upper(m.country) END)=ANY(c.target_countries)
         JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live'
           AND lc.reserved_budget_kes>=c.budget_kes
         JOIN campaign_finance_journals j ON j.campaign_id=c.id AND j.status='posted'
@@ -268,7 +269,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       const row = (await client.query("SELECT t.*,p.landing_url,c.target_countries,c.max_conversions FROM campaign_member_click_tokens t JOIN publisher_campaign_placements p ON p.id=t.placement_id JOIN advertiser_campaigns c ON c.id=t.campaign_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes WHERE t.token_hash=$1 AND t.consumed_at IS NULL AND t.expires_at>now() AND p.status='approved' AND pa.status='approved' AND c.status='approved' AND c.placement_scope IN ('members','both') AND c.traffic_policy IN ('incentivized','both') AND length(coalesce(c.traffic_permission_reference,''))>=6 AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE) AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes FOR UPDATE OF t,p,c", [hash])).rows[0];
       if (!row) { await client.query("ROLLBACK"); return res.status(404).send("This campaign link has expired or was already used."); }
       const member = (await client.query("SELECT country FROM members WHERE id=$1 AND account_status='active' FOR SHARE", [row.member_id])).rows[0];
-      if (!member || !row.target_countries.includes(String(member.country || "").toUpperCase())) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is not available to this account."); }
+      if (!member || !row.target_countries.includes(String(member.country || "").toUpperCase() === "KENYA" ? "KE" : String(member.country || "").toUpperCase())) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is not available to this account."); }
       const used = await client.query("SELECT count(*)::int AS total FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')", [row.campaign_id]);
       if (Number(used.rows[0].total) >= Number(row.max_conversions)) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is no longer accepting traffic."); }
       const clickReference = "WHCLK-" + crypto.randomBytes(18).toString("hex");
@@ -276,7 +277,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       const ipHash = ip ? crypto.createHash("sha256").update(ip).digest("hex") : null;
       const uaHash = ua ? crypto.createHash("sha256").update(ua).digest("hex") : null;
       await client.query("UPDATE campaign_member_click_tokens SET consumed_at=now() WHERE id=$1", [row.id]);
-      await client.query("INSERT INTO campaign_clicks(click_reference,placement_id,campaign_id,member_id,country_code,source_ip_hash,user_agent_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '24 hours')", [clickReference,row.placement_id,row.campaign_id,row.member_id,String(member.country).toUpperCase(),ipHash,uaHash]);
+      await client.query("INSERT INTO campaign_clicks(click_reference,placement_id,campaign_id,member_id,country_code,source_ip_hash,user_agent_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '24 hours')", [clickReference,row.placement_id,row.campaign_id,row.member_id,(String(member.country).toUpperCase() === "KENYA" ? "KE" : String(member.country).toUpperCase()),ipHash,uaHash]);
       await client.query("COMMIT");
       res.set("Referrer-Policy", "no-referrer").set("Cache-Control", "no-store");
       return res.redirect(302, row.landing_url);
