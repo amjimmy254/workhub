@@ -1,0 +1,60 @@
+"use strict";
+
+const fs = require("node:fs");
+const { evaluateAgentTask } = require("./task-policy");
+
+function section(body, heading) {
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = body.match(new RegExp(`^### ${escaped}\\s*\\r?\\n([\\s\\S]*?)(?=^### |\\s*$)`, "mi"));
+  return match ? match[1].trim() : "";
+}
+
+function parseTaskIssue(issue) {
+  const body = typeof issue?.body === "string" ? issue.body : "";
+  const riskText = section(body, "Risk category");
+  const risk = /Amber/i.test(riskText) ? "Amber" : /Red/i.test(riskText) ? "Red" : /Green/i.test(riskText) ? "Green" : "";
+  const safetySection = section(body, "Safety confirmation");
+  const safetyConfirmed = [
+    /This task does not require secrets, real member data, or production database access\./i,
+    /I understand Amber work needs owner approval before merge or production effect\./i,
+    /This task is only for the WORKHUB repository\./i,
+  ].every((pattern) => pattern.test(safetySection));
+
+  return {
+    repository: "amjimmy254/workhub",
+    problem: section(body, "Problem or opportunity"),
+    outcome: section(body, "Expected outcome"),
+    risk,
+    scope: section(body, "Scope and exclusions"),
+    validation: section(body, "Validation required"),
+    safetyConfirmed,
+  };
+}
+
+function triageIssue(issue) {
+  return evaluateAgentTask(parseTaskIssue(issue));
+}
+
+if (require.main === module) {
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (!eventPath) throw new Error("GITHUB_EVENT_PATH is required.");
+  const event = JSON.parse(fs.readFileSync(eventPath, "utf8"));
+  const result = triageIssue(event.issue);
+  const summary = [
+    "# WORKHUB Autopilot task triage",
+    "",
+    `- Issue: #${event.issue?.number ?? "unknown"}`,
+    `- Decision: **${result.decision}**`,
+    `- Reason: ${result.reason}`,
+    "",
+    "This workflow only classifies the submission. It does not execute code, approve work, merge a pull request, or deploy.",
+  ].join("\\n");
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\\n");
+  if (result.decision === "PROHIBITED" || result.decision === "BLOCKED") {
+    console.log(`Task triage: ${result.decision} — ${result.reason}`);
+  } else {
+    console.log(`Task triage: ${result.decision} — ${result.reason}`);
+  }
+}
+
+module.exports = { parseTaskIssue, triageIssue };
