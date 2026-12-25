@@ -292,6 +292,16 @@ footer{padding-bottom:16px}
  </form>
  <div id="propertyMessage" class="message" aria-live="polite"></div>
  <div id="propertyList" class="property-list"></div>
+ <section class="publisher-troubleshooting" aria-labelledby="publisherTroubleshootingTitle">
+  <h3 id="publisherTroubleshootingTitle">Troubleshoot property verification</h3>
+  <div class="troubleshooting-grid">
+   <article><strong>DNS record not found</strong><p>Confirm the record type is TXT, copy the host and value exactly, and check whether your DNS provider expects the full hostname or only the host prefix. Remove extra quotation marks if your provider adds them automatically. DNS changes can take time to propagate; retry later.</p></article>
+   <article><strong>Domain verified, review pending</strong><p>Ownership verification is not final approval. Keep your property accessible over HTTPS, publish a clear privacy policy, describe your audience and traffic sources accurately, and wait for the separate WORKHUB suitability review.</p></article>
+   <article><strong>Property rejected or suspended</strong><p>Read the review note shown on the property card. Correct the stated issue before contacting support. Do not add a different domain to bypass a review decision.</p></article>
+   <article><strong>Integration or placement unavailable</strong><p>Workspace access, integration approval and each campaign placement are separate checks. A missing campaign or disabled request option does not mean your property verification failed.</p></article>
+  </div>
+  <p class="troubleshooting-support">Still stuck? <a href="/help.html">Read the Help Centre</a> or <a href="mailto:support@workhub.co.ke?subject=Publisher%20onboarding%20support">contact publisher support</a>. Include your publisher reference and property hostname, but never send passwords, DNS secrets or embed tokens.</p>
+ </section>
 </section>
 <section id="publisherIntegrationPanel" class="panel partner-section hidden">
  <div class="eyebrow">Technical onboarding</div><h2>Request an integration review</h2>
@@ -549,6 +559,15 @@ function renderProperties(items){
   const title=document.createElement("h3");title.textContent=p.property_name;card.append(title);
   const url=document.createElement("p");url.textContent=p.property_url;card.append(url);
   const state=document.createElement("div");state.className="property-status";state.textContent="Ownership: "+p.verification_status+" · WORKHUB review: "+p.review_status;card.append(state);
+  const guidance=document.createElement("p");guidance.className="property-guidance";
+  if(p.verification_status!=="verified")guidance.textContent="Next step: publish the TXT record below, allow DNS time to update, then select Verify DNS record.";
+  else if(p.review_status==="pending")guidance.textContent="Next step: ownership is verified. WORKHUB's separate property quality review is pending.";
+  else if(p.review_status==="approved")guidance.textContent="Property approved. Publisher workspace access and campaign permissions are still reviewed separately.";
+  else if(p.review_status==="rejected")guidance.textContent="Review decision: rejected. Read the reviewer note below and contact support if clarification is needed.";
+  else if(p.review_status==="suspended")guidance.textContent="Property access is suspended. Review the note below and contact support before making further changes.";
+  else guidance.textContent="Your property review status is "+p.review_status+". Check this page for updates.";
+  card.append(guidance);
+  if(p.admin_notes){const note=document.createElement("p");note.className="property-review-note";note.textContent="WORKHUB review note: "+p.admin_notes;card.append(note);}
   if(p.verification_status!=="verified"){
    const dns=document.createElement("div");dns.className="dns-record";
    const label=document.createElement("strong");label.textContent="Add this DNS TXT record";
