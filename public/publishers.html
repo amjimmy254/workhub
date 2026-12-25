@@ -56,7 +56,7 @@
 <strong>Before applying</strong>
 <p class="muted">We review ownership, audience quality, platform type, technical compatibility, traffic sources, countries, placements and privacy practices. Applications are not automatic approval. Submitting this form does not create a publisher account, provide tracking links, authorize campaign traffic or create a payment entitlement. Incentivized traffic is allowed only when the specific advertiser and campaign terms expressly permit it. WORKHUB does not guarantee campaign availability, integration support, traffic volume, conversions or earnings.</p>
 </div>
-<p class="muted">Already submitted an application? <a href="/partner-dashboard.html">Link it to your verified WORKHUB account and check its status.</a></p>
+<section class="card"><h2>Your publisher account and dashboard</h2><p class="muted">Create a standard WORKHUB account first, using the same email address you enter below. Verify that email, then submit your publisher application. After submission, continue to the Partner Dashboard; your application will be linked automatically to your signed-in account. If you already applied, sign in with that same verified email.</p><p><a href="/join.html">Create your WORKHUB account</a> · <a href="/partner-dashboard.html">Open Partner Dashboard</a></p><p class="muted">Already submitted an application? <a href="/partner-dashboard.html">Link it to your verified WORKHUB account and check its status.</a></p></section>
 <form id="publisherForm">
 <h2>Publisher application</h2>
 <p class="muted">All fields marked * are required.</p>
@@ -104,7 +104,9 @@
 <script>
 const form=document.getElementById("publisherForm"),button=document.getElementById("submitButton"),statusEl=document.getElementById("formStatus");
 form.addEventListener("submit",async event=>{
- event.preventDefault();statusEl.className="status";statusEl.textContent="Submitting your application…";button.disabled=true;
+ event.preventDefault();
+ if(!localStorage.getItem("workhub_token")){statusEl.className="status error";statusEl.textContent="Please create a WORKHUB account or sign in first, verify your email, then return here to submit your publisher application. Use the same verified email in this form.";return;}
+ statusEl.className="status";statusEl.textContent="Submitting your application…";button.disabled=true;
  const data=Object.fromEntries(new FormData(form));
  data.ownershipConfirmed=form.elements.ownershipConfirmed.checked;
  data.consent=form.elements.consent.checked;
@@ -114,6 +116,8 @@ form.addEventListener("submit",async event=>{
   if(!response.ok)throw new Error(result.error||"We could not submit your application.");
   statusEl.className="status success";statusEl.textContent=result.message+"\nReference: "+(result.reference||"Received");
   form.reset();
+  statusEl.textContent+="\nOpening your Partner Dashboard…";
+  window.setTimeout(()=>{window.location.href="/partner-dashboard.html?publisher=application-submitted";},900);
  }catch(error){statusEl.className="status error";statusEl.textContent=error.message;}
  finally{button.disabled=false;}
 });

@@ -299,8 +299,21 @@ async function loadPartnerAnalytics(kind){
 }
 document.querySelectorAll("[data-analytics-kind]").forEach(button=>button.addEventListener("click",()=>renderAnalytics(button.dataset.analyticsKind,button.dataset.period)));
 async function loadPublisher(){
- try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";$("propertyPanel").classList.toggle("hidden",!d.application);$("publisherAccessPanel").classList.toggle("hidden",!d.application);if(d.application){loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}}
- catch(e){$("publisherMessage").textContent=e.message;}
+ try{
+  let d=await api("/api/my/publisher-application");
+  if(!d.application&&new URLSearchParams(location.search).get("publisher")==="application-submitted"){
+   $("publisherMessage").textContent="Connecting your application to this verified WORKHUB account…";
+   await api("/api/my/publisher-application/link","POST");
+   d=await api("/api/my/publisher-application");
+   history.replaceState(null,"",location.pathname);
+  }
+  setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");
+  $("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";
+  $("propertyPanel").classList.toggle("hidden",!d.application);
+  $("publisherAccessPanel").classList.toggle("hidden",!d.application);
+  $("linkPublisher").classList.toggle("hidden",!!d.application);
+  if(d.application){$("publisherMessage").textContent="Your application is connected to this account. Review updates will appear here.";loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}
+ }catch(e){$("publisherMessage").textContent=e.message;}
 }
 async function loadPublisherWorkspace(){
  try{
