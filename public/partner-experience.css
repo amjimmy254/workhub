@@ -156,3 +156,7 @@
 .analytics-interpretation{margin:12px 0 16px;padding:13px 15px;border:1px solid #dce7eb;border-radius:11px;background:#f7fafb;color:#586f7d}
 .analytics-interpretation strong{display:block;color:#304b5a;font-size:12px}
 .analytics-interpretation p{margin:6px 0 0;font-size:11px;line-height:1.65}
+
+
+/* Advertiser report export control */
+#exportAdvertiserDetailedReport:disabled{opacity:.5;cursor:not-allowed}
