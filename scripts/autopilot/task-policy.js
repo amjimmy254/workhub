@@ -2,10 +2,14 @@
 
 const REQUIRED_TEXT_FIELDS = ["problem", "outcome", "scope", "validation"];
 const AMBER_TERMS = /\b(auth(?:entication|orization)?|privacy|personal data|member data|database|migration|schema|provider|callback|reward|eligibility|membership|wallet|ledger|payment|withdrawal|payout|legal|production config(?:uration)?)\b/i;
-const RED_TERMS = /\b(move money|transfer funds|refund|withdraw funds|change balance|edit ledger|payout approval|payment credential|payout destination|disable security|bypass security|expose secrets?|production data mutation)\b/i;
+const RED_TERMS = /\b(move money|transfer funds|create funds|refund|withdraw funds|change balance|edit ledger|payout approval|approve payment|payment credential|payout destination|disable security|bypass security|bypass provider review|expose secrets?|production data mutation|modify production data)\b/i;
 
 function evaluateAgentTask(task) {
   if (!task || typeof task !== "object") return { decision: "BLOCKED", reason: "Task payload is missing or invalid." };
+  if (task.repository !== "amjimmy254/workhub") {
+    return { decision: "BLOCKED", reason: "Task repository must be exactly amjimmy254/workhub." };
+  }
+
   const missing = REQUIRED_TEXT_FIELDS.filter((field) => typeof task[field] !== "string" || !task[field].trim());
   if (missing.length) return { decision: "BLOCKED", reason: `Required fields missing: ${missing.join(", ")}.` };
 
