@@ -97,6 +97,14 @@ footer a{color:var(--blue);text-decoration:none}
 </article>
 </section>
 
+<section id="publisherAccessPanel" class="panel hidden">
+ <div class="eyebrow">Publisher workspace access</div>
+ <h2 id="publisherAccessTitle">Access review</h2>
+ <p id="publisherAccessDescription">Your application, verified properties and workspace access are reviewed separately.</p>
+ <div id="publisherAccessStatus" class="status" aria-live="polite">Checking access…</div>
+ <div id="publisherApprovedProperties" class="property-list"></div>
+ <div class="notice">Workspace access does not automatically activate any campaign, offerwall, provider integration, tracking link or settlement. Each requires its own technical and compliance approval.</div>
+</section>
 <section id="propertyPanel" class="panel hidden">
  <div class="eyebrow">Publisher property verification</div>
  <h2>Add a website you control</h2>
@@ -141,8 +149,23 @@ function setStatus(id,value){
  else if(value==="Not approved")el.classList.add("declined");
 }
 async function loadPublisher(){
- try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";$("propertyPanel").classList.toggle("hidden",!d.application);if(d.application)loadProperties();}
+ try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";$("propertyPanel").classList.toggle("hidden",!d.application);$("publisherAccessPanel").classList.toggle("hidden",!d.application);if(d.application){loadProperties();loadPublisherWorkspace();}}
  catch(e){$("publisherMessage").textContent=e.message;}
+}
+async function loadPublisherWorkspace(){
+ try{
+  const d=await api("/api/my/publisher-workspace"),status=d.access||{},title=$("publisherAccessTitle"),description=$("publisherAccessDescription"),badge=$("publisherAccessStatus"),list=$("publisherApprovedProperties");
+  title.textContent=status.enabled?"Publisher workspace access enabled":"Publisher workspace access review";
+  badge.textContent=status.enabled?"Active · Publisher workspace access":status.status==="checks_required"?"Access paused · approval checks need attention":status.status==="suspended"?"Access suspended":"Not yet activated";
+  badge.className="status"+(status.enabled?" approved":status.status==="suspended"?" declined":" reviewing");
+  description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
+  list.replaceChildren();
+  for(const p of (d.properties||[])){
+   const item=document.createElement("div");item.className="property-item";
+   const name=document.createElement("h3");name.textContent=p.property_name;item.append(name);
+   const state=document.createElement("p");state.textContent="Ownership: "+p.verification_status+" · Property review: "+p.review_status;item.append(state);list.append(item);
+  }
+ }catch(e){$("publisherAccessDescription").textContent=e.message;}
 }
 function renderProperties(items){
  const root=$("propertyList");root.replaceChildren();
