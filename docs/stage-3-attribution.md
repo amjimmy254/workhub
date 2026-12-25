@@ -34,3 +34,7 @@ This stage adds an admin-managed placement record that joins an already-approved
 - `PATCH /api/admin/advertiser/conversions/:id` — manual validation decision.
 
 A future finance stage must implement independently reconciled, transaction-safe reservation/release, publisher payable, member reward and WORKHUB fee ledgers. Stage 4 records manual reservation evidence but does not itself move or reserve funds.
+
+
+### Financial launch gate
+Traffic redirects and conversion postbacks also verify posted campaign-finance reserve journals cover the full campaign budget (net of releases). A live flag or manual reservation attestation by itself cannot enable traffic. This remains fail-closed until a separately reviewed ledger-posting workflow is implemented.
