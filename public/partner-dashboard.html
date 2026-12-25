@@ -88,7 +88,7 @@ footer a{color:var(--blue);text-decoration:none}
 <main class="partner-shell">
 <section class="hero">
 <div><div class="eyebrow">WORKHUB partner centre</div><h1>One place to follow your application.</h1><p>Use your verified WORKHUB sign-in to link an application, check its review progress and understand what must happen before any partner activity can go live.</p></div>
-<div class="secure-note" aria-label="Secure account access">● One verified WORKHUB account</div>
+<div class="secure-note" aria-label="Secure account access">● Verified account access</div>
 </section>
 <nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
 <a href="#cards" aria-current="page">Overview</a>
@@ -101,10 +101,6 @@ footer a{color:var(--blue);text-decoration:none}
 <a href="#partnerProcess">Activation steps</a>
 <a href="#partnerSupport">Support</a>
 </nav>
-<section id="accountIdentity" class="panel hidden" aria-live="polite" style="margin:0 0 18px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
-<div><div class="eyebrow">Shared account</div><strong id="accountEmail">Checking signed-in account…</strong><p id="accountAccessNote" style="margin:3px 0 0;color:var(--muted);font-size:12px">Member, Publisher and Advertiser areas use this same sign-in. Admin access is separate and is not included.</p></div>
-<button class="btn secondary" id="signOut" type="button">Sign out</button>
-</section>
 <section id="signin" class="panel signin hidden">
 <div class="role-icon" aria-hidden="true">↗</div><h2>Sign in to continue</h2>
 <p>Use the WORKHUB account with the same verified email address you supplied on your application. Your application remains separate until you link it.</p>
@@ -434,16 +430,7 @@ $("advertiserCampaignForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 if(!token){$("signin").classList.remove("hidden");}
-else{
- $("accountIdentity").classList.remove("hidden");
- $("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");
- fetch("/api/me",{headers:{Authorization:"Bearer "+token},credentials:"same-origin"})
-  .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||"Please sign in again.");return data.user;})
-  .then(user=>{$("accountEmail").textContent=user.email||"Verified WORKHUB account";$("accountAccessNote").textContent="Signed in as "+(user.username||"member")+". This one account opens Member, Publisher and Advertiser workspaces. Admin access is excluded.";})
-  .catch(error=>{$("accountEmail").textContent=error.message;$("accountAccessNote").textContent="Return to sign in to refresh your shared session.";});
- loadPublisher();loadAdvertiser();
-}
-$("signOut").addEventListener("click",()=>{localStorage.removeItem("workhub_token");window.location.href="/?page=login";});
+else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");loadPublisher();loadAdvertiser();}
 document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
  document.querySelectorAll("#workspaceNav a").forEach(item=>item.removeAttribute("aria-current"));
  link.setAttribute("aria-current","page");
