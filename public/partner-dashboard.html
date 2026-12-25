@@ -230,7 +230,7 @@ function renderAnalytics(kind,period="monthly"){
 }
 async function loadPartnerAnalytics(kind){
  const prefix=kind==="publisher"?"publisher":"advertiser",panel=$(prefix+"AnalyticsPanel"),status=$(prefix+"AnalyticsStatus");
- panel.classList.remove("hidden");
+ $("partnerAnalytics").classList.remove("hidden");panel.classList.remove("hidden");
  try{const data=await api(kind==="publisher"?"/api/my/publisher-analytics":"/api/my/advertiser-analytics");if(kind==="publisher")publisherAnalyticsData=data;else advertiserAnalyticsData=data;status.textContent="Updated "+new Date().toLocaleString("en-KE")+" · Daily, weekly and monthly reporting available.";renderAnalytics(kind);}
  catch(e){status.textContent=e.message;}
 }
