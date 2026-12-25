@@ -100,3 +100,24 @@ test("BitLabs, Monlix and PubScale member launch UI requires visible provider-sp
   assert.match(source, /whMonlixConsent.*consent in Partner offers and surveys/s);
   assert.match(source, /whPubScaleConsent.*consent in Partner offers and surveys/s);
 });
+
+
+test("Watch activity launches use a user-initiated secure popup and preserve provider consent", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const source = fs.readFileSync(path.join(process.cwd(), "public/workspace-ui.js"), "utf8");
+  const start = source.indexOf('host.querySelectorAll("[data-watch-launch]")');
+  const end = source.indexOf("\\n", start);
+  const handler = source.slice(start, end < 0 ? undefined : end);
+  assert.ok(start >= 0, "watch launch handler exists");
+  for (const expected of [
+    'window.open("about:blank","_blank")',
+    "popup.opener=null",
+    "await item.launch()",
+    "popup.location.replace(x.url)",
+    "!/^https:",
+    "whMonlixConsent",
+    "whPubScaleConsent"
+  ]) assert.ok(handler.includes(expected), "missing watch launch safeguard: " + expected);
+  assert.ok(handler.indexOf('window.open("about:blank"') < handler.indexOf("await item.launch()"), "popup must be opened before awaiting the provider API");
+});
