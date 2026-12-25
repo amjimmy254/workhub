@@ -213,3 +213,34 @@ test("publisher analytics deny access before publisher and property approvals",a
  await handler({user:{id:"member-8"}},res);
  assert.equal(res.statusCode,403);
 });
+
+test("publisher integration request schema stores separate review status and member ownership",async()=>{
+ const {ensurePublisherSchema}=require("../publisher-routes"),statements=[];
+ await ensurePublisherSchema({query:async sql=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE TABLE IF NOT EXISTS publisher_integration_requests")));
+ assert.ok(statements.some(sql=>sql.includes("publisher_integration_requests_review_idx")));
+});
+test("publisher integration request requires active workspace and approved property",async()=>{
+ const calls=[],pool={query:async(sql,params)=>{
+  calls.push({sql,params});
+  if(sql.includes("FROM publisher_applications a JOIN publisher_workspace_access"))return{rowCount:1,rows:[{id:"app-1",status:"approved",access_status:"active"}]};
+  if(sql.includes("FROM publisher_properties WHERE id=$1"))return{rowCount:1,rows:[{id:"property-1"}]};
+  if(sql.includes("FROM publisher_integration_requests WHERE application_id"))return{rowCount:0,rows:[]};
+  return{rowCount:1,rows:[{id:"request-1",integration_method:"sdk",categories:["games"],status:"requested"}]};
+ }};
+ const handler=harness(pool)["POST /api/my/publisher-integration-requests"].at(-1),res=response();
+ await handler({user:{id:"member-1"},body:{propertyId:"11111111-1111-4111-8111-111111111111",integrationMethod:"sdk",categories:["games"],trafficDetails:"Organic search and direct returning visitors.",technicalNotes:"We need an SDK integration with server-side conversion validation."}},res);
+ assert.equal(res.statusCode,201);assert.match(calls[1].sql,/verification_status='verified' AND review_status='approved'/);assert.match(calls[3].sql,/INSERT INTO publisher_integration_requests/);
+});
+test("publisher integration request rejects unapproved workspace before creating a request",async()=>{
+ const pool={query:async()=>({rowCount:1,rows:[{id:"app-1",status:"approved",access_status:"suspended"}]})};
+ const handler=harness(pool)["POST /api/my/publisher-integration-requests"].at(-1),res=response();
+ await handler({user:{id:"member-1"},body:{propertyId:"11111111-1111-4111-8111-111111111111",integrationMethod:"sdk",categories:["games"],trafficDetails:"Organic traffic from returning visitors.",technicalNotes:"Need SDK and callback integration."}},res);
+ assert.equal(res.statusCode,403);
+});
+test("publisher integration request admin approval is separate from provider activation",async()=>{
+ const pool={query:async sql=>({rowCount:1,rows:[{id:"request-1",status:"approved"}]})};
+ const handler=harness(pool)["PATCH /api/admin/publisher/integration-requests/:id"].at(-1),res=response();
+ await handler({params:{id:"request-1"},user:{id:"admin-1"},body:{status:"approved",adminNotes:"Technical review passed; activation checks remain."}},res);
+ assert.equal(res.statusCode,200);assert.match(res.body.message,/does not activate a live provider connection/);
+});
