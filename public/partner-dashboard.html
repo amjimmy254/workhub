@@ -264,7 +264,7 @@ footer{padding-bottom:16px}
     <div><label for="advertiserReportFrom">From</label><input id="advertiserReportFrom" type="date"></div>
     <div><label for="advertiserReportTo">To</label><input id="advertiserReportTo" type="date"></div>
    </div>
-   <div class="actions"><button class="btn secondary" id="loadAdvertiserDetailedReport" type="button">Load detailed report</button></div>
+   <div class="actions"><button class="btn secondary" id="loadAdvertiserDetailedReport" type="button">Load detailed report</button><button class="btn secondary" id="exportAdvertiserDetailedReport" type="button" disabled>Export CSV</button></div>
    <div id="advertiserDetailedReportStatus" class="message" aria-live="polite"></div>
    <div id="advertiserDetailedReportMetrics" class="analytics-metrics"></div>
    <div id="advertiserDetailedReportTable" class="analytics-table-wrap"></div>
@@ -489,6 +489,15 @@ $("loadPublisherDetailedReport").addEventListener("click",async()=>{
  }catch(e){status.textContent=e.message;$("exportPublisherDetailedReport").disabled=true;}
  finally{button.disabled=false;}
 });
+let advertiserDetailedReport=null;
+function exportAdvertiserDetailedReport(){
+ if(!advertiserDetailedReport)return;
+ const cols=[["campaign_name","Campaign"],["campaign_status","Campaign status"],["launch_status","Launch status"],["clicks","Clicks"],["conversions_received","Conversions received"],["conversions_pending","Pending"],["conversions_confirmed","Confirmed"],["conversions_rejected","Rejected"],["conversions_reversed","Reversed"],["confirmed_conversion_value_kes","Confirmed value KES"]];
+ const lines=[["WORKHUB advertiser report",advertiserDetailedReport.period.from+" to "+advertiserDetailedReport.period.to].map(publisherCsvCell).join(","),cols.map(x=>publisherCsvCell(x[1])).join(","),...(advertiserDetailedReport.campaigns||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-advertiser-report-"+advertiserDetailedReport.period.from+"-to-"+advertiserDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$("exportAdvertiserDetailedReport").addEventListener("click",exportAdvertiserDetailedReport);
 $("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
  const from=$("advertiserReportFrom").value,to=$("advertiserReportTo").value,button=$("loadAdvertiserDetailedReport"),status=$("advertiserDetailedReportStatus");
  if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
@@ -496,11 +505,12 @@ $("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
  button.disabled=true;status.textContent="Loading account-scoped campaign report…";
  try{
   const data=await api("/api/my/developer/report?"+new URLSearchParams({from,to}).toString()),totals=data.totals||{};
-  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+(data.campaigns||[]).length+" campaigns.";
+  advertiserDetailedReport=data;$("exportAdvertiserDetailedReport").disabled=!(data.campaigns||[]).length;
+  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+(data.campaigns||[]).length+" campaigns. Export contains account-scoped campaign metrics only.";
   const root=$("advertiserDetailedReportMetrics");root.replaceChildren();
   [["Clicks",totals.clicks],["Conversions received",totals.conversions_received],["Pending",totals.conversions_pending],["Confirmed",totals.conversions_confirmed],["Rejected",totals.conversions_rejected],["Reversed",totals.conversions_reversed],["Pending value",money(totals.pending_conversion_value_kes)],["Confirmed value",money(totals.confirmed_conversion_value_kes)]].forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));root.append(box);});
   analyticsTable("advertiserDetailedReportTable",[{key:"campaign_name",label:"Campaign"},{key:"campaign_status",label:"Campaign status"},{key:"launch_status",label:"Launch status"},{key:"clicks",label:"Clicks"},{key:"conversions_received",label:"Received"},{key:"conversions_pending",label:"Pending"},{key:"conversions_confirmed",label:"Confirmed"},{key:"conversions_rejected",label:"Rejected"},{key:"conversions_reversed",label:"Reversed"},{key:"confirmed_conversion_value_kes",label:"Confirmed value",format:money}],data.campaigns||[]);
- }catch(e){status.textContent=e.message;$("advertiserDetailedReportMetrics").replaceChildren();$("advertiserDetailedReportTable").replaceChildren();}
+ }catch(e){advertiserDetailedReport=null;$("exportAdvertiserDetailedReport").disabled=true;status.textContent=e.message;$("advertiserDetailedReportMetrics").replaceChildren();$("advertiserDetailedReportTable").replaceChildren();}
  finally{button.disabled=false;}
 });
 async function loadPublisher(){
