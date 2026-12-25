@@ -1,0 +1,105 @@
+# WORKHUB Developer Integration Centre — Phase 3
+
+## Status and scope
+
+This document defines the next implementation stage for publisher and advertiser developer tooling. It is an implementation plan, not a claim that a public API-key dashboard, sandbox, webhook replay tool or self-service credential manager already exists.
+
+The current performance-network foundation includes approved placements, opaque tracking tokens, a signed advertiser conversion postback, conversion review and separate launch/funding gates. See [Stage 3 attribution](stage-3-attribution.md), [Stage 4 launch controls](stage-4-launch-controls.md), and [Stage 8 member attribution security](stage-8-member-attribution-security.md).
+
+## Existing verified integration contract
+
+### Publisher tracking
+
+- Admin-created placements are associated with approved publisher and campaign records.
+- The tracking token is returned once at creation; only its SHA-256 hash is stored.
+- `GET /r/:token` records privacy-minimized click metadata and redirects only when placement, campaign, date, country, launch and posted-reserve checks pass.
+- Raw IP addresses are not stored in the click record; source IP and user-agent are hashed.
+
+### Advertiser conversion postback
+
+Endpoint: `POST /api/postbacks/advertiser/conversion`
+
+The existing HMAC-SHA256 contract signs the exact JSON serialization of the following object, with property order preserved:
+
+```json
+{"eventId":"unique-advertiser-event-id","clickReference":"opaque-click-reference","conversionEvent":"configured-event-name"}
+```
+
+Send the signature in `x-workhub-signature` as hexadecimal or `sha256=<hex>`. The server must continue to enforce signature validation, configured conversion-event matching, single-use click references, advertiser event idempotency and campaign conversion caps.
+
+Do not put member IDs, email addresses, phone numbers, usernames, referral codes, JWTs, session cookies or other personal identifiers in tracking URLs or advertiser postbacks.
+
+## Required developer-centre capabilities
+
+### 1. Documentation
+
+Provide separate guides for:
+- Publisher placement setup and tracking-link use.
+- Advertiser conversion postback setup and signature generation.
+- Event naming, conversion states, duplicate handling and reversals.
+- Country targeting, traffic policy, incentivized-traffic permission and prohibited traffic.
+- Privacy, retention, consent, support and incident reporting.
+
+Every guide must clearly label prerequisites and distinguish test examples from production credentials and traffic.
+
+### 2. Credential lifecycle
+
+Before implementing self-service API credentials:
+- Generate high-entropy secrets with a cryptographically secure generator.
+- Display a newly generated secret once only.
+- Store only a one-way hash or use a dedicated secrets manager; never store plaintext secrets in application tables or logs.
+- Scope credentials to one partner, property and permitted capability.
+- Support revoke, rotate, expiry, last-used metadata and audit history.
+- Enforce rate limits and constant-time signature comparison.
+- Never expose provider secrets or internal WORKHUB secrets to partner accounts.
+
+Do not create or expose credentials until the relevant partner, property, campaign and integration have passed their separate approval gates.
+
+### 3. Non-production callback tester
+
+Build a sandbox isolated from production campaigns, click records, business funds, member wallets and payouts. It should:
+- Use synthetic test records and clearly marked test credentials.
+- Validate payload shape, signature, event name, timestamp/replay policy and idempotency.
+- Return safe diagnostic errors without echoing secrets.
+- Show a request/response trace with sensitive values redacted.
+- Provide duplicate, invalid-signature, unknown-click and reversal test cases.
+- Never create production conversions, reserves, rewards, payables or wallet entries.
+
+### 4. Delivery visibility
+
+Add partner-scoped event logs showing only events the authenticated partner is entitled to see. Redact signatures, credentials, personal data and raw IPs. Include event reference, timestamp, delivery result, retry state and a safe error code. Define retention and deletion rules before storing request bodies.
+
+### 5. Operational controls
+
+- Separate production and sandbox environments and credentials.
+- Use HTTPS only.
+- Authenticate every partner-facing read/write endpoint and verify object ownership on the server.
+- Apply CSRF protection to browser-session writes and rate limits to public endpoints.
+- Make callback processing idempotent and safe under concurrent delivery.
+- Add monitoring for signature failures, duplicate events, callback error rates and unusual request volume.
+- Keep launch, funding, conversion validation and financial posting as independent controls.
+
+## Acceptance tests before release
+
+1. A publisher cannot read another publisher's property, placement or logs.
+2. An advertiser cannot read another advertiser's campaigns, invoices, credentials or events.
+3. A revoked or expired credential is rejected immediately.
+4. A secret is never returned by list/read endpoints after its one-time display.
+5. Invalid signatures, malformed payloads, unknown clicks, expired clicks and duplicate event IDs are rejected safely.
+6. Concurrent duplicate callbacks create at most one conversion.
+7. Sandbox activity cannot touch production tables or financial records.
+8. Logs and error responses contain no secrets, authentication tokens, raw IPs or unnecessary personal data.
+9. No callback test can launch a campaign, reserve funds, create a payable, credit a member wallet or trigger a payout.
+10. Existing placement, campaign, provider-approval and posted-reserve gates remain fail-closed.
+
+## Delivery order
+
+1. Publish accurate publisher and advertiser integration documentation from the live route contracts.
+2. Implement a separate sandbox data boundary and synthetic callback tester.
+3. Add partner-scoped, redacted delivery logs and operational metrics.
+4. Implement scoped credential issuance, rotation and revocation with security review.
+5. Run cross-account authorization, replay, concurrency and isolation tests before enabling partner access.
+
+## Explicit non-goals
+
+This phase does not activate any provider, launch any campaign, approve incentivized traffic, enable member-level attribution, create member rewards, alter wallet balances, reserve or release funds, or authorize settlement and payouts. Existing production credentials and integration settings must remain unchanged.
