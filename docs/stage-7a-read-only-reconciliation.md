@@ -45,7 +45,7 @@ The next review must implement transactional posting only after confirming exact
 
 ## Stage 8A — allocation lifecycle safeguards
 
-The allocation schema now has database-level transition guards. Only these transitions are accepted: proposed to allocated, proposed to cancelled, and allocated to released. Approval requires a distinct approver and timestamp; release requires a timestamp. Allocation identity, funding references, idempotency key and amount cannot be edited after proposal creation. Allocation event records are append-only.
+The allocation schema now has database-level transition guards. Only these transitions are accepted: proposed to allocated, proposed to cancelled, and allocated to released. Every proposal must record an authenticated proposer. Approval requires a distinct approver and timestamp; release requires a timestamp. Approval/release metadata can change only during the corresponding valid state transition, and a cancelled proposal cannot contain approval or release metadata. Allocation identity, funding references, idempotency key and amount cannot be edited after proposal creation. Allocation event records are append-only.
 
 Pure unit tests cover the transition policy and two-person approval rule.
 
