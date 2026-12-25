@@ -140,10 +140,10 @@ test("TheoremReach launch is blocked without cash-redemption and combined-wall a
     THEOREMREACH_PLACEMENT_ID: "287b9b34-7ce5-4cdf-afe5-3b96b3caba5b"
   });
   const handlers = {};
-  const app = { get: (path, ...args) => { handlers[path] = args[args.length - 1]; }, post: () => {} };
+  const app = { get: (path, ...args) => { handlers["GET " + path] = args[args.length - 1]; }, post: (path, ...args) => { handlers["POST " + path] = args[args.length - 1]; } };
   registerTheoremReach(app, { pool: { query: async () => ({ rows: [] }) }, tx: async fn => fn({ query: async () => ({ rows: [] }) }), auth: (req,res,next) => next() });
   const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, json(v) { this.body=v; return this; } };
-  await handlers["/api/my/theoremreach-wall"]({ user: { id: "11111111-1111-4111-8111-111111111111" } }, res);
+  await handlers["POST /api/my/theoremreach-wall"]({ user: { id: "11111111-1111-4111-8111-111111111111" }, body: { consentAccepted: true } }, res);
   assert.equal(res.statusCode, 503);
   for (const key of keys) {
     if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key];
@@ -164,12 +164,12 @@ test("creates a signed TheoremReach entry URL bound to the authenticated WORKHUB
   });
   const handlers = {};
   const inserts = [];
-  const app = { get: (path, ...args) => { handlers[path] = args[args.length - 1]; }, post: () => {} };
+  const app = { get: (path, ...args) => { handlers["GET " + path] = args[args.length - 1]; }, post: (path, ...args) => { handlers["POST " + path] = args[args.length - 1]; } };
   const pool = { query: async (sql, args) => { inserts.push({sql,args}); return { rows: [] }; } };
   registerTheoremReach(app, { pool, tx: async fn => fn({ query: pool.query }), auth: (req,res,next) => next() });
   const req = { user: { id: "11111111-1111-4111-8111-111111111111" } };
   const res = { statusCode: 200, status(n) { this.statusCode=n; return this; }, json(v) { this.body=v; return this; } };
-  await handlers["/api/my/theoremreach-wall"](req,res);
+  await handlers["POST /api/my/theoremreach-wall"]({ ...req, body: { consentAccepted: true } },res);
   assert.equal(res.statusCode, 200);
   const target = new URL(res.body.url);
   assert.equal(target.hostname, "theoremreach.com");

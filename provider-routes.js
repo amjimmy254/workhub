@@ -518,6 +518,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
 
   app.post("/api/my/pubscale-offers/:offerId/launch", auth, async (req,res) => {
     try {
+      if (req.body?.consentAccepted !== true) return json(res,{error:"Please review the PubScale privacy notice and provide consent before opening this activity."},400);
       const result = await fetchPubscaleOfferInventory();
       if (result.status !== "ready") return json(res, { error: result.message }, 503);
       const offer = result.offers.find(o => o.id === String(req.params.offerId));
@@ -532,6 +533,11 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const value = target.searchParams.get(key);
         if (value && value.includes("{")) target.searchParams.delete(key);
       }
+      const consentToken = crypto.randomBytes(24).toString("hex");
+      await pool.query(
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,$3,$4,$5,now())",
+        [consentToken,req.user.id,"pubscale:"+String(offer.id),String(offer.name||"PubScale activity").slice(0,180),"pubscale-activity-consent-2026-12-25"]
+      );
       return json(res, { url: target.toString() });
     } catch(e) {
       return json(res, { error: e.message || "Could not launch this PubScale offer." }, 400);
@@ -540,9 +546,16 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
 
   app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:memberProviderConnectionStatus()}));
 
-  app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
-    try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
-    catch(e){return json(res,{error:e.message},e.status||503);}
+  app.post("/api/my/bitlabs-wall",auth,async(req,res)=>{
+    try{
+      if(req.body?.consentAccepted!==true)return json(res,{error:"Please review BitLabs' privacy notice and provide consent before opening surveys."},400);
+      const url=bitlabsWallUrl(req);
+      await pool.query(
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,'bitlabs-wall','BitLabs survey wall',$3,now())",
+        [crypto.randomBytes(24).toString("hex"),req.user.id,"bitlabs-survey-consent-2026-12-25"]
+      );
+      return json(res,{provider:"BitLabs",url});
+    }catch(e){return json(res,{error:e.message},e.status||503);}
   });
   const bitlabsCallback=async(req,res)=>{
     try {
@@ -608,6 +621,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
 
   app.post("/api/my/provider-offers/:offerId/launch", auth, async (req,res) => {
     try {
+      if (req.body?.consentAccepted !== true) return json(res,{error:"Please review Monlix's privacy notice and provide consent before opening this activity."},400);
       const offers = await fetchMonlixOffers();
       const offer = offers.find(o=>String(o.id)===String(req.params.offerId));
       if (!offer) return json(res,{error:"This offer is no longer available for Kenya."},404);
@@ -617,8 +631,8 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       parsed.searchParams.set("subId",clickToken);
       if(parsed.protocol!=="https:"||parsed.hostname!=="api.monlix.com")return json(res,{error:"Provider tracking link is invalid."},502);
       await pool.query(
-        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name) VALUES($1,$2,$3,$4)",
-        [clickToken,req.user.id,String(offer.id),String(offer.name||"Partner assignment").slice(0,180)]
+        "INSERT INTO provider_offer_clicks(click_token,member_id,offer_id,offer_name,consent_version,consented_at) VALUES($1,$2,$3,$4,$5,now())",
+        [clickToken,req.user.id,String(offer.id),String(offer.name||"Partner assignment").slice(0,180),"monlix-activity-consent-2026-12-25"]
       );
       return json(res,{url:parsed.toString()});
     } catch(e) {
