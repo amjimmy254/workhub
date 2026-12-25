@@ -120,7 +120,7 @@ async function ensureAttributionSchema(pool) {
 }
 
 
-function credentialEncryptionKey(){const raw=process.env.WORKHUB_CREDENTIAL_ENCRYPTION_KEY||"";const key=Buffer.from(raw,"base64");return key.length===32?key:null;}
+function credentialEncryptionKey(){const raw=process.env.WORKHUB_CREDENTIAL_ENCRYPTION_KEY||"";if(!/^[A-Za-z0-9+/]{43}=$/.test(raw))return null;const key=Buffer.from(raw,"base64");return key.length===32&&key.toString("base64")===raw?key:null;}
 function encryptCredentialSecret(secret,key){const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,iv);const ciphertext=Buffer.concat([cipher.update(secret,"utf8"),cipher.final()]);return{ciphertext:ciphertext.toString("base64"),iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64")};}
 function decryptCredentialSecret(row,key){const decipher=crypto.createDecipheriv("aes-256-gcm",key,Buffer.from(row.secret_iv,"base64"));decipher.setAuthTag(Buffer.from(row.secret_tag,"base64"));return Buffer.concat([decipher.update(Buffer.from(row.secret_ciphertext,"base64")),decipher.final()]).toString("utf8");}
 function sameOriginHttps(req){const origin=String(req.get("origin")||""),host=String(req.get("host")||"");try{const parsed=new URL(origin);return parsed.protocol==="https:"&&parsed.host===host;}catch{return false;}}
@@ -473,7 +473,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         AND EXISTS(SELECT 1 FROM publisher_campaign_placements p WHERE p.campaign_id=c.id AND p.status='approved')
         AND (c.traffic_policy='non_incentivized' OR EXISTS(SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL))
         AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes ORDER BY c.created_at DESC`,[request.id]);
-      const credentials=await pool.query("SELECT k.credential_id,k.scope,k.status,k.created_at,k.expires_at,k.last_used_at,k.revoked_at,c.campaign_reference,c.campaign_name FROM advertiser_api_credentials k JOIN advertiser_campaigns c ON c.id=k.campaign_id WHERE k.advertiser_request_id=$1 ORDER BY k.created_at DESC LIMIT 100",[request.id]);
+      const credentials=await pool.query("SELECT k.credential_id,k.scope,CASE WHEN k.status='active' AND k.expires_at<=now() THEN 'expired' ELSE k.status END AS status,k.created_at,k.expires_at,k.last_used_at,k.revoked_at,c.campaign_reference,c.campaign_name FROM advertiser_api_credentials k JOIN advertiser_campaigns c ON c.id=k.campaign_id WHERE k.advertiser_request_id=$1 ORDER BY k.created_at DESC LIMIT 100",[request.id]);
       return json(res,{applicationReference:request.request_reference,eligibleCampaigns:campaigns.rows,credentials:credentials.rows,secretShownOnce:true});
     }catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_LIST_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Credential information is temporarily unavailable."},503);}
   });
@@ -517,14 +517,16 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
   app.post("/api/postbacks/advertiser/conversion", postbackLimit, async (req, res) => {
     const keyId=String(req.get("x-workhub-key-id")||"").trim();
     let secret="",credentialCampaignId=null,credentialRow=null;
-    if(keyId){
-      if(!/^whk_[a-f0-9]{24}$/.test(keyId))return json(res,{error:"Invalid advertiser credential."},401);
-      const found=await pool.query("SELECT credential_id,campaign_id,secret_ciphertext,secret_iv,secret_tag,status,expires_at FROM advertiser_api_credentials WHERE credential_id=$1",[keyId]);
-      credentialRow=found.rows[0];
-      if(!credentialRow||credentialRow.status!=="active"||new Date(credentialRow.expires_at).getTime()<=Date.now())return json(res,{error:"Invalid or expired advertiser credential."},401);
-      const encryptionKey=credentialEncryptionKey();if(!encryptionKey)return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);
-      try{secret=decryptCredentialSecret(credentialRow,encryptionKey);credentialCampaignId=credentialRow.campaign_id;}catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_DECRYPT_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);}
-    }else{secret=process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET||"";}
+    try{
+      if(keyId){
+        if(!/^whk_[a-f0-9]{24}$/.test(keyId))return json(res,{error:"Invalid advertiser credential."},401);
+        const found=await pool.query("SELECT credential_id,campaign_id,secret_ciphertext,secret_iv,secret_tag,status,expires_at FROM advertiser_api_credentials WHERE credential_id=$1",[keyId]);
+        credentialRow=found.rows[0];
+        if(!credentialRow||credentialRow.status!=="active"||new Date(credentialRow.expires_at).getTime()<=Date.now())return json(res,{error:"Invalid or expired advertiser credential."},401);
+        const encryptionKey=credentialEncryptionKey();if(!encryptionKey)return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);
+        secret=decryptCredentialSecret(credentialRow,encryptionKey);credentialCampaignId=credentialRow.campaign_id;
+      }else{secret=process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET||"";}
+    }catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_LOOKUP_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);}
     if(secret.length<32)return json(res,{error:"Advertiser conversion postbacks are not configured."},503);
     const signature = String(req.get("x-workhub-signature") || "").replace(/^sha256=/i, "");
     const payload = { eventId: req.body?.eventId, clickReference: req.body?.clickReference, conversionEvent: req.body?.conversionEvent };
@@ -533,7 +535,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const expected = crypto.createHmac("sha256", secret).update(canonical).digest("hex");
     const a = Buffer.from(signature, "hex"), b = Buffer.from(expected, "hex");
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(res, { error: "Invalid postback signature." }, 401);
-    if(credentialRow){const used=await pool.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now() RETURNING credential_id",[keyId]);if(!used.rowCount)return json(res,{error:"Invalid or expired advertiser credential."},401);}
+    if(credentialRow){try{const used=await pool.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now() RETURNING credential_id",[keyId]);if(!used.rowCount)return json(res,{error:"Invalid or expired advertiser credential."},401);}catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_USE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);}}
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
