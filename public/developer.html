@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Developer integration guide | WORKHUB</title>
+<meta name="description" content="Technical integration guide for approved WORKHUB publishers and advertisers.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://workhub.co.ke/developer.html">
+<link rel="stylesheet" href="/professional-refresh.css"><link rel="stylesheet" href="/partner-experience.css">
+<style>
+:root{color-scheme:light;--ink:#203447;--muted:#657989;--line:#dce6eb;--blue:#315f7d;--teal:#327c70;--wash:#f3f7f8}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#ffffffed;border-bottom:1px solid var(--line)}.bar{max-width:1080px;margin:auto;padding:14px 20px;display:flex;justify-content:space-between;gap:15px;align-items:center}.brand{font-weight:850;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}nav{display:flex;gap:16px;flex-wrap:wrap}nav a{font-size:13px;font-weight:750;color:var(--blue);text-decoration:none}
+main{max-width:940px;margin:auto;padding:38px 20px 70px}.eyebrow{color:var(--teal);font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(30px,5vw,45px);line-height:1.1;letter-spacing:-.04em;margin:9px 0 12px}.lead{max-width:760px;color:var(--muted);font-size:17px}.panel{margin-top:18px;background:white;border:1px solid var(--line);border-radius:16px;padding:22px}.panel h2{margin:0 0 8px;font-size:20px}.panel h3{font-size:15px;margin:18px 0 7px}.muted{color:var(--muted)}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{background:#eef3f5;padding:2px 5px;border-radius:5px}pre{overflow:auto;padding:15px;border-radius:11px;background:#172b3a;color:#e6f0f4;font-size:12px;line-height:1.6}ul{padding-left:21px}.notice{border-left:3px solid var(--teal);background:#f4faf8;padding:13px 15px;border-radius:9px;color:#47665e}.warning{border-left-color:#c28b43;background:#fff9ef;color:#765b34}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid .panel{margin:0}footer{margin-top:24px;color:#7b8b95;font-size:12px}@media(max-width:650px){.bar{align-items:flex-start;flex-direction:column}main{padding:27px 14px 50px}.panel{padding:17px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/">WORK<span>HUB</span></a><nav aria-label="Developer navigation"><a href="/publishers.html">Publishers</a><a href="/advertise.html">Advertisers</a><a href="/partner-dashboard.html">Partner workspace</a></nav></div></header>
+<main>
+<div class="eyebrow">Developer resources</div>
+<h1>Integrate with WORKHUB</h1>
+<p class="lead">Technical reference for approved publisher placements and advertiser conversion reporting. Integrations are enabled individually after partner, property, campaign, policy and funding reviews.</p>
+<div class="notice warning"><strong>Important:</strong> This guide documents the current production postback contract. It is not a self-service credential console or sandbox. Do not send test events to production, and do not request or share production secrets in public tickets or browser code.</div>
+<section class="panel">
+<h2>Publisher tracking</h2>
+<p>WORKHUB creates publisher placements after the publisher application and advertiser campaign have been approved. The tracking token is displayed once when an administrator creates the placement; only its SHA-256 hash is stored.</p>
+<p>Tracking URL format: <code>https://workhub.co.ke/r/{tracking-token}</code></p>
+<p>The redirect records privacy-minimized click metadata and serves traffic only when placement approval, publisher approval, campaign approval, dates, country targeting, launch control and posted campaign reserve checks all pass. An approved placement alone does not launch a campaign.</p>
+</section>
+<section class="panel">
+<h2>Advertiser conversion postback</h2>
+<p><strong>Method:</strong> <code>POST</code><br><strong>Endpoint:</strong> <code>https://workhub.co.ke/api/postbacks/advertiser/conversion</code><br><strong>Content-Type:</strong> <code>application/json</code></p>
+<h3>Request body</h3>
+<pre>{
+  "eventId": "unique-advertiser-event-id",
+  "clickReference": "opaque-click-reference",
+  "conversionEvent": "approved-event-name"
+}</pre>
+<p>All three values must be strings with at least three characters and no more than 200 characters. The event name must exactly match the conversion event configured for the approved campaign.</p>
+<h3>Signature</h3>
+<p>WORKHUB verifies an HMAC-SHA256 signature over the exact compact JSON serialization of the fields in this order: <code>eventId</code>, <code>clickReference</code>, <code>conversionEvent</code>. Send the lowercase hexadecimal digest in the <code>x-workhub-signature</code> header. The optional <code>sha256=</code> prefix is accepted.</p>
+<p>Generate the signature on your trusted server only. Never embed the secret in frontend JavaScript, mobile apps, public repositories or URLs.</p>
+<h3>Node.js example</h3>
+<pre>const crypto = require("node:crypto");
+
+const secret = process.env.WORKHUB_ADVERTISER_POSTBACK_SECRET;
+if (!secret || secret.length < 32) {
+  throw new Error("A securely provisioned WORKHUB secret is required");
+}
+
+const payload = {
+  eventId: "unique-advertiser-event-id",
+  clickReference: "opaque-click-reference",
+  conversionEvent: "approved-event-name"
+};
+
+const body = JSON.stringify(payload);
+const signature = crypto
+  .createHmac("sha256", secret)
+  .update(body)
+  .digest("hex");
+
+const response = await fetch(
+  "https://workhub.co.ke/api/postbacks/advertiser/conversion",
+  {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-workhub-signature": signature
+    },
+    body
+  }
+);
+
+const result = await response.json();
+console.log(response.status, result);</pre>
+<h3>Responses</h3>
+<ul>
+<li><code>202</code> — accepted into the pending validation queue.</li>
+<li><code>400</code> — required fields or approved conversion event are invalid.</li>
+<li><code>401</code> — signature is invalid.</li>
+<li><code>409</code> — click is unknown, expired or already used; event is duplicated; or campaign limits have been reached.</li>
+<li><code>503</code> — postback is not configured or processing is temporarily unavailable.</li>
+</ul>
+<p>A successful response means the event was received for validation. It does not mean the conversion is confirmed, and it does not create a member reward, publisher payable, settlement or payout.</p>
+</section>
+<div class="grid">
+<section class="panel"><h2>Security requirements</h2><ul><li>Use HTTPS and server-side secret storage.</li><li>Use a unique event ID for every conversion.</li><li>Retry only with the same event ID when your delivery outcome is uncertain.</li><li>Never send personal identifiers in click references or callback payloads.</li><li>Protect logs and redact secrets and signatures.</li></ul></section>
+<section class="panel"><h2>Before requesting activation</h2><ul><li>Complete partner and property approval.</li><li>Obtain written approval for the proposed traffic type.</li><li>Confirm campaign dates, conversion event and country rules.</li><li>Complete funding and launch-control checks.</li><li>Request secure integration provisioning from WORKHUB support.</li></ul></section>
+</div>
+<footer>WORKHUB Developer Resources · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main>
+</body>
+</html>
