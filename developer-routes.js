@@ -70,7 +70,7 @@ function registerDeveloperSandbox(app, { pool, auth, json }) {
     if (!/^sbx_[A-Za-z0-9_-]{12,80}$/.test(payload.eventId) || !/^WH-SBX-[A-Za-z0-9_-]{12,100}$/.test(payload.clickReference)) {
       return json(res, { error: "Use a synthetic sandbox event ID beginning sbx_ and click reference beginning WH-SBX-. Production click references are not accepted." }, 400);
     }
-    if (!/^[A-Za-z0-9._~+\/-]{32,256}$/.test(secret)) return json(res, { error: "The temporary sandbox signing secret must be 32–256 permitted characters." }, 400);
+    if (!/^[A-Za-z0-9._~+_\/-]{32,256}$/.test(secret)) return json(res, { error: "The temporary sandbox signing secret must be 32–256 permitted characters." }, 400);
     if (!/^[a-f0-9]{64}$/i.test(signature)) return json(res, { error: "Provide a 64-character hexadecimal HMAC-SHA256 signature." }, 400);
     const expected = crypto.createHmac("sha256", secret).update(JSON.stringify(payload)).digest();
     const received = Buffer.from(signature, "hex");
