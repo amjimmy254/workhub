@@ -30,7 +30,7 @@ function validBody(overrides={}){
 test("publisher application rejects missing property and audience details",async()=>{
  const pool={query:async()=>{throw new Error("Database must not be called for invalid input");}};
  const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
- await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"})},res);
+ await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"}),get:()=>undefined},res);
  assert.equal(res.statusCode,400);
  assert.match(res.body.error,/website or app-store/i);
 });
