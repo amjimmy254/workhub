@@ -542,6 +542,24 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         const used=await client.query("UPDATE advertiser_api_credentials SET last_used_at=now() WHERE credential_id=$1 AND status='active' AND expires_at>now() RETURNING campaign_id",[keyId]);
         if(!used.rowCount||used.rows[0].campaign_id!==credentialCampaignId){await client.query("ROLLBACK");return json(res,{error:"Invalid or expired advertiser credential."},401);}
       }
+      // An advertiser may safely retry the exact signed event after a network timeout.
+      // Resolve an already-recorded event before checking click status: the first delivery
+      // marks its click converted, but an identical retry must remain idempotent.
+      const replay = (await client.query(
+        `SELECT v.id,v.status,v.campaign_id,c.request_id AS advertiser_request_id
+           FROM campaign_conversions v
+           JOIN campaign_clicks cl ON cl.id=v.click_id
+           JOIN advertiser_campaigns c ON c.id=v.campaign_id
+          WHERE v.advertiser_event_id=$1 AND cl.click_reference=$2
+            AND v.conversion_event=$3 AND ($4::uuid IS NULL OR v.campaign_id=$4)
+          LIMIT 1`,
+        [payload.eventId,payload.clickReference,payload.conversionEvent,credentialCampaignId]
+      )).rows[0];
+      if(replay){
+        await client.query("COMMIT");
+        await logDelivery(replay.advertiser_request_id,replay.campaign_id,payload.eventId,"duplicate","DUPLICATE_EVENT");
+        return json(res,{received:true,duplicate:true,conversion:{id:replay.id,status:replay.status},message:"This exact conversion event was already received. The original result is unchanged."},202);
+      }
       const click = (await client.query("SELECT cl.*,c.request_id AS advertiser_request_id,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,lc.reserved_budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 AND ($2::uuid IS NULL OR c.id=$2::uuid) FOR UPDATE OF cl,c", [payload.clickReference,credentialCampaignId])).rows[0];
       if (!click || click.status !== "eligible" || new Date(click.expires_at).getTime() < Date.now()) { await client.query("ROLLBACK"); if(click) await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CLICK_UNAVAILABLE"); return json(res, { error: "Unknown, expired or already-used click reference." }, 409); }
       if (click.campaign_status !== "approved" || click.placement_status !== "approved" || click.publisher_status !== "approved") { await client.query("ROLLBACK"); await logDelivery(click.advertiser_request_id,click.campaign_id,payload.eventId,"rejected","CAMPAIGN_INELIGIBLE"); return json(res, { error: "Campaign or placement is no longer eligible." }, 409); }
