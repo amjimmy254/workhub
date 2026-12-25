@@ -271,6 +271,38 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
 
 
 
+
+ app.get("/api/my/publisher-placement-health",auth,async(req,res)=>{
+  try{
+   const owner=await pool.query("SELECT a.id,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties pp WHERE pp.application_id=a.id AND pp.member_id=a.member_id AND pp.verification_status='verified' AND pp.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
+   if(!owner.rowCount)return json(res,{error:"No publisher application is linked to this account."},404);
+   const appRow=owner.rows[0];
+   if(appRow.status!=="approved"||appRow.access_status!=="active"||!appRow.has_approved_property)return json(res,{error:"Placement health checks require an approved publisher application, approved property and active workspace access."},403);
+   const result=await pool.query("SELECT p.placement_reference,p.placement_name,p.landing_url,p.status AS placement_status,c.campaign_name,c.status AS campaign_status,c.placement_scope,c.traffic_policy,c.start_date,c.end_date,pa.status AS publisher_status,x.status AS access_status,pay.status AS payment_status,lc.status AS launch_status,(p.tracking_token_hash IS NOT NULL AND length(p.tracking_token_hash)>0) AS tracking_configured,ARRAY(SELECT pp.hostname FROM publisher_properties pp WHERE pp.application_id=pa.id AND pp.member_id=pa.member_id AND pp.verification_status='verified' AND pp.review_status='approved') AS approved_property_hosts,tp.status AS traffic_permission_status FROM publisher_campaign_placements p JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN advertiser_campaigns c ON c.id=p.campaign_id LEFT JOIN publisher_workspace_access x ON x.application_id=pa.id AND x.member_id=pa.member_id LEFT JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id LEFT JOIN campaign_launch_controls lc ON lc.campaign_id=c.id LEFT JOIN campaign_traffic_permissions tp ON tp.campaign_id=c.id WHERE p.publisher_application_id=$1 ORDER BY p.created_at DESC LIMIT 300",[appRow.id]);
+   const today=new Date().toISOString().slice(0,10);
+   const placements=result.rows.map(row=>{
+    const checks=[],add=(code,label,ok)=>checks.push({code,label,status:ok?"pass":"attention"});
+    let host=null,urlValid=false,propertyMatch=false;
+    try{const u=new URL(row.landing_url);host=u.hostname.toLowerCase().replace(/\.$/,"");urlValid=u.protocol==="https:"&&!u.username&&!u.password&&!u.port;propertyMatch=(row.approved_property_hosts||[]).some(h=>host===String(h).toLowerCase()||host.endsWith("."+String(h).toLowerCase()));}catch{}
+    add("placement_approved","Placement approved",row.placement_status==="approved");
+    add("publisher_approved","Publisher application approved",row.publisher_status==="approved");
+    add("workspace_active","Publisher workspace active",row.access_status==="active");
+    add("destination_https","Destination is a valid public HTTPS URL",urlValid);
+    add("property_match","Destination matches an approved publisher property",propertyMatch);
+    add("tracking_configured","Tracking token configured",row.tracking_configured===true);
+    add("campaign_approved","Campaign approved",row.campaign_status==="approved");
+    add("publisher_scope","Campaign permits publisher placements",["publishers","both"].includes(row.placement_scope));
+    add("campaign_dates","Campaign is within its scheduled dates",(!row.start_date||String(row.start_date).slice(0,10)<=today)&&(!row.end_date||String(row.end_date).slice(0,10)>=today));
+    add("payment_funded","Campaign funding marked funded",row.payment_status==="funded");
+    add("launch_live","Campaign launch control is live",row.launch_status==="live");
+    if(["incentivized","both"].includes(row.traffic_policy))add("traffic_permission","Incentivized traffic has recorded approval",row.traffic_permission_status==="approved");
+    const issues=checks.filter(c=>c.status!=="pass");
+    return {placement_reference:row.placement_reference,placement_name:row.placement_name,campaign_name:row.campaign_name,placement_status:row.placement_status,landing_host:host,health:issues.length?"attention":"ready",checks,issue_count:issues.length};
+   });
+   return json(res,{placements,summary:{total:placements.length,ready:placements.filter(p=>p.health==="ready").length,attention:placements.filter(p=>p.health==="attention").length},readOnly:true,externalDestinationProbed:false,note:"These are configuration and approval checks only. WORKHUB does not send test traffic or request external destination pages, so this report does not claim live website uptime."});
+  }catch(e){console.error("WORKHUB_PUBLISHER_PLACEMENT_HEALTH_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Placement health checks are temporarily unavailable."},503);}
+ });
+
  app.get("/api/my/publisher-analytics",auth,async(req,res)=>{
   try{
    const a=await pool.query("SELECT a.id,a.application_reference,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties p WHERE p.application_id=a.id AND p.member_id=a.member_id AND p.verification_status='verified' AND p.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
