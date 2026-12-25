@@ -27,6 +27,7 @@ jobs:
           node --check attribution-routes.js
           node --check campaign-launch-routes.js
           node --check campaign-finance-ledger.js
+          node --check test/campaign-finance-ledger.test.js
           node --check test/campaign-launch-routes.test.js
           node --check test/attribution-routes.test.js
           node --check test/publisher-network-admin-ui.test.js
