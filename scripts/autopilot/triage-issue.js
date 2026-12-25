@@ -14,11 +14,12 @@ function parseTaskIssue(issue) {
   const riskText = section(body, "Risk category");
   const risk = /Amber/i.test(riskText) ? "Amber" : /Red/i.test(riskText) ? "Red" : /Green/i.test(riskText) ? "Green" : "";
   const safetySection = section(body, "Safety confirmation");
+  const normalizedSafety = safetySection.toLowerCase();
   const safetyConfirmed = [
-    /\\[x\\]\\s*This task does not require secrets, real member data, or production database access\\./i,
-    /\\[x\\]\\s*I understand Amber work needs owner approval before merge or production effect\\./i,
-    /\\[x\\]\\s*This task is only for the WORKHUB repository\\./i,
-  ].every((pattern) => pattern.test(safetySection));
+    "- [x] this task does not require secrets, real member data, or production database access.",
+    "- [x] i understand amber work needs owner approval before merge or production effect.",
+    "- [x] this task is only for the workhub repository.",
+  ].every((confirmation) => normalizedSafety.includes(confirmation));
 
   return {
     repository: "amjimmy254/workhub",
