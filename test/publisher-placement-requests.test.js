@@ -31,7 +31,7 @@ test("publisher placement request rejects unsafe destination URLs",async()=>{
 
 test("publisher placement request checks campaign launch reserve before inserting",async()=>{
  const calls=[];
- const pool={query:async(sql)=>{calls.push(sql);if(sql.includes("FROM publisher_applications a"))return{rowCount:1,rows:[{id:"app-1",status:"approved",access_status:"active"}]};if(sql.includes("FROM publisher_properties"))return{rowCount:1,rows:[{id:valid.propertyId}]};if(sql.includes("FROM advertiser_campaigns c JOIN campaign_launch_controls"))return{rowCount:0,rows:[]};throw Error("No insert should occur");}};
+ const pool={query:async(sql)=>{calls.push(sql);if(sql.includes("FROM publisher_applications a"))return{rowCount:1,rows:[{id:"app-1",status:"approved",access_status:"active"}]};if(sql.includes("FROM publisher_properties"))return{rowCount:1,rows:[{id:valid.propertyId,hostname:"publisher.example"}]};if(sql.includes("FROM advertiser_campaigns c JOIN campaign_launch_controls"))return{rowCount:0,rows:[]};throw Error("No insert should occur");}};
  const h=harness(pool)["POST /api/my/publisher-placement-requests"].at(-1),res=response();
  await h({body:valid,user:{id:"member-1"}},res);
  assert.equal(res.statusCode,409);
