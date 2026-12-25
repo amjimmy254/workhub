@@ -1,0 +1,66 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {registerPublisherRoutes}=require("../publisher-routes");
+
+function harness(pool){
+ const routes={};
+ const app={
+  post:(path,...handlers)=>routes["POST "+path]=handlers,
+  get:(path,...handlers)=>routes["GET "+path]=handlers,
+  patch:(path,...handlers)=>routes["PATCH "+path]=handlers
+ };
+ const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
+ const pass=(req,res,next)=>next();
+ registerPublisherRoutes(app,{pool,auth:pass,admin:pass,json});
+ return routes;
+}
+function response(){return{statusCode:200,body:null};}
+function validBody(overrides={}){
+ return{
+  publisherName:"Example Media Ltd",contactName:"Alex Example",email:"publisher@example.com",
+  propertyType:"website",websiteUrl:"https://example.com",appStoreUrl:"",
+  trafficSources:"Organic search and direct visitors",targetCountries:"Kenya, Uganda",
+  monthlyVisitsRange:"1k_10k",audienceDescription:"Adults interested in technology and online services.",
+  placementDescription:"A clearly labelled offerwall page inside the signed-in member area.",
+  incentiveTraffic:"yes",privacyPolicyUrl:"https://example.com/privacy",
+  ownershipConfirmed:true,consent:true,...overrides
+ };
+}
+
+test("publisher application rejects missing property and audience details",async()=>{
+ const pool={query:async()=>{throw new Error("Database must not be called for invalid input");}};
+ const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"})},res);
+ assert.equal(res.statusCode,400);
+ assert.match(res.body.error,/website or app-store/i);
+});
+
+test("publisher application stores a review request without creating a publisher account",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
+ const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody(),get:()=>undefined},res);
+ assert.equal(res.statusCode,201);
+ assert.match(res.body.reference,/^WH-PUB-/);
+ assert.equal(calls.length,2);
+ assert.match(calls[1].sql,/INSERT INTO publisher_applications/);
+ assert.doesNotMatch(calls[1].sql,/INSERT INTO publishers/i);
+ assert.match(res.body.message,/manual review/i);
+});
+
+test("publisher application blocks a recent duplicate contact email",async()=>{
+ const pool={query:async()=>({rowCount:1,rows:[{exists:1}]})};
+ const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody(),get:()=>undefined},res);
+ assert.equal(res.statusCode,409);
+});
+
+test("admin publisher review updates application status only",async()=>{
+ let sqlSeen="";
+ const pool={query:async(sql)=>{sqlSeen=sql;return{rowCount:1,rows:[{id:"app-id",application_reference:"WH-PUB-ABC",status:"reviewing"}]};}};
+ const routes=harness(pool),handler=routes["PATCH /api/admin/publisher/applications/:id"].at(-1),res=response();
+ await handler({params:{id:"app-id"},body:{status:"reviewing",adminNotes:"Verify ownership."}},res);
+ assert.equal(res.statusCode,200);
+ assert.match(sqlSeen,/UPDATE publisher_applications/);
+ assert.doesNotMatch(sqlSeen,/INSERT INTO publishers|publisher_payouts|campaign_placements/i);
+});
