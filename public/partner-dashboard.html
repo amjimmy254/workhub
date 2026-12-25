@@ -273,6 +273,11 @@ footer{padding-bottom:16px}
  <h2 id="publisherAccessTitle">Access review</h2>
  <p id="publisherAccessDescription">Your application, verified properties and workspace access are reviewed separately.</p>
  <div id="publisherAccessStatus" class="status" aria-live="polite">Checking access…</div>
+ <section class="publisher-readiness" aria-labelledby="publisherReadinessTitle">
+  <div class="publisher-readiness-heading"><h3 id="publisherReadinessTitle">Your publisher readiness checklist</h3><span id="publisherReadinessCount" class="readiness-count">Checking progress…</span></div>
+  <p>Complete these checks in order. Each approval is separate; passing this checklist does not automatically activate a campaign.</p>
+  <div id="publisherReadinessSteps" class="readiness-steps" aria-live="polite"></div>
+ </section>
  <div id="publisherApprovedProperties" class="property-list"></div>
  <div class="notice">Workspace access does not automatically activate any campaign, offerwall, provider integration, tracking link or settlement. Each requires its own technical and compliance approval.</div>
 </section>
@@ -496,6 +501,7 @@ async function loadPublisherWorkspace(){
   badge.textContent=status.enabled?"Active · Publisher workspace access":status.status==="checks_required"?"Access paused · approval checks need attention":status.status==="suspended"?"Access suspended":"Not yet activated";
   badge.className="status"+(status.enabled?" approved":status.status==="suspended"?" declined":" reviewing");
   description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
+  renderPublisherReadiness(d.application,status,d.properties||[]);
   $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
   if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}
   list.replaceChildren();
@@ -505,6 +511,36 @@ async function loadPublisherWorkspace(){
    const state=document.createElement("p");state.textContent="Ownership: "+p.verification_status+" · Property review: "+p.review_status;item.append(state);list.append(item);
   }
  }catch(e){$("publisherAccessDescription").textContent=e.message;}
+}
+function renderPublisherReadiness(application,access,properties){
+ const root=$("publisherReadinessSteps"),count=$("publisherReadinessCount");
+ root.replaceChildren();
+ const appApproved=application?.status==="approved";
+ const hasProperty=properties.length>0;
+ const domainVerified=properties.some(p=>p.verification_status==="verified");
+ const propertyApproved=properties.some(p=>p.verification_status==="verified"&&p.review_status==="approved");
+ const workspaceActive=!!access.enabled;
+ const steps=[
+  {title:"Publisher application reviewed",done:appApproved,detail:appApproved?"Your publisher application is approved.":"Submit or complete your publisher application and wait for review.",target:"publisherCard"},
+  {title:"Add a digital property",done:hasProperty,detail:hasProperty?"At least one property is registered to your application.":"Add a website you control in the property verification section.",target:"propertyPanel"},
+  {title:"Verify domain ownership",done:domainVerified,detail:domainVerified?"DNS ownership verification is complete.":"Publish the unique DNS TXT record shown for your property, then verify it.",target:"propertyPanel"},
+  {title:"Complete property quality review",done:propertyApproved,detail:propertyApproved?"At least one verified property is approved by WORKHUB.":"WORKHUB must separately review and approve a DNS-verified property.",target:"propertyPanel"},
+  {title:"Publisher workspace activated",done:workspaceActive,detail:workspaceActive?"Publisher workspace access is active.":"Workspace access is enabled separately after the required approvals.",target:"publisherAccessPanel"}
+ ];
+ const completed=steps.filter(step=>step.done).length;
+ count.textContent=completed+" of "+steps.length+" complete";
+ for(const [index,step] of steps.entries()){
+  const item=document.createElement("article");item.className="readiness-step"+(step.done?" is-complete":"");
+  const marker=document.createElement("span");marker.className="readiness-marker";marker.textContent=step.done?"✓":String(index+1).padStart(2,"0");item.append(marker);
+  const body=document.createElement("div");body.className="readiness-copy";
+  const title=document.createElement("strong");title.textContent=step.title;body.append(title);
+  const detail=document.createElement("p");detail.textContent=step.detail;body.append(detail);item.append(body);
+  const state=document.createElement("span");state.className="readiness-state";state.textContent=step.done?"Complete":"Pending";item.append(state);
+  root.append(item);
+ }
+ if(workspaceActive){
+  const note=document.createElement("p");note.className="readiness-next";note.textContent="Next: request an integration review or campaign placement. Those requests and their activation checks remain separate.";root.append(note);
+ }
 }
 function renderProperties(items){
  const root=$("propertyList");root.replaceChildren();
