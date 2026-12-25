@@ -163,7 +163,7 @@ test("database journal maker-checker guard requires separate approval before pos
   assert.match(source,/campaign_finance_journal_approval_complete/);
   assert.match(source,/workhub_guard_campaign_finance_journal_approval/);
   assert.match(source,/NEW\.approved_by=NEW\.created_by/);
-  assert.match(source,/Posting requires independent finance approval/);
+  assert.match(source,/Posting requires creator, approver and poster to be three different administrators/);
   assert.match(source,/Approved journal details are immutable/);
   assert.match(source,/journal_approver IS NOT NULL/);
 });
