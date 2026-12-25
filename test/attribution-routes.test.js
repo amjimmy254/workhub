@@ -66,6 +66,15 @@ test("approved tracking and conversion review never write to member wallets", ()
   assert.match(source, /publisher payable or cash ledger was changed/);
 });
 
+test("conversion review is admin-only and permits only pending decisions or confirmed reversals", () => {
+  const source = fs.readFileSync("attribution-routes.js", "utf8");
+  assert.match(source, /app\\.patch\\("\/api\/admin\/advertiser\/conversions\/:id", auth, admin/);
+  assert.match(source, /status='pending' AND \$1 IN \('confirmed','rejected'\)/);
+  assert.match(source, /status='confirmed' AND \$1='reversed'/);
+  assert.match(source, /Validation status saved/);
+  assert.doesNotMatch(source, /UPDATE wallets|INSERT INTO wallet_transactions|payment_transactions/);
+});
+
 test("publisher performance report is admin-only, read-only and excludes payout side effects", () => {
   const source = fs.readFileSync("attribution-routes.js", "utf8");
   assert.match(source, /\/api\/admin\/advertiser\/publisher-performance/);
