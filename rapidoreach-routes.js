@@ -139,7 +139,10 @@ async function autoCreditRapidReach(db, transactionId, ledger) {
 
   const wallet = (await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE", [lead.member_id])).rows[0];
   if (!wallet) return false;
-  const next = Number(wallet.earnings_balance) + reward;
+  const currentBalance = Number(wallet.earnings_balance);
+  if (!Number.isSafeInteger(currentBalance) || currentBalance < 0) return false;
+  const next = currentBalance + reward;
+  if (!Number.isSafeInteger(next)) return false;
   await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2", [totalFundDebit, funding.fund_id]);
   await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [grossKes, funding.settlement_id]);
   if (hubstarContribution > 0) {
