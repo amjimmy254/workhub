@@ -290,7 +290,7 @@ function registerAdvertisers(app, deps) {
       const reward=Number(b.rewardPerConversionKes),cap=Number(b.maxConversions);
       const countries=Array.isArray(b.targetCountries)?b.targetCountries.map(x=>String(x).trim().toUpperCase()).filter(Boolean):String(b.targetCountries||"").split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
       const start=String(b.startDate||"").trim(),end=String(b.endDate||"").trim();
-      const validDate=v=>!v||(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
+      const validDate=v=>!v||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
       if(!/^[0-9a-f-]{36}$/i.test(paymentId))return json(res,{error:"Select a valid funded advertiser invoice."},400);
       if(name.length<4||name.length>140||!["CPA","CPL","CPI","CPE","survey","other"].includes(model)||event.length<10||event.length>500)return json(res,{error:"Enter a campaign name, valid pricing model and clear conversion event."},400);
       if(!countries.length||countries.length>30||countries.some(x=>!/^[A-Z]{2}$/.test(x)))return json(res,{error:"Enter target countries as two-letter country codes, for example KE, UG or TZ."},400);
