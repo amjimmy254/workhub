@@ -73,15 +73,19 @@ The current launch control still requires posted campaign_reserve less posted ca
 - Member wallet credit requires a separately authorized, idempotent wallet transaction linked to approved conversion and payable evidence. A journal must not directly mutate the member wallet.
 - Cash payout requires separate payout authorization, provider/M-Pesa confirmation, settlement reference, and reconciliation. No payout is initiated by this specification.
 
-## 4. Technical readiness audit
+## 4. Publisher and member subledger design
+
+See [Publisher and Member Subledger Design](publisher-member-subledger-design.md) for the separate candidate-record model, source links, lifecycle boundaries, and controls. It is a technical design only: it does not create payable records, recognize liabilities, calculate distributable amounts, credit wallets, or enable settlement.
+
+## 5. Technical readiness audit
 
 The source-level implementation findings and remaining launch blockers are recorded in [Campaign Finance Technical Readiness Audit](campaign-finance-readiness-audit.md). This is a code/schema review, not an accounting opinion or production authorization.
 
-## 4. Independent accountant review worksheet
+## 6. Independent accountant review worksheet
 
 Use [the independent accountant review worksheet](accountant-review-publisher-ledger.md) to record the principal/agent conclusion, distributable revenue formula, recognition events, tax treatment, chart of accounts, reversal policy, and reviewer sign-off. No unresolved or conditional field should be treated as approved. The worksheet is a review aid, not an accounting opinion or authority to post entries.
 
-## 4. Accepted commercial settlement decisions\n\nThe current product decisions are documented in [Publisher Commercial Settlement Rules](campaign-commercial-settlement-policy.md). They record monthly Net 30 publisher settlements, confirmed eligible conversions only, WORKHUB 30% / publisher pool 70%, and publisher-controlled member splits. These are commercial rules, not a signed accounting policy; the principal/agent analysis, distributable revenue base, fee allocation, recognition point, tax treatment and reversal accounting still require qualified written approval.\n\n## 4. Accounting decisions requiring qualified review
+## 7. Accepted commercial settlement decisions\n\nThe current product decisions are documented in [Publisher Commercial Settlement Rules](campaign-commercial-settlement-policy.md). They record monthly Net 30 publisher settlements, confirmed eligible conversions only, WORKHUB 30% / publisher pool 70%, and publisher-controlled member splits. These are commercial rules, not a signed accounting policy; the principal/agent analysis, distributable revenue base, fee allocation, recognition point, tax treatment and reversal accounting still require qualified written approval.\n\n## 8. Accounting decisions requiring qualified review
 
 Do not implement account mappings or production posting until a qualified accountant familiar with relevant Kenyan requirements and actual contracts has approved these decisions in writing:
 
@@ -96,7 +100,7 @@ Do not implement account mappings or production posting until a qualified accoun
 9. **Unclaimed/expired balances:** Treatment of unused campaign budgets and unpaid publisher/member balances.
 10. **Financial statements and close:** Reconciliation frequency, period cut-off, suspense accounts, write-offs and audit evidence.
 
-## 5. Required account-mapping worksheet
+## 9. Required account-mapping worksheet
 
 The following are categories to map, not approved account names or codes:
 
@@ -113,7 +117,7 @@ The following are categories to map, not approved account names or codes:
 
 No account codes, opening balances or production journal templates are approved by this document.
 
-## 6. Required implementation gates
+## 10. Required implementation gates
 
 Before a posting API can be built:
 - [ ] Signed accounting memo approving principal/agent treatment and recognition events.
@@ -128,6 +132,6 @@ Before a posting API can be built:
 - [ ] Sandbox reconciliation against provider statements and actual bank/mobile-money settlement records.
 - [ ] Separate explicit authorization before any production money movement or member-wallet integration.
 
-## 7. Explicitly out of scope
+## 11. Explicitly out of scope
 
 This specification does not create journal rows, allocate funds, post entries, reserve or release money, calculate spendable balances, recognize revenue or payables, credit member wallets, initiate M-Pesa/PalPluss payouts, enable traffic, or approve any provider. Existing production controls remain in force.
