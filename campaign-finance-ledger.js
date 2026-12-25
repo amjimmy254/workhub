@@ -71,7 +71,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
         'publisher_payable_accrual','publisher_payable_reversal',
         'advertiser_refund','chargeback','manual_adjustment'
       )),
-      status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','posted','reversed')),
+      status text NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','posted')),
       amount_kes bigint NOT NULL CHECK(amount_kes > 0),
       currency char(3) NOT NULL DEFAULT 'KES' CHECK(currency='KES'),
       campaign_id uuid REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT,
@@ -119,9 +119,9 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
             debit_total numeric; credit_total numeric;
     BEGIN
       IF TG_TABLE_NAME = 'campaign_finance_journals' THEN
-        target_id := COALESCE(NEW.id, OLD.id);
+        IF TG_OP = 'DELETE' THEN target_id := OLD.id; ELSE target_id := NEW.id; END IF;
       ELSE
-        target_id := COALESCE(NEW.journal_id, OLD.journal_id);
+        IF TG_OP = 'DELETE' THEN target_id := OLD.journal_id; ELSE target_id := NEW.journal_id; END IF;
       END IF;
       SELECT * INTO journal_row FROM campaign_finance_journals WHERE id=target_id;
       IF NOT FOUND OR journal_row.status <> 'posted' THEN
@@ -166,7 +166,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
         target_id := OLD.journal_id;
       END IF;
       SELECT status INTO journal_status FROM campaign_finance_journals WHERE id=target_id;
-      IF journal_status IN ('posted','reversed') THEN
+      IF journal_status = 'posted' THEN
         RAISE EXCEPTION 'Posted campaign finance journals are immutable; create a reversal journal'
           USING ERRCODE='55000';
       END IF;
