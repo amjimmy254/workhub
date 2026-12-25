@@ -50,6 +50,7 @@ function mount(){
   $("#awPalplussRefresh").onclick=loadPalplussReadiness;
  $("#awAdvertiserRefresh").onclick=loadAdvertiserRequests;
  $("#awPublisherRefresh").onclick=loadPublisherApplications;
+ $("#awPlacementRequestRefresh").onclick=loadPublisherPlacementRequests;
  $("#awAdvertiserCampaignRefresh").onclick=loadAdvertiserCampaigns;
   $("#awFinanceReconciliationRefresh").onclick=loadCampaignFinanceReconciliation;
  $("#awMemberGo").onclick=loadMembers;
