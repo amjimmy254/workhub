@@ -187,7 +187,7 @@ function registerWorkspace(app, deps) {
         }
         return{certificate:cert,award,already:false};
       });
-      return json(res,{passed:true,score,certificate:result.certificate,cashAward:result.award?{amount:Number(result.award.amount)}:null,message:result.award?"Congratulations! You earned your WORKHUB Academy certificate and KSh "+Number(result.award.amount).toLocaleString("en-KE")+" has been credited to your earnings balance.":"You already hold this Academy certificate."});
+      return json(res,{passed:true,score,certificate:result.certificate,cashAward:result.award?{amount:Number(result.award.amount)}:null,message:result.award?"Congratulations! You earned your WORKHUB Academy certificate and KSh "+Number(result.award.amount).toLocaleString("en-KE")+" has been credited to your earnings balance.":(result.already?"You already hold this Academy certificate.":"Congratulations! You earned your WORKHUB Academy certificate. No cash reward is currently funded for this course.")});
     }catch(e){return json(res,{error:e.message||"The assessment could not be processed."},400);}
   });
   app.get("/api/admin/academy/rewards",auth,admin,async(req,res)=>{
