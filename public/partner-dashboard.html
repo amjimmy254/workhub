@@ -219,6 +219,18 @@ footer{padding-bottom:16px}
   <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
   <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
   <p class="analytics-note">Impressions are not tracked. Confirmed conversion value is reporting information only—not a payable balance, invoice or proof of settlement. Pending, rejected and reversed events are shown separately.</p>
+  <section class="property-item" aria-labelledby="publisherDetailedReportTitle">
+   <h4 id="publisherDetailedReportTitle">Detailed placement report</h4>
+   <p>Choose a reporting period of up to 90 days. Only approved placements are included.</p>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="publisherReportFrom">From</label><input id="publisherReportFrom" type="date"></div>
+    <div><label for="publisherReportTo">To</label><input id="publisherReportTo" type="date"></div>
+   </div>
+   <div class="actions"><button class="btn secondary" id="loadPublisherDetailedReport" type="button">Load placement report</button><button class="btn secondary" id="exportPublisherDetailedReport" type="button" disabled>Export CSV</button></div>
+   <div id="publisherDetailedReportStatus" class="message" aria-live="polite"></div>
+   <div id="publisherDetailedReportMetrics" class="analytics-metrics"></div>
+   <div id="publisherDetailedReportTable" class="analytics-table-wrap"></div>
+  </section>
  </div>
  <div id="advertiserAnalyticsPanel" class="analytics-subpanel hidden">
   <h3>Advertiser performance</h3>
@@ -360,6 +372,32 @@ async function loadPartnerAnalytics(kind){
 document.querySelectorAll("[data-analytics-kind]").forEach(button=>button.addEventListener("click",()=>renderAnalytics(button.dataset.analyticsKind,button.dataset.period)));
 function reportDateOffset(days){const d=new Date();d.setDate(d.getDate()-days);return d.toISOString().slice(0,10);}
 $("advertiserReportFrom").value=reportDateOffset(29);$("advertiserReportTo").value=new Date().toISOString().slice(0,10);
+$("publisherReportFrom").value=reportDateOffset(29);$("publisherReportTo").value=new Date().toISOString().slice(0,10);
+let publisherDetailedReport=null;
+function publisherCsvCell(value){let v=String(value??"");if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+function exportPublisherReport(){
+ if(!publisherDetailedReport)return;
+ const cols=[["campaign_name","Campaign"],["placement_name","Placement"],["placement_status","Placement status"],["clicks","Clicks"],["conversions_received","Conversions received"],["confirmed_conversions","Confirmed"],["pending_conversions","Pending"],["rejected_conversions","Rejected"],["reversed_conversions","Reversed"],["confirmed_value_kes","Confirmed value KES"]];
+ const lines=[cols.map(x=>publisherCsvCell(x[1])).join(","),...(publisherDetailedReport.placements||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-publisher-placement-report-"+publisherDetailedReport.period.from+"-to-"+publisherDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$("exportPublisherDetailedReport").addEventListener("click",exportPublisherReport);
+$("loadPublisherDetailedReport").addEventListener("click",async()=>{
+ const from=$("publisherReportFrom").value,to=$("publisherReportTo").value,button=$("loadPublisherDetailedReport"),status=$("publisherDetailedReportStatus");
+ if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
+ if((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000>89){status.textContent="The reporting period cannot exceed 90 days.";return;}
+ button.disabled=true;status.textContent="Loading approved placement activity…";
+ try{
+  const data=await api("/api/my/publisher-performance-report?"+new URLSearchParams({from,to}).toString());publisherDetailedReport=data;
+  const totals=data.totals||{},root=$("publisherDetailedReportMetrics");root.replaceChildren();
+  [["Clicks",totals.clicks],["Conversions received",totals.conversions_received],["Confirmed",totals.confirmed_conversions],["Pending",totals.pending_conversions],["Rejected",totals.rejected_conversions],["Reversed",totals.reversed_conversions],["Confirmed conversion value",money(totals.confirmed_value_kes)],["Impressions","Not tracked"]].forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));root.append(box);});
+  analyticsTable("publisherDetailedReportTable",[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Status"},{key:"clicks",label:"Clicks"},{key:"conversions_received",label:"Received"},{key:"confirmed_conversions",label:"Confirmed"},{key:"pending_conversions",label:"Pending"},{key:"rejected_conversions",label:"Rejected"},{key:"reversed_conversions",label:"Reversed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],data.placements||[]);
+  $("exportPublisherDetailedReport").disabled=!(data.placements||[]).length;
+  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+(data.placements||[]).length+" placements. Impressions are not tracked.";
+ }catch(e){status.textContent=e.message;$("exportPublisherDetailedReport").disabled=true;}
+ finally{button.disabled=false;}
+});
 $("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
  const from=$("advertiserReportFrom").value,to=$("advertiserReportTo").value,button=$("loadAdvertiserDetailedReport"),status=$("advertiserDetailedReportStatus");
  if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
