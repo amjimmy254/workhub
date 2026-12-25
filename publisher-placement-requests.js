@@ -26,6 +26,14 @@ async function ensurePublisherPlacementRequestSchema(pool){
 
 function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
  const limit=rateLimit({windowMs:60*60*1000,limit:10,standardHeaders:true,legacyHeaders:false});
+ app.get("/api/my/publisher-placement-campaigns",auth,async(req,res)=>{
+  try{
+   const access=await pool.query("SELECT 1 FROM publisher_applications a JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 AND a.status='approved' AND x.status='active' AND EXISTS(SELECT 1 FROM publisher_properties p WHERE p.application_id=a.id AND p.member_id=a.member_id AND p.verification_status='verified' AND p.review_status='approved') LIMIT 1",[req.user.id]);
+   if(!access.rowCount)return json(res,{campaigns:[]});
+   const r=await pool.query("SELECT c.id,c.campaign_reference,c.campaign_name,c.campaign_model,c.conversion_event,c.target_countries,c.start_date,c.end_date FROM advertiser_campaigns c JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes WHERE c.status='approved' AND c.placement_scope IN ('publishers','both') AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE) ORDER BY c.created_at DESC LIMIT 100");
+   return json(res,{campaigns:r.rows});
+  }catch(e){return json(res,{error:"Eligible campaigns are temporarily unavailable."},503);}
+ });
  app.get("/api/my/publisher-placement-requests",auth,async(req,res)=>{
   try{
    const r=await pool.query("SELECT q.id,q.placement_name,q.placement_description,q.proposed_landing_url,q.status,q.admin_notes,q.created_at,q.updated_at,p.property_name,c.campaign_reference,c.campaign_name FROM publisher_placement_requests q JOIN publisher_properties p ON p.id=q.property_id JOIN advertiser_campaigns c ON c.id=q.campaign_id WHERE q.member_id=$1 ORDER BY q.created_at DESC LIMIT 100",[req.user.id]);
