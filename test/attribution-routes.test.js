@@ -404,3 +404,55 @@ test("campaign preview CSV exporter escapes spreadsheet formulas and quotes",()=
  assert.match(source,/whCampaignPreviewCsv/);
 });
 
+
+
+test("public placement widget requires a verified HTTPS publisher origin before database access", async () => {
+  const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+  const handler = harness(pool)["GET /api/public/placement-widget/:token"].at(-1);
+  const res = response();
+  await handler({ params: { token: "A".repeat(43) }, get: () => "" }, res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.body.error, "Publisher origin is required.");
+});
+
+test("public placement widget rejects malformed tokens before database access", async () => {
+  const pool = { query: async () => { throw new Error("Database should not be queried"); } };
+  const handler = harness(pool)["GET /api/public/placement-widget/:token"].at(-1);
+  const res = response();
+  await handler({ params: { token: "bad" }, get: name => name === "origin" ? "https://publisher.example" : "" }, res);
+  assert.equal(res.statusCode, 404);
+});
+
+test("public placement widget returns approved campaign content only to a verified publisher domain", async () => {
+  const token = "A".repeat(43);
+  const statements = [];
+  const pool = { query: async (sql, params) => {
+    statements.push(String(sql));
+    if (statements.length === 1) return { rowCount: 1, rows: [{
+      placement_id: "placement-1", placement_name: "Resources page", landing_url: "https://publisher.example/opportunities",
+      publisher_application_id: "application-1", campaign_id: "campaign-1", campaign_name: "Digital skills programme",
+      conversion_event: "Complete the public registration form", target_countries: ["KE"], max_conversions: 50
+    }] };
+    if (statements.length === 2) return { rowCount: 1, rows: [{ hostname: "publisher.example" }] };
+    if (statements.length === 3) return { rowCount: 1, rows: [{ total: 0 }] };
+    throw new Error("Unexpected query");
+  } };
+  const handler = harness(pool)["GET /api/public/placement-widget/:token"].at(-1);
+  const res = { statusCode: 200, body: null, headers: {}, set(name, value) { this.headers[name] = value; return this; } };
+  await handler({ params: { token }, get: name => ({ origin: "https://publisher.example", "cf-ipcountry": "KE" }[name] || "") }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.campaignName, "Digital skills programme");
+  assert.equal(res.body.clickUrl, "https://workhub.co.ke/r/" + token);
+  assert.equal(res.body.measurement.impressions, false);
+  assert.equal(res.headers["Access-Control-Allow-Origin"], "https://publisher.example");
+  assert.equal(statements.length, 3);
+  assert.ok(statements.every(sql => /^\\s*SELECT/i.test(sql)));
+});
+
+test("publisher widget loader uses text-only rendering and does not claim impression measurement", () => {
+  const source = fs.readFileSync("public/placement-widget.js", "utf8");
+  assert.match(source, /textContent/);
+  assert.match(source, /credentials: "omit"/);
+  assert.match(source, /mode: "cors"/);
+  assert.doesNotMatch(source, /innerHTML|localStorage|document\\.cookie|IntersectionObserver|impression/i);
+});
