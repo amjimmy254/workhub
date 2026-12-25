@@ -289,5 +289,40 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
   }catch(e){console.error("WORKHUB_PUBLISHER_ANALYTICS_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher analytics are temporarily unavailable."},503);}
  });
 
+ app.get("/api/my/publisher-performance-report",auth,async(req,res)=>{
+  const validDate=value=>typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00.000Z"))&&new Date(value+"T00:00:00.000Z").toISOString().slice(0,10)===value;
+  const today=new Date().toISOString().slice(0,10);
+  const fromDate=req.query?.from||new Date(Date.parse(today+"T00:00:00.000Z")-29*86400000).toISOString().slice(0,10);
+  const toDate=req.query?.to||today;
+  if(!validDate(fromDate)||!validDate(toDate))return json(res,{error:"Use valid dates in YYYY-MM-DD format."},400);
+  const days=(Date.parse(toDate+"T00:00:00.000Z")-Date.parse(fromDate+"T00:00:00.000Z"))/86400000;
+  if(days<0||days>89)return json(res,{error:"Choose a chronological date range of up to 90 days."},400);
+  try{
+   const a=await pool.query("SELECT a.id,a.application_reference,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties p WHERE p.application_id=a.id AND p.member_id=a.member_id AND p.verification_status='verified' AND p.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
+   if(!a.rowCount)return json(res,{error:"No publisher application is linked to this account."},404);
+   const appRow=a.rows[0];
+   if(appRow.status!=="approved"||appRow.access_status!=="active"||!appRow.has_approved_property)return json(res,{error:"Publisher reports require an approved application, active workspace and approved property."},403);
+   const result=await pool.query(`
+    SELECT c.campaign_name,p.placement_name,p.placement_reference,p.status AS placement_status,
+     COUNT(DISTINCT cl.id)::int AS clicks,
+     COUNT(DISTINCT cv.id)::int AS conversions_received,
+     COUNT(DISTINCT cv.id) FILTER(WHERE cv.status='confirmed')::int AS confirmed_conversions,
+     COUNT(DISTINCT cv.id) FILTER(WHERE cv.status='pending')::int AS pending_conversions,
+     COUNT(DISTINCT cv.id) FILTER(WHERE cv.status='rejected')::int AS rejected_conversions,
+     COUNT(DISTINCT cv.id) FILTER(WHERE cv.status='reversed')::int AS reversed_conversions,
+     COALESCE(SUM(cv.reward_amount_kes) FILTER(WHERE cv.status='confirmed'),0)::bigint AS confirmed_value_kes
+    FROM publisher_campaign_placements p
+    JOIN advertiser_campaigns c ON c.id=p.campaign_id
+    LEFT JOIN campaign_clicks cl ON cl.placement_id=p.id
+     AND cl.clicked_at >= $2::date AND cl.clicked_at < ($3::date + INTERVAL '1 day')
+    LEFT JOIN campaign_conversions cv ON cv.click_id=cl.id AND cv.placement_id=p.id
+    WHERE p.publisher_application_id=$1 AND p.status='approved'
+    GROUP BY c.id,p.id ORDER BY c.campaign_name,p.placement_name LIMIT 500
+   `,[appRow.id,fromDate,toDate]);
+   const totals=result.rows.reduce((t,r)=>({clicks:t.clicks+Number(r.clicks||0),conversions_received:t.conversions_received+Number(r.conversions_received||0),confirmed_conversions:t.confirmed_conversions+Number(r.confirmed_conversions||0),pending_conversions:t.pending_conversions+Number(r.pending_conversions||0),rejected_conversions:t.rejected_conversions+Number(r.rejected_conversions||0),reversed_conversions:t.reversed_conversions+Number(r.reversed_conversions||0),confirmed_value_kes:t.confirmed_value_kes+Number(r.confirmed_value_kes||0)}),{clicks:0,conversions_received:0,confirmed_conversions:0,pending_conversions:0,rejected_conversions:0,reversed_conversions:0,confirmed_value_kes:0});
+   return json(res,{period:{from:fromDate,to:toDate,maxDays:90},placements:result.rows,totals,impressions:{tracked:false,value:null},reportingOnly:true,financialBalancesChanged:false,note:"Confirmed conversion value is a reporting metric only, not a publisher payable, settlement instruction or member wallet credit."});
+  }catch(e){console.error("WORKHUB_PUBLISHER_PERFORMANCE_REPORT_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher performance report is temporarily unavailable."},503);}
+ });
+
 }
 module.exports={ensurePublisherSchema,registerPublisherRoutes};
