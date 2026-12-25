@@ -47,8 +47,16 @@ async function ensurePublisherSchema(pool){
  await pool.query("CREATE TABLE IF NOT EXISTS publisher_integration_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,property_id uuid NOT NULL REFERENCES publisher_properties(id) ON DELETE RESTRICT,integration_method text NOT NULL CHECK(integration_method IN ('hosted_wall','webview','sdk','api_postback','multiple')),categories text[] NOT NULL DEFAULT '{}',traffic_details text NOT NULL,technical_notes text NOT NULL,status text NOT NULL DEFAULT 'requested' CHECK(status IN ('requested','reviewing','approved','rejected','suspended')),admin_notes text,reviewed_by uuid REFERENCES members(id) ON DELETE SET NULL,reviewed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_integration_requests_member_idx ON publisher_integration_requests(member_id,created_at DESC)");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_integration_requests_review_idx ON publisher_integration_requests(status,created_at DESC)");
+ await pool.query("CREATE TABLE IF NOT EXISTS publisher_placement_health_state(placement_id uuid PRIMARY KEY,health_status text NOT NULL CHECK(health_status IN ('ready','attention')),issue_codes text[] NOT NULL DEFAULT '{}',checked_at timestamptz NOT NULL DEFAULT now())");
 }
 
+function publisherPlacementIssueCodes(row,today=new Date().toISOString().slice(0,10)){
+ const issues=[];let urlValid=false,propertyMatch=false;
+ try{const u=new URL(row.landing_url),host=u.hostname.toLowerCase();urlValid=u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&host.includes(".")&&!net.isIP(host)&&!host.endsWith(".local")&&host!=="localhost";propertyMatch=(row.approved_property_hosts||[]).some(h=>host===String(h).toLowerCase()||host.endsWith("."+String(h).toLowerCase()));}catch{}
+ const checks=[["placement_approved",row.placement_status==="approved"],["publisher_approved",row.publisher_status==="approved"],["workspace_active",row.access_status==="active"],["destination_https",urlValid],["property_match",propertyMatch],["tracking_configured",row.tracking_configured===true],["campaign_approved",row.campaign_status==="approved"],["publisher_scope",["publishers","both"].includes(row.placement_scope)],["campaign_dates",(!row.start_date||String(row.start_date).slice(0,10)<=today)&&(!row.end_date||String(row.end_date).slice(0,10)>=today)],["payment_funded",row.payment_status==="funded"],["launch_live",row.launch_status==="live"]];
+ if(["incentivized","both"].includes(row.traffic_policy))checks.push(["traffic_permission",row.traffic_permission_status==="approved"]);
+ for(const [code,ok] of checks)if(!ok)issues.push(code);return issues;
+}
 function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolveTxt}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
  app.post("/api/publisher/applications",submitLimit,async(req,res)=>{
@@ -272,6 +280,21 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
 
 
 
+ app.post("/api/internal/publisher-placement-health/scan",async(req,res)=>{
+  const got=String(req.get("x-workhub-cron-secret")||""),expected=String(process.env.WORKHUB_CRON_SECRET||"");
+  if(!expected||got.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(got),Buffer.from(expected)))return json(res,{error:"Unauthorized scheduler request."},401);
+  try{
+   const result=await pool.query("SELECT p.id AS placement_id,p.placement_name,p.landing_url,p.status AS placement_status,pa.member_id,pa.status AS publisher_status,c.campaign_name,c.status AS campaign_status,c.placement_scope,c.traffic_policy,c.start_date,c.end_date,x.status AS access_status,pay.status AS payment_status,lc.status AS launch_status,(p.tracking_token_hash IS NOT NULL AND length(p.tracking_token_hash)>0) AS tracking_configured,ARRAY(SELECT pp.hostname FROM publisher_properties pp WHERE pp.application_id=pa.id AND pp.member_id=pa.member_id AND pp.verification_status='verified' AND pp.review_status='approved') AS approved_property_hosts,tp.status AS traffic_permission_status FROM publisher_campaign_placements p JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN advertiser_campaigns c ON c.id=p.campaign_id LEFT JOIN publisher_workspace_access x ON x.application_id=pa.id AND x.member_id=pa.member_id LEFT JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id LEFT JOIN campaign_launch_controls lc ON lc.campaign_id=c.id LEFT JOIN campaign_traffic_permissions tp ON tp.campaign_id=c.id ORDER BY p.created_at DESC LIMIT 500");
+   let checked=0,unhealthy=0,notifications=0;const today=new Date().toISOString().slice(0,10);
+   for(const row of result.rows){
+    const issues=publisherPlacementIssueCodes(row,today),health=issues.length?"attention":"ready";
+    const body=("Publisher placement needs attention: "+row.placement_name+" / "+row.campaign_name+". Open Publisher Analytics for details. Issues: "+issues.join(", ")).slice(0,500);
+    const changed=await pool.query("WITH changed AS (INSERT INTO publisher_placement_health_state(placement_id,health_status,issue_codes,checked_at) VALUES($1,$2,$3::text[],now()) ON CONFLICT(placement_id) DO UPDATE SET health_status=EXCLUDED.health_status,issue_codes=EXCLUDED.issue_codes,checked_at=now() WHERE publisher_placement_health_state.health_status IS DISTINCT FROM EXCLUDED.health_status OR publisher_placement_health_state.issue_codes IS DISTINCT FROM EXCLUDED.issue_codes RETURNING placement_id,health_status) INSERT INTO user_notifications(recipient_member_id,title,body,category) SELECT $4,'Publisher placement needs attention',$5,'publisher_placement_health' FROM changed WHERE changed.health_status='attention' AND $4::uuid IS NOT NULL RETURNING id",[row.placement_id,health,issues,row.member_id,body]);
+    checked++;if(issues.length)unhealthy++;if(changed.rowCount)notifications++;
+   }
+   return json(res,{checked,unhealthy,notifications,readOnly:true,financialBalancesChanged:false,message:"Notifications are sent only when a placement first becomes unhealthy or its issue list changes."});
+  }catch(e){console.error("WORKHUB_PUBLISHER_PLACEMENT_HEALTH_SCAN_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher placement health scan is temporarily unavailable."},503);}
+ });
  app.get("/api/my/publisher-placement-health",auth,async(req,res)=>{
   try{
    const owner=await pool.query("SELECT a.id,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties pp WHERE pp.application_id=a.id AND pp.member_id=a.member_id AND pp.verification_status='verified' AND pp.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
@@ -357,4 +380,4 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
  });
 
 }
-module.exports={ensurePublisherSchema,registerPublisherRoutes};
+module.exports={ensurePublisherSchema,registerPublisherRoutes,publisherPlacementIssueCodes};
