@@ -276,6 +276,43 @@ function registerAdvertisers(app, deps) {
     }
   });
 
+
+  // Advertisers may prepare a campaign brief only against their own approved request
+  // and provider-confirmed funded campaign-only invoice. Initial self-service is
+  // non-incentivized publisher traffic; incentivized/member traffic requires separate
+  // written permission evidence and admin review.
+  app.post("/api/my/advertiser-campaigns",auth,async(req,res)=>{
+    try{
+      const b=req.body||{},paymentId=String(b.paymentId||"").trim();
+      const name=String(b.campaignName||"").trim(),model=String(b.campaignModel||"").trim();
+      const event=String(b.conversionEvent||"").trim(),audience=String(b.audienceRules||"").trim();
+      const terms=String(b.campaignTerms||"").trim();
+      const reward=Number(b.rewardPerConversionKes),cap=Number(b.maxConversions);
+      const countries=Array.isArray(b.targetCountries)?b.targetCountries.map(x=>String(x).trim().toUpperCase()).filter(Boolean):String(b.targetCountries||"").split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+      const start=String(b.startDate||"").trim(),end=String(b.endDate||"").trim();
+      const validDate=v=>!v||(/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
+      if(!/^[0-9a-f-]{36}$/i.test(paymentId))return json(res,{error:"Select a valid funded advertiser invoice."},400);
+      if(name.length<4||name.length>140||!["CPA","CPL","CPI","CPE","survey","other"].includes(model)||event.length<10||event.length>500)return json(res,{error:"Enter a campaign name, valid pricing model and clear conversion event."},400);
+      if(!countries.length||countries.length>30||countries.some(x=>!/^[A-Z]{2}$/.test(x)))return json(res,{error:"Enter target countries as two-letter country codes, for example KE, UG or TZ."},400);
+      if(audience.length<10||audience.length>1500||terms.length<80||terms.length>5000)return json(res,{error:"Complete the audience rules and campaign terms (at least 80 characters)."},400);
+      if(!Number.isSafeInteger(reward)||reward<1||!Number.isSafeInteger(cap)||cap<1||cap>1000000)return json(res,{error:"Enter a valid KSh reward and conversion cap."},400);
+      if(!validDate(start)||!validDate(end)||(start&&end&&end<start))return json(res,{error:"Enter valid campaign dates; the end date must not precede the start date."},400);
+      const payment=(await pool.query("SELECT p.*,r.status AS request_status,r.member_id,bf.funding_scope,bf.external_reference AS fund_external_reference,bf.gross_amount AS fund_gross_amount FROM advertiser_campaign_payments p JOIN advertiser_campaign_requests r ON r.id=p.request_id JOIN business_funds bf ON bf.id=p.business_fund_id AND bf.funding_scope='campaign_only' AND bf.external_reference=('WHADFUNDS-' || p.external_reference) AND bf.gross_amount=p.reward_budget_kes WHERE p.id=$1 AND r.member_id=$2",[paymentId,req.user.id])).rows[0];
+      if(!payment||payment.status!=="funded"||!payment.business_fund_id||payment.funding_scope!=="campaign_only")return json(res,{error:"A provider-confirmed funded invoice linked to your account and its campaign-only reward fund is required."},409);
+      if(payment.request_status!=="approved")return json(res,{error:"Your advertiser request must be approved before campaign setup."},409);
+      const budget=Number(payment.reward_budget_kes);
+      if(!Number.isSafeInteger(budget)||reward*cap>budget)return json(res,{error:"The maximum conversion rewards cannot exceed your funded campaign reward budget."},400);
+      const reference="WH-CMP-"+crypto.randomBytes(5).toString("hex").toUpperCase();
+      const result=await pool.query("INSERT INTO advertiser_campaigns(campaign_reference,payment_id,request_id,funding_id,campaign_name,campaign_model,conversion_event,target_countries,audience_rules,placement_scope,traffic_policy,traffic_permission_reference,campaign_terms,reward_per_conversion_kes,max_conversions,budget_kes,start_date,end_date,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8::text[],$9,'publishers','non_incentivized',NULL,$10,$11,$12,$13,$14,$15,$16) RETURNING id,campaign_reference,status,budget_kes",[reference,payment.id,payment.request_id,payment.business_fund_id,name,model,event,countries,audience,terms,reward,cap,budget,start||null,end||null,req.user.id]);
+      await pool.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'advertiser_campaign_draft_submitted','advertiser_campaign',$2,$3::jsonb)",[req.user.id,result.rows[0].id,JSON.stringify({campaignReference:reference,paymentId:payment.id,fundingId:payment.business_fund_id,budgetKes:budget,placementScope:"publishers",trafficPolicy:"non_incentivized"})]);
+      return json(res,{message:"Your campaign brief has been submitted as a draft for WORKHUB review. It is not approved for traffic; no funds have been reserved or paid out.",campaign:result.rows[0]},201);
+    }catch(e){
+      if(e?.code==="23505")return json(res,{error:"A campaign has already been created for this funded invoice."},409);
+      console.error("WORKHUB_ADVERTISER_SELF_SERVICE_CAMPAIGN_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Your campaign brief could not be submitted right now."},503);
+    }
+  });
+
   app.get("/api/admin/advertiser/campaigns",auth,admin,async(req,res)=>{
     try{
       const r=await pool.query("SELECT c.*,p.external_reference,p.total_amount_kes,p.reward_budget_kes,p.status AS payment_status,p.paid_at,bf.available_amount,bf.reserved_amount,r.business_name,r.contact_email FROM advertiser_campaigns c JOIN advertiser_campaign_payments p ON p.id=c.payment_id JOIN advertiser_campaign_requests r ON r.id=c.request_id JOIN business_funds bf ON bf.id=c.funding_id ORDER BY c.created_at DESC LIMIT 200");
