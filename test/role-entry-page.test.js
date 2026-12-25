@@ -20,8 +20,8 @@ test("public site navigation and role application pages link back to role select
  const advertiser=fs.readFileSync("public/advertise.html","utf8");
  const sitemap=fs.readFileSync("public/sitemap.xml","utf8");
  assert.match(home,/href="\/join\.html">Choose your role/);
- assert.match(publisher,/href="\\/partner-dashboard\\.html">Link it to your verified WORKHUB account/);
- assert.match(advertiser,/href="\\/partner-dashboard\\.html">Link it to your verified WORKHUB account/);
+ assert.match(publisher,/href="\/partner-dashboard\.html">Link it to your verified WORKHUB account/);
+ assert.match(advertiser,/href="\/partner-dashboard\.html">Link it to your verified WORKHUB account/);
  assert.match(sitemap,/https:\/\/workhub\.co\.ke\/join\.html/);
 });
 
