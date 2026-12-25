@@ -322,6 +322,32 @@ function registerAdvertisers(app, deps) {
     }catch(e){console.error("WORKHUB_ADVERTISER_CAMPAIGN_QUEUE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser campaign queue is temporarily unavailable."},503);}
   });
 
+
+  app.get("/api/admin/advertiser/traffic-permissions",auth,admin,async(req,res)=>{
+    try {
+      const r=await pool.query("SELECT c.id AS campaign_id,c.campaign_reference,c.campaign_name,c.traffic_policy,c.traffic_permission_reference AS advertiser_claim,COALESCE(tp.status,'pending') AS status,tp.provider_name,tp.evidence_type,tp.evidence_reference,tp.review_note,tp.reviewed_by::text,tp.reviewed_at FROM advertiser_campaigns c LEFT JOIN advertiser_campaign_traffic_permissions tp ON tp.campaign_id=c.id WHERE c.traffic_policy IN ('incentivized','both') ORDER BY c.created_at DESC LIMIT 300");
+      return json(res,{permissions:r.rows});
+    } catch(e) { console.error("WORKHUB_TRAFFIC_PERMISSION_QUEUE_FAILED",{code:e?.code||"UNKNOWN"}); return json(res,{error:"Traffic permission review queue is temporarily unavailable."},503); }
+  });
+
+  app.patch("/api/admin/advertiser/traffic-permissions/:id",auth,admin,async(req,res)=>{
+    const status=String(req.body?.status||"").trim(),providerName=String(req.body?.providerName||"").trim().slice(0,160),evidenceType=String(req.body?.evidenceType||"").trim(),evidenceReference=String(req.body?.evidenceReference||"").trim().slice(0,500),reviewNote=String(req.body?.reviewNote||"").trim().slice(0,2000);
+    if(!["approved","rejected","revoked"].includes(status))return json(res,{error:"Choose approved, rejected or revoked."},400);
+    if(status==="approved"&&(providerName.length<2||!["provider_contract","provider_policy","written_approval","other"].includes(evidenceType)||evidenceReference.length<6||reviewNote.length<10))return json(res,{error:"Approval requires provider name, evidence type, verifiable reference and review note."},400);
+    if(status!=="approved"&&reviewNote.length<3)return json(res,{error:"Record a short reason for this decision."},400);
+    const client=await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const campaign=(await client.query("SELECT id,traffic_policy FROM advertiser_campaigns WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0];
+      if(!campaign||!["incentivized","both"].includes(campaign.traffic_policy)){await client.query("ROLLBACK");return json(res,{error:"Campaign permission request not found."},404);}
+      const saved=await client.query("INSERT INTO advertiser_campaign_traffic_permissions(campaign_id,provider_name,status,evidence_type,evidence_reference,review_note,reviewed_by,reviewed_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,now(),now()) ON CONFLICT(campaign_id) DO UPDATE SET provider_name=EXCLUDED.provider_name,status=EXCLUDED.status,evidence_type=EXCLUDED.evidence_type,evidence_reference=EXCLUDED.evidence_reference,review_note=EXCLUDED.review_note,reviewed_by=EXCLUDED.reviewed_by,reviewed_at=now(),updated_at=now() RETURNING id,campaign_id,provider_name,status,evidence_type,evidence_reference,reviewed_by,reviewed_at",[campaign.id,providerName||null,status,status==="approved"?evidenceType:null,status==="approved"?evidenceReference:null,reviewNote,req.user.id]);
+      await client.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,$2,'advertiser_campaign',$3,$4::jsonb)",[req.user.id,"advertiser_traffic_permission_"+status,campaign.id,JSON.stringify({providerName:providerName||null,status,evidenceType:status==="approved"?evidenceType:null,evidenceReference:status==="approved"?evidenceReference:null,reviewNote})]);
+      await client.query("COMMIT");
+      return json(res,{permission:saved.rows[0],message:"Provider permission recorded. This does not approve the campaign, activate traffic or authorize payouts."});
+    } catch(e) { await client.query("ROLLBACK").catch(()=>{}); console.error("WORKHUB_TRAFFIC_PERMISSION_REVIEW_FAILED",{code:e?.code||"UNKNOWN"}); return json(res,{error:"Traffic permission decision could not be saved."},503); }
+    finally { client.release(); }
+  });
+
   app.patch("/api/admin/advertiser/campaigns/:id",auth,admin,async(req,res)=>{
     const status=String(req.body?.status||"").trim(),notes=String(req.body?.adminNotes||"").trim();
     if(!["draft","reviewing","approved","rejected"].includes(status)||notes.length>3000)return json(res,{error:"Choose a valid review status and keep notes under 3,000 characters."},400);
