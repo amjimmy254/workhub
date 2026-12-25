@@ -1,1 +1,143 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partner application status | WORKHUB</title><meta name="description" content="Link your WORKHUB Publisher or Advertiser application to your verified member account and check its review status."><link rel="canonical" href="https://workhub.co.ke/partner-dashboard.html"><meta name="theme-color" content="#f4f8fb"><meta name="robots" content="noindex,follow"><style>:root{color-scheme:light;--ink:#17324b;--muted:#607488;--line:#dce6ee;--accent:#167b68}*{box-sizing:border-box}body{margin:0;background:#f4f8fb;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}header{background:#fff;border-bottom:1px solid var(--line)}.bar{max-width:980px;margin:auto;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:800;letter-spacing:.04em;color:var(--ink);text-decoration:none}.brand span{color:var(--accent)}.bar a:last-child{color:var(--accent);font-weight:650;text-decoration:none}main{max-width:900px;margin:42px auto;padding:0 20px 60px}.intro{margin-bottom:24px}.eyebrow{color:var(--accent);font-weight:750;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase}h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;margin:8px 0 10px}p{color:var(--muted);margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 24px #17324b0a}.card h2{font-size:1.15rem;margin:0 0 5px}.status{display:inline-flex;margin:12px 0;padding:5px 10px;border-radius:999px;background:#eef2f6;color:#42566a;font-size:.83rem;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}.btn.secondary{background:#edf3f6;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.55;cursor:wait}.message{min-height:24px;margin-top:10px;font-size:.9rem;color:var(--muted)}.notice{margin-top:20px;padding:16px 18px;background:#eef5fa;border:1px solid #dce8f1;border-radius:12px;color:#42566a;font-size:.92rem}.hidden{display:none}</style><link rel="stylesheet" href="/professional-refresh.css"></head><body><header><div class="bar"><a class="brand" href="/">WORK<span>HUB</span></a><a href="/join.html">Choose your role</a></div></header><main><section class="intro"><div class="eyebrow">Partner workspace</div><h1>Your application status</h1><p>Sign in with the same verified email address you used on your application. Link your Publisher or Advertiser request to your WORKHUB member account and check its review status here.</p></section><div id="signin" class="card hidden"><h2>Sign in required</h2><p>Sign in to your verified WORKHUB member account to link and view applications.</p><div class="actions"><a class="btn" href="/?page=login">Sign in to WORKHUB</a></div></div><div id="cards" class="grid hidden"><section class="card"><h2>Publisher application</h2><p>Website or app publisher network review.</p><div id="publisherStatus" class="status">Checking status…</div><p id="publisherRef"></p><div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><a class="btn secondary" href="/publishers.html">Apply as Publisher</a></div><div id="publisherMessage" class="message" aria-live="polite"></div></section><section class="card"><h2>Advertiser request</h2><p>Campaign brief and business review.</p><div id="advertiserStatus" class="status">Checking status…</div><p id="advertiserRef"></p><div class="actions"><button class="btn" id="linkAdvertiser" type="button">Link my request</button><a class="btn secondary" href="/advertise.html">Apply as Advertiser</a></div><div id="advertiserMessage" class="message" aria-live="polite"></div></section></div><div class="notice">Linking an application does not grant Publisher or Advertiser privileges. WORKHUB reviews applications separately. Access to campaign tools, placements, traffic, funding and settlement requires any additional approvals and controls that apply. Member accounts and balances remain separate.</div></main><script>const token=localStorage.getItem("workhub_token")||"";const $=id=>document.getElementById(id);async function api(path,method="GET"){const r=await fetch(path,{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token}});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw Error(d.error||"Request failed.");return d;}function statusText(v){return({received:"Received · awaiting review",reviewing:"Under review",approved:"Approved",declined:"Not approved",quoted:"Quote in progress"})[v]||"No application linked";}async function loadPublisher(){try{const d=await api("/api/my/publisher-application");$("publisherStatus").textContent=d.application?statusText(d.application.status):"No application linked";$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";}catch(e){$("publisherMessage").textContent=e.message;}}async function loadAdvertiser(){try{const d=await api("/api/my/advertiser-request");$("advertiserStatus").textContent=d.request?statusText(d.request.status):"No request linked";$("advertiserRef").textContent=d.request?"Reference: "+d.request.request_reference:"";}catch(e){$("advertiserMessage").textContent=e.message;}}async function link(kind){const pub=kind==="publisher",button=$(pub?"linkPublisher":"linkAdvertiser"),message=$(pub?"publisherMessage":"advertiserMessage"),path=pub?"/api/my/publisher-application/link":"/api/my/advertiser-request/link";button.disabled=true;message.textContent="Linking with your verified account email…";try{const d=await api(path,"POST");message.textContent=d.message;await(pub?loadPublisher():loadAdvertiser());}catch(e){message.textContent=e.message;}finally{button.disabled=false;}}if(!token){$("signin").classList.remove("hidden");}else{$("cards").classList.remove("hidden");loadPublisher();loadAdvertiser();}$("linkPublisher").addEventListener("click",()=>link("publisher"));$("linkAdvertiser").addEventListener("click",()=>link("advertiser"));</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partner workspace | WORKHUB</title>
+<meta name="description" content="Manage your WORKHUB partner application, review progress and see the requirements for activation.">
+<link rel="canonical" href="https://workhub.co.ke/partner-dashboard.html">
+<meta name="theme-color" content="#f3f7f8">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+<link rel="stylesheet" href="/professional-refresh.css">
+<style>
+:root{color-scheme:light;--ink:#203447;--muted:#647889;--line:#dce6eb;--blue:#315f7d;--teal:#327c70;--wash:#f3f7f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#e5eff2 0,transparent 38%),var(--wash);color:var(--ink);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.bar{max-width:1180px;margin:auto;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-weight:850;letter-spacing:.04em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+.bar nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.bar nav a{color:var(--blue);font-size:13px;font-weight:700;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:38px 22px 70px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.eyebrow{color:var(--teal);font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.045em;margin:8px 0 10px;color:#203447}
+.hero p{max-width:690px;margin:0;color:var(--muted);font-size:15px}
+.secure-note{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:9px 12px;border:1px solid #d5e5df;border-radius:999px;background:#f4faf7;color:#397260;font-size:11px;font-weight:750}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:23px;box-shadow:0 12px 32px rgba(34,58,73,.055)}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.role-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#edf4f6;color:var(--blue);font-size:18px;font-weight:850}
+h2{margin:0 0 5px;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
+.panel p{margin:5px 0 12px;color:var(--muted);font-size:13px}
+.status{display:inline-flex;align-items:center;gap:7px;margin:12px 0 8px;padding:6px 11px;border:1px solid #dce5ea;border-radius:999px;background:#f2f5f7;color:#536979;font-size:11px;font-weight:800}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:#8295a2}
+.status.approved{background:#edf7f2;border-color:#cfe7da;color:#28704e}.status.approved:before{background:#2e9566}
+.status.reviewing{background:#f3f6fb;border-color:#d9e4f0;color:#3d668a}.status.reviewing:before{background:#5484b2}
+.status.declined{background:#fbf1ef;border-color:#f0d8d2;color:#9a5143}.status.declined:before{background:#bf6a59}
+.reference{font-size:11px!important;color:#83919b!important;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:41px;padding:9px 14px;border:1px solid var(--blue);border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--blue);border-color:#d3e0e7}.btn:disabled{opacity:.55;cursor:wait}
+.message{min-height:20px;margin-top:10px;color:var(--muted);font-size:12px}
+.signin{max-width:620px;margin:10px auto 20px;text-align:center}.signin .role-icon{margin:0 auto 13px}
+.process{margin-top:20px}.process h2{margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.step{position:relative;padding:15px;border:1px solid var(--line);border-radius:13px;background:#fbfcfd}
+.step-number{display:grid;place-items:center;width:25px;height:25px;margin-bottom:9px;border-radius:8px;background:#eaf1f4;color:var(--blue);font-size:11px;font-weight:850}
+.step strong{display:block;margin-bottom:4px;color:#31495c;font-size:12px}
+.step p{margin:0;color:#71818d;font-size:11px;line-height:1.55}
+.notice{margin-top:18px;padding:15px 17px;border:1px solid #dbe7eb;border-left:3px solid var(--teal);border-radius:12px;background:#f8fbfb;color:#526a78;font-size:12px}
+.notice strong{color:#304b5a}
+.hidden{display:none!important}
+footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);color:#7a8b96;font-size:11px}
+footer a{color:var(--blue);text-decoration:none}
+@media(max-width:760px){main{padding:27px 14px 48px}.bar{padding:13px 15px}.hero{display:block}.secure-note{display:inline-flex;margin-top:15px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:19px}}
+@media(max-width:390px){.steps{grid-template-columns:1fr}.bar nav{gap:9px}.bar nav a{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="/" aria-label="WORKHUB home">WORK<span>HUB</span></a>
+<nav aria-label="Main navigation"><a href="/publishers.html">Publisher information</a><a href="/advertise.html">Advertiser information</a><a href="/help.html">Support</a></nav>
+</div></header>
+<main>
+<section class="hero">
+<div><div class="eyebrow">WORKHUB partner centre</div><h1>One place to follow your application.</h1><p>Use your verified WORKHUB sign-in to link an application, check its review progress and understand what must happen before any partner activity can go live.</p></div>
+<div class="secure-note" aria-label="Secure account access">● Verified account access</div>
+</section>
+<section id="signin" class="panel signin hidden">
+<div class="role-icon" aria-hidden="true">↗</div><h2>Sign in to continue</h2>
+<p>Use the WORKHUB account with the same verified email address you supplied on your application. Your application remains separate until you link it.</p>
+<div class="actions" style="justify-content:center"><a class="btn" href="/?page=login">Sign in to WORKHUB</a><a class="btn secondary" href="/join.html">Create an account</a></div>
+</section>
+<section id="cards" class="grid hidden" aria-label="Partner applications">
+<article class="panel">
+<div class="panel-head"><div><div class="eyebrow">Digital property network</div><h2>Publisher application</h2></div><div class="role-icon" aria-hidden="true">P</div></div>
+<p>For a website, app, game or other digital property you want WORKHUB to assess for eligible campaign distribution.</p>
+<div id="publisherStatus" class="status" aria-live="polite">Checking application…</div>
+<p id="publisherRef" class="reference"></p>
+<div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><a class="btn secondary" href="/publishers.html">Publisher requirements</a></div>
+<div id="publisherMessage" class="message" aria-live="polite"></div>
+</article>
+<article class="panel">
+<div class="panel-head"><div><div class="eyebrow">Campaign services</div><h2>Advertiser request</h2></div><div class="role-icon" aria-hidden="true">A</div></div>
+<p>For a business or organisation seeking a reviewed campaign with a clear objective, audience, deliverables and budget.</p>
+<div id="advertiserStatus" class="status" aria-live="polite">Checking request…</div>
+<p id="advertiserRef" class="reference"></p>
+<div class="actions"><button class="btn" id="linkAdvertiser" type="button">Link my request</button><a class="btn secondary" href="/advertise.html">Campaign requirements</a></div>
+<div id="advertiserMessage" class="message" aria-live="polite"></div>
+</article>
+</section>
+<section class="panel process">
+<h2>How partner activation works</h2>
+<div class="steps">
+<div class="step"><div class="step-number">01</div><strong>Create and verify your account</strong><p>Register once and verify the email address used for secure access.</p></div>
+<div class="step"><div class="step-number">02</div><strong>Submit your application</strong><p>Provide accurate business, property, audience or campaign information.</p></div>
+<div class="step"><div class="step-number">03</div><strong>Complete review checks</strong><p>WORKHUB may request more information, ownership evidence or changes.</p></div>
+<div class="step"><div class="step-number">04</div><strong>Separate activation approval</strong><p>Approval alone does not launch traffic. Property, placement, campaign, funding and technical checks still apply.</p></div>
+</div>
+</section>
+<div class="notice"><strong>Access and financial safeguards.</strong> Linking an application does not grant Publisher or Advertiser permissions. Live campaign tools, provider integrations, tracking, settlements and payments are not enabled by this status page. They require their own approved workflows and operational controls. No campaign should be represented as live until the required approvals, funding verification, tracking tests and safeguards are complete.</div>
+<footer>© WORKHUB · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/contact.html">Contact</a></footer>
+</main>
+<script>
+const token=localStorage.getItem("workhub_token")||"";
+const $=id=>document.getElementById(id);
+async function api(path,method="GET"){
+ const r=await fetch(path,{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},credentials:"same-origin"});
+ const d=await r.json().catch(()=>({error:"Unexpected server response."}));
+ if(!r.ok)throw Error(d.error||"Request failed.");
+ return d;
+}
+function statusText(v,kind){
+ const map={received:"Received · awaiting review",reviewing:"Under review",approved:"Application approved · activation checks remain",declined:"Not approved",quoted:"Quote being prepared"};
+ return map[v]||"No "+(kind==="publisher"?"application":"request")+" linked";
+}
+function setStatus(id,value){
+ const el=$(id);el.textContent=value;el.className="status";
+ if(value.startsWith("Application approved"))el.classList.add("approved");
+ else if(value==="Under review"||value==="Quote being prepared")el.classList.add("reviewing");
+ else if(value==="Not approved")el.classList.add("declined");
+}
+async function loadPublisher(){
+ try{const d=await api("/api/my/publisher-application");setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");$("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";}
+ catch(e){$("publisherMessage").textContent=e.message;}
+}
+async function loadAdvertiser(){
+ try{const d=await api("/api/my/advertiser-request");setStatus("advertiserStatus",d.request?statusText(d.request.status,"advertiser"):"No request linked");$("advertiserRef").textContent=d.request?"Reference: "+d.request.request_reference:"";}
+ catch(e){$("advertiserMessage").textContent=e.message;}
+}
+async function link(kind){
+ const pub=kind==="publisher",button=$(pub?"linkPublisher":"linkAdvertiser"),message=$(pub?"publisherMessage":"advertiserMessage"),path=pub?"/api/my/publisher-application/link":"/api/my/advertiser-request/link";
+ button.disabled=true;message.textContent="Matching the application to your verified account email…";
+ try{const d=await api(path,"POST");message.textContent=d.message;await(pub?loadPublisher():loadAdvertiser());}
+ catch(e){message.textContent=e.message;}
+ finally{button.disabled=false;}
+}
+if(!token){$("signin").classList.remove("hidden");}
+else{$("cards").classList.remove("hidden");loadPublisher();loadAdvertiser();}
+$("linkPublisher").addEventListener("click",()=>link("publisher"));
+$("linkAdvertiser").addEventListener("click",()=>link("advertiser"));
+</script>
+</body>
+</html>
