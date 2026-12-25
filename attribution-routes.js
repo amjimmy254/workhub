@@ -242,7 +242,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
           AND c.placement_scope IN ('members','both')
           AND c.traffic_policy IN ('incentivized','both')
           AND length(coalesce(c.traffic_permission_reference,''))>=6
-          AND m.country=ANY(c.target_countries)
+          AND (CASE WHEN upper(m.country) IN ('KE','KENYA') THEN 'KE' ELSE upper(m.country) END)=ANY(c.target_countries)
           AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
           AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
         JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes
