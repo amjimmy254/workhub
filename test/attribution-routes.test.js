@@ -103,10 +103,10 @@ test("traffic redirects and conversion postbacks require posted campaign reserve
  assert.match(source,/journal_type='campaign_release'/);
 });
 
-\ntest("member campaign attribution is permission-gated, opaque, one-time and does not credit wallets", () => {
+test("member campaign attribution is permission-gated, opaque, one-time and does not credit wallets", () => {
  const source=fs.readFileSync("attribution-routes.js","utf8");
  assert.match(source,/\/api\/my\/member-campaigns/);
- assert.match(source,/traffic_policy IN \\('incentivized','both'\\)/);
+ assert.match(source,/traffic_policy IN \\(\x27incentivized\x27,\x27both\x27\\)/);
  assert.match(source,/traffic_permission_reference/);
  assert.match(source,/campaign_member_click_tokens/);
  assert.match(source,/expires_at>now\(\)/);
