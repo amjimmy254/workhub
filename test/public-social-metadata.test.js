@@ -34,3 +34,25 @@ test("indexable developer guide is present in the sitemap", () => {
   const sitemap = fs.readFileSync("public/sitemap.xml", "utf8");
   assert.match(sitemap, /<loc>https:\/\/workhub\.co\.ke\/developer\.html<\/loc>/);
 });
+
+test("homepage signup labels are programmatically associated with their controls", () => {
+  const html = fs.readFileSync("public/index.html", "utf8");
+  const expected = [
+    ["signupName", "Full legal name"],
+    ["signupUsername", "Username"],
+    ["signupEmail", "Email"],
+    ["signupDateOfBirth", "Date of birth"],
+    ["signupCountry", "Country"],
+    ["phoneField", "Kenyan phone number"],
+    ["signupReferralCode", "Referral code (optional)"],
+    ["authPassword", "Password"],
+    ["authConfirmPassword", "Confirm password"],
+  ];
+
+  for (const [id, label] of expected) {
+    assert.match(html, new RegExp(`<label\\s+for=["']${id}["']>\\s*${label}\\s*</label>`, "i"),
+      `The "${label}" label should reference its control`);
+    assert.match(html, new RegExp(`<input\\b[^>]*\\bid=["']${id}["']`, "i"),
+      `The "${label}" control should expose the referenced id`);
+  }
+});
