@@ -91,7 +91,7 @@ test("BitLabs, Monlix and PubScale member launch UI requires visible provider-sp
     ["whPubScaleConsent", "PubScale"]
   ]) {
     assert.match(source, new RegExp(id));
-    assert.match(source, new RegExp(provider + " privacy notice"));
+    assert.match(source, new RegExp("https://"+({BitLabs:"bitlabs\\.in/privacy-policy",Monlix:"monlix\\.com/privacy-policy",PubScale:"pubscale\\.com/privacy-policy"}[provider])));
   }
   assert.match(source, /if\(!bitLabsConsent\?\.checked\)/);
   assert.match(source, /if\(!monlixConsent\?\.checked\)/);
