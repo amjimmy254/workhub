@@ -130,7 +130,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
       currency char(3) NOT NULL DEFAULT 'KES' CHECK(currency='KES'),
       status text NOT NULL DEFAULT 'proposed' CHECK(status IN ('proposed','allocated','released','cancelled')),
       idempotency_key text NOT NULL UNIQUE CHECK(length(idempotency_key) BETWEEN 12 AND 180),
-      created_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
       approved_by uuid REFERENCES members(id) ON DELETE RESTRICT,
       created_at timestamptz NOT NULL DEFAULT now(),
       approved_at timestamptz,
