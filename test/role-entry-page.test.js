@@ -79,3 +79,17 @@ test("partner workspace provides a responsive application review journey without
  assert.match(page,/Live campaign tools, provider integrations, tracking, settlements and payments are not enabled by this status page/);
  assert.match(page,/@media\(max-width:760px\)/);
 });
+
+test("publisher workspace offers DNS TXT ownership verification and keeps review separate",()=>{
+ const page=fs.readFileSync("public/partner-dashboard.html","utf8");
+ const routes=fs.readFileSync("publisher-routes.js","utf8");
+ assert.match(page,/Add a website you control/);
+ assert.match(page,/Add this DNS TXT record/);
+ assert.match(page,/Verify DNS record/);
+ assert.match(page,/WORKHUB's quality approval are separate checks/);
+ assert.match(page,/\/api\/my\/publisher-properties/);
+ assert.match(routes,/\/api\/admin\/publisher\/properties/);
+ assert.match(routes,/resolveTxt\("_workhub-verification\."/);
+ assert.match(routes,/verification_status='verified'/);
+ assert.match(routes,/Approval does not activate campaign traffic or integrations/);
+});
