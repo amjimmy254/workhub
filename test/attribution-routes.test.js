@@ -165,6 +165,44 @@ test("incentivized member traffic requires admin-reviewed evidence, not advertis
 });
 
 
+
+test("advertiser report returns only the approved account's read-only campaign metrics",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{
+  calls.push({sql,params});
+  if(sql.includes("FROM advertiser_campaign_requests"))return {rows:[{id:"request-1",request_reference:"ADV-001",status:"approved"}]};
+  if(sql.includes("FROM advertiser_campaigns c"))return {rows:[{campaign_reference:"CMP-001",campaign_name:"Test campaign",campaign_status:"approved",launch_status:"not_launched",clicks:"12",conversions_received:"3",conversions_pending:"2",conversions_confirmed:"1",conversions_rejected:"0",conversions_reversed:"0",pending_conversion_value_kes:"200",confirmed_conversion_value_kes:"100"}]};
+  throw new Error("Unexpected query");
+ }};
+ const handler=harness(pool)["GET /api/my/developer/report"].at(-1),res=response();
+ await handler({user:{id:"advertiser-member"},query:{from:"2026-12-01",to:"2026-12-25"}},res);
+ assert.equal(res.statusCode,200);
+ assert.equal(res.body.applicationReference,"ADV-001");
+ assert.equal(res.body.campaigns.length,1);
+ assert.equal(res.body.totals.clicks,12);
+ assert.equal(res.body.totals.confirmed_conversion_value_kes,100);
+ assert.equal(res.body.financialBalancesChanged,false);
+ assert.equal(calls[1].params[0],"request-1");
+ assert.equal(calls[1].params[1],"2026-12-01");
+ assert.equal(calls[1].params[2],"2026-12-25");
+});
+
+test("advertiser report rejects incomplete or invalid date filters without querying campaign data",async()=>{
+ let reportQueries=0;
+ const pool={query:async(sql)=>{if(sql.includes("FROM advertiser_campaign_requests"))return {rows:[{id:"request-1",request_reference:"ADV-001",status:"approved"}]};reportQueries++;return {rows:[]};}};
+ const handler=harness(pool)["GET /api/my/developer/report"].at(-1);
+ const incomplete=response();
+ await handler({user:{id:"advertiser-member"},query:{from:"2026-12-01"}},incomplete);
+ assert.equal(incomplete.statusCode,400);
+ const impossible=response();
+ await handler({user:{id:"advertiser-member"},query:{from:"2026-02-30",to:"2026-03-01"}},impossible);
+ assert.equal(impossible.statusCode,400);
+ const tooWide=response();
+ await handler({user:{id:"advertiser-member"},query:{from:"2026-01-01",to:"2026-04-01"}},tooWide);
+ assert.equal(tooWide.statusCode,400);
+ assert.equal(reportQueries,0);
+});
+
 test("advertiser reporting is account-scoped, read-only and bounded to a 90-day date range",()=>{
  const source=fs.readFileSync("attribution-routes.js","utf8");
  assert.match(source,/\/api\/my\/developer\/report",auth/);
