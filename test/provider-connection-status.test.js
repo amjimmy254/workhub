@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { providerConnectionStatus } = require("../provider-routes");
+const { providerConnectionStatus, memberProviderConnectionStatus } = require("../provider-routes");
 
 test("provider statuses default to pending without credentials or approval", () => {
   const status = providerConnectionStatus({});
@@ -81,4 +81,30 @@ test("TimeWall approval and callback readiness are reported separately", () => {
   });
   assert.equal(approved.timewall.status, "configured");
   assert.equal(approved.timewall.canLaunch, false);
+});
+
+
+test("member-facing provider status copy never exposes internal account categories", () => {
+  const status = memberProviderConnectionStatus({});
+  const serialized = JSON.stringify(status).toLowerCase();
+  assert.equal(serialized.includes("publisher"), false);
+  assert.equal(serialized.includes("advertiser"), false);
+  for (const provider of Object.values(status)) {
+    assert.match(provider.message, /not available yet/i);
+  }
+});
+
+test("member-facing ready status uses neutral activity language", () => {
+  const status = memberProviderConnectionStatus({
+    WORKHUB_MONLIX_ENABLED: "true",
+    WORKHUB_MONLIX_APPROVED: "true",
+    WORKHUB_MONLIX_CASH_REDEMPTION_APPROVED: "true",
+    MONLIX_APP_ID: "app",
+    MONLIX_API_KEY: "key",
+    MONLIX_SECRET_KEY: "secret"
+  });
+  assert.equal(status.monlix.canLaunch, true);
+  assert.match(status.monlix.message, /^Available\./);
+  assert.equal(JSON.stringify(status).toLowerCase().includes("publisher"), false);
+  assert.equal(JSON.stringify(status).toLowerCase().includes("advertiser"), false);
 });
