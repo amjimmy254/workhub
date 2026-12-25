@@ -28,7 +28,7 @@ function body(overrides={}){
   ...overrides
  };
 }
-function fundedPayment(){return{id:"11111111-1111-4111-8111-111111111111",request_id:"request-id",status:"funded",business_fund_id:"fund-id",reward_budget_kes:"5000",request_status:"approved",funding_scope:"campaign_only",fund_external_reference:"WHADFUNDS-WH-INV-001",fund_gross_amount:"5000"};}
+function fundedPayment(){return{id:"11111111-1111-4111-8111-111111111111",request_id:"request-id",status:"funded",business_fund_id:"fund-id",external_reference:"WH-INV-001",reward_budget_kes:"5000",request_status:"approved",funding_scope:"campaign_only",fund_external_reference:"WHADFUNDS-WH-INV-001",fund_gross_amount:"5000"};}
 
 test("campaign creation refuses invoices that are not provider-confirmed funded",async()=>{
  const pool={query:async()=>({rows:[{...fundedPayment(),status:"awaiting_payment"}]})};
@@ -111,4 +111,12 @@ test("campaign-only advertiser funds cannot enter the general task funding pool"
  assert.match(serverSource,/recorded_by,funding_scope\) VALUES\(\$1,\$2,\$3,\$3,0,\$4,\$5,'campaign_only'\)/);
  assert.match(serverSource,/WHERE id=\$1 AND funding_scope='general' FOR UPDATE/);
  assert.match(serverSource,/WHERE funding_scope='general' AND available_amount >= \$1/);
+});
+
+test("campaign creation rejects general-purpose funds even when invoice is funded",async()=>{
+ const pool={query:async()=>({rows:[{...fundedPayment(),funding_scope:"general"}]})};
+ const handler=harness(pool)["POST /api/admin/advertiser/campaigns"].at(-1),res=response();
+ await handler({body:body(),user:{id:"admin-id"}},res);
+ assert.equal(res.statusCode,409);
+ assert.match(res.body.error,/campaign-only reward fund/i);
 });
