@@ -57,6 +57,11 @@ test("rejects sensitive and production-critical paths", () => {
     "migrations/001.sql",
     "services/provider/callback.js",
     "config/production.json",
+    ".github/actions/deploy/action.yml",
+    "public/join.html",
+    "public/signup.html",
+    "package.json",
+    "scripts/admin/users.js",
   ]) {
     assert.equal(validateTaskManifest(manifest([path])).valid, false, path);
   }
