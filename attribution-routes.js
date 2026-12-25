@@ -529,8 +529,15 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }catch(e){console.error("WORKHUB_ADVERTISER_CREDENTIAL_LOOKUP_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser credential verification is temporarily unavailable."},503);}
     if(secret.length<32)return json(res,{error:"Advertiser conversion postbacks are not configured."},503);
     const signature = String(req.get("x-workhub-signature") || "").replace(/^sha256=/i, "");
-    const payload = { eventId: req.body?.eventId, clickReference: req.body?.clickReference, conversionEvent: req.body?.conversionEvent };
-    if (![payload.eventId, payload.clickReference, payload.conversionEvent].every(x => typeof x === "string" && x.trim().length >= 3 && x.length <= 200)) return json(res, { error: "Provide eventId, clickReference and conversionEvent." }, 400);
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json(res, { error: "Provide a JSON object containing only eventId, clickReference and conversionEvent." }, 400);
+    const bodyKeys = Object.keys(body);
+    if (bodyKeys.length !== 3 || !["eventId", "clickReference", "conversionEvent"].every(key => Object.prototype.hasOwnProperty.call(body, key))) return json(res, { error: "Only eventId, clickReference and conversionEvent are accepted." }, 400);
+    if (Buffer.byteLength(JSON.stringify(body), "utf8") > 4096) return json(res, { error: "Advertiser conversion payload exceeds the 4 KB limit." }, 413);
+    const payload = { eventId: body.eventId, clickReference: body.clickReference, conversionEvent: body.conversionEvent };
+    const validField = (value, max) => typeof value === "string" && value.length >= 3 && value.length <= max && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
+    if (!validField(payload.eventId, 128) || !validField(payload.clickReference, 128) || !validField(payload.conversionEvent, 80)) return json(res, { error: "Provide valid eventId (3–128 characters), clickReference (3–128 characters) and conversionEvent (3–80 characters), without surrounding whitespace or control characters." }, 400);
+    if (!/^[a-f0-9]{64}$/i.test(signature)) return json(res, { error: "Invalid postback signature." }, 401);
     const canonical = JSON.stringify(payload);
     const expected = crypto.createHmac("sha256", secret).update(canonical).digest("hex");
     const a = Buffer.from(signature, "hex"), b = Buffer.from(expected, "hex");
