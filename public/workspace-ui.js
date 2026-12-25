@@ -1304,9 +1304,10 @@ async function loadLearningTracker(){
  try{
   const data=await api("/api/academy"),courses=Array.isArray(data.courses)?data.courses:[];
   if(!courses.length){host.innerHTML='<div class="wh-empty">Learning tracks are temporarily unavailable. Please try again later.</div>';return;}
-  let totalLessons=0,totalDone=0;
+  let totalLessons=0,totalDone=0,totalCertificates=0;
   const rows=courses.map(course=>{
    const lessons=Array.isArray(course.lessons)?course.lessons:[];
+   if(course.certificate)totalCertificates++;
    const done=new Set(Array.isArray(course.completedLessonIds)?course.completedLessonIds:[]);
    const count=lessons.length,completed=Math.min(done.size,count),percent=count?Math.round(completed/count*100):0;
    totalLessons+=count;totalDone+=completed;
@@ -1315,7 +1316,7 @@ async function loadLearningTracker(){
    return '<article class="wh-learning-course-progress"><div class="wh-row" style="justify-content:space-between;gap:10px;align-items:flex-start"><div><strong>'+esc(course.title)+'</strong><div class="wh-muted">'+esc(status)+' · '+completed+' of '+count+' lessons</div></div><span class="wh-pill">'+percent+'%</span></div><div class="wh-progress-track" role="progressbar" aria-label="'+esc(course.title)+' progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><span style="width:'+percent+'%"></span></div><div class="wh-learning-course-footer"><small class="wh-muted">'+(next?'Next: '+esc(next.title):'All lessons completed')+'</small><button type="button" class="wh-action wh-secondary" data-learning-course="'+esc(course.key)+'">'+(completed===count&&count?'Review track':'Continue learning')+' →</button></div></article>';
   }).join("");
   const overall=totalLessons?Math.round(totalDone/totalLessons*100):0;
-  host.innerHTML='<div class="wh-learning-overall"><div><strong>'+totalDone+' / '+totalLessons+'</strong><span class="wh-muted"> lessons completed across '+courses.length+' learning tracks</span></div><b>'+overall+'%</b></div><div class="wh-progress-track" role="progressbar" aria-label="Overall learning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+overall+'"><span style="width:'+overall+'%"></span></div><div class="wh-learning-course-list">'+rows+'</div>';
+  host.innerHTML='<div class="wh-learning-overall"><div><strong>'+totalDone+' / '+totalLessons+'</strong><span class="wh-muted"> lessons completed across '+courses.length+' learning tracks · '+totalCertificates+' certificates earned</span></div><b>'+overall+'%</b></div><div class="wh-progress-track" role="progressbar" aria-label="Overall learning progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+overall+'"><span style="width:'+overall+'%"></span></div><div class="wh-learning-course-list">'+rows+'</div>';
   host.querySelectorAll("[data-learning-course]").forEach(button=>button.addEventListener("click",()=>openAcademyCourse(button.dataset.learningCourse)));
  }catch(error){host.innerHTML='<div class="wh-empty">Your learning progress could not be loaded. <button type="button" class="wh-action wh-secondary" id="whRetryLearningProgress">Try again</button></div>';const retry=$("#whRetryLearningProgress");if(retry)retry.onclick=loadLearningTracker;}
 }
