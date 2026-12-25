@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { summarizeWorkflowRuns, formatWorkflowRun } = require("../scripts/autopilot/report-helpers");
+const { validateReportConfig, summarizeWorkflowRuns, formatWorkflowRun } = require("../scripts/autopilot/report-helpers");
 
 test("summarizes failed and active workflow runs without counting successful runs", () => {
   const summary = summarizeWorkflowRuns([
@@ -28,4 +28,20 @@ test("formats workflow runs with safe fallbacks for missing metadata", () => {
     "- [Node tests](https://github.com/example/run/1) — completed/success; pull_request; 2026-12-25"
   );
   assert.equal(formatWorkflowRun({}), "- [Unnamed workflow](#) — unknown/not concluded; unknown event; unknown date");
+});
+
+test("allows only the WORKHUB repository and requires a non-empty token", () => {
+  assert.equal(validateReportConfig({ repository: "amjimmy254/workhub", token: "test-token" }), true);
+  assert.throws(
+    () => validateReportConfig({ repository: "someone/other-repo", token: "test-token" }),
+    /out-of-scope repository/
+  );
+  assert.throws(
+    () => validateReportConfig({ repository: "amjimmy254/workhub", token: "" }),
+    /GITHUB_TOKEN is required/
+  );
+  assert.throws(
+    () => validateReportConfig({ repository: "amjimmy254/workhub", token: null }),
+    /GITHUB_TOKEN is required/
+  );
 });
