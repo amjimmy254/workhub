@@ -34,8 +34,8 @@ function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
  });
  app.post("/api/my/publisher-placement-requests",auth,limit,async(req,res)=>{
   try{
-   const origin=req.get("origin");
-   if(origin){let parsedOrigin;try{parsedOrigin=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsedOrigin.host!==req.get("host")||parsedOrigin.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
+   const origin=typeof req.get==="function"?req.get("origin"):undefined;
+   if(origin){let parsedOrigin;try{parsedOrigin=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsedOrigin.host!==(typeof req.get==="function"?req.get("host"):"")||parsedOrigin.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
    const campaignId=String(req.body?.campaignId||"").trim(),propertyId=String(req.body?.propertyId||"").trim();
    const name=String(req.body?.placementName||"").trim().replace(/\\s+/g," ").slice(0,120);
    const description=String(req.body?.placementDescription||"").trim().slice(0,1600);
