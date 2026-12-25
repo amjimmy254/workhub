@@ -107,7 +107,10 @@ test("member campaign attribution is permission-gated, opaque, one-time and does
  const source=fs.readFileSync("attribution-routes.js","utf8");
  assert.ok(source.includes("/api/my/member-campaigns"));
  assert.ok(source.includes("traffic_policy IN ('incentivized','both')"));
+ assert.ok(source.includes("campaign_traffic_permissions"));
  assert.ok(source.includes("traffic_permission_reference"));
+ assert.match(source,/tp\.status=\x27approved\x27/);
+ assert.match(source,/reviewed_by IS NOT NULL AND tp\.reviewed_at IS NOT NULL/);
  assert.ok(source.includes("campaign_member_click_tokens"));
  assert.ok(source.includes("expires_at>now()"));
  assert.ok(source.includes("consumed_at IS NULL"));
@@ -119,4 +122,15 @@ test("member campaign attribution is permission-gated, opaque, one-time and does
  assert.ok(source.includes("wh_click_ref"));
  assert.ok(source.includes("form-action"));
  assert.doesNotMatch(source,/UPDATE wallets|INSERT INTO wallet_transactions/);
+});
+
+test("incentivized member traffic requires admin-reviewed evidence, not advertiser self-attestation", () => {
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/CREATE TABLE IF NOT EXISTS campaign_traffic_permissions/);
+ assert.match(source,/\/api\/admin\/advertiser\/traffic-permissions/);
+ assert.match(source,/auth, admin/);
+ assert.match(source,/evidenceReference.length < 6/);
+ assert.match(source,/reviewed_by=EXCLUDED.reviewed_by/);
+ assert.match(source,/traffic_permission_approved/);
+ assert.doesNotMatch(source,/length\(coalesce\(c\.traffic_permission_reference/);
 });

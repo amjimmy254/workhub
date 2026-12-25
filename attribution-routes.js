@@ -60,6 +60,24 @@ async function ensureAttributionSchema(pool) {
   await pool.query("ALTER TABLE campaign_conversions ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE RESTRICT");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_member_received_idx ON campaign_conversions(member_id,received_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_conversions_campaign_status_idx ON campaign_conversions(campaign_id,status,received_at DESC)");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaign_traffic_permissions (
+      campaign_id uuid PRIMARY KEY REFERENCES advertiser_campaigns(id) ON DELETE RESTRICT,
+      status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','revoked')),
+      evidence_type text NOT NULL CHECK(evidence_type IN ('provider_contract','provider_policy','written_approval','other')),
+      evidence_reference text NOT NULL,
+      review_note text,
+      submitted_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      reviewed_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      reviewed_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      CHECK(status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL AND length(trim(evidence_reference)) >= 6))
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS campaign_traffic_permissions_status_idx ON campaign_traffic_permissions(status,updated_at DESC)");
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaign_tracking_audit (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -191,6 +209,70 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     catch { return false; }
   };
 
+
+  // Admin-reviewed evidence is the only authority for incentivized member traffic.
+  // Advertiser-supplied campaign text is retained for context but never grants permission.
+  app.get("/api/admin/advertiser/traffic-permissions", auth, admin, async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT c.id AS campaign_id,c.campaign_reference,c.campaign_name,c.traffic_policy,
+          c.traffic_permission_reference AS advertiser_claim,
+          tp.status,tp.evidence_type,tp.evidence_reference,tp.review_note,
+          tp.submitted_by,tp.reviewed_by,tp.reviewed_at,tp.updated_at
+        FROM advertiser_campaigns c
+        LEFT JOIN campaign_traffic_permissions tp ON tp.campaign_id=c.id
+        WHERE c.traffic_policy IN ('incentivized','both')
+        ORDER BY CASE WHEN tp.status IS NULL OR tp.status='pending' THEN 0 ELSE 1 END,
+          tp.updated_at DESC NULLS FIRST,c.created_at DESC
+        LIMIT 200
+      `);
+      return json(res, { permissions: result.rows, approvalRequired: true });
+    } catch (e) {
+      console.error("WORKHUB_TRAFFIC_PERMISSION_QUEUE_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Traffic permission review is temporarily unavailable." }, 503);
+    }
+  });
+
+  app.patch("/api/admin/advertiser/traffic-permissions/:campaignId", auth, admin, async (req, res) => {
+    const status = String(req.body?.status || "").trim();
+    const evidenceType = String(req.body?.evidenceType || "").trim();
+    const evidenceReference = String(req.body?.evidenceReference || "").trim();
+    const note = String(req.body?.reviewNote || "").trim();
+    if (!["approved", "rejected", "revoked"].includes(status)) return json(res, { error: "Choose approved, rejected or revoked." }, 400);
+    if (status === "approved" && (!["provider_contract", "provider_policy", "written_approval", "other"].includes(evidenceType) || evidenceReference.length < 6 || evidenceReference.length > 500)) {
+      return json(res, { error: "Approval requires an evidence type and a verifiable evidence reference of at least six characters." }, 400);
+    }
+    if (note.length > 2000 || !/^[0-9a-f-]{36}$/i.test(req.params.campaignId)) return json(res, { error: "Campaign ID or review note is invalid." }, 400);
+    try {
+      const campaign = (await pool.query("SELECT id,traffic_policy FROM advertiser_campaigns WHERE id=$1", [req.params.campaignId])).rows[0];
+      if (!campaign || !["incentivized", "both"].includes(campaign.traffic_policy)) return json(res, { error: "Campaign not found or it does not request incentivized traffic." }, 404);
+      if (status === "approved") {
+        const saved = await pool.query(`
+          INSERT INTO campaign_traffic_permissions(campaign_id,status,evidence_type,evidence_reference,review_note,reviewed_by,reviewed_at,updated_at)
+          VALUES($1,'approved',$2,$3,$4,$5,now(),now())
+          ON CONFLICT(campaign_id) DO UPDATE SET status='approved',evidence_type=EXCLUDED.evidence_type,
+            evidence_reference=EXCLUDED.evidence_reference,review_note=EXCLUDED.review_note,
+            reviewed_by=EXCLUDED.reviewed_by,reviewed_at=now(),updated_at=now()
+          RETURNING campaign_id,status,evidence_type,evidence_reference,review_note,reviewed_by,reviewed_at
+        `, [campaign.id,evidenceType,evidenceReference,note || null,req.user.id]);
+        await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,'traffic_permission_approved','advertiser_campaign',$2,$3::jsonb)", [req.user.id,campaign.id,JSON.stringify({evidenceType,evidenceReference,reviewNote:note || null})]);
+        return json(res, { permission: saved.rows[0], message: "Incentivized traffic permission approved with recorded evidence. This does not launch the campaign or enable payouts." });
+      }
+      const saved = await pool.query(`
+        INSERT INTO campaign_traffic_permissions(campaign_id,status,evidence_type,evidence_reference,review_note,reviewed_by,reviewed_at,updated_at)
+        VALUES($1,$2,'other',$3,$4,$5,now(),now())
+        ON CONFLICT(campaign_id) DO UPDATE SET status=EXCLUDED.status,review_note=EXCLUDED.review_note,
+          reviewed_by=EXCLUDED.reviewed_by,reviewed_at=now(),updated_at=now()
+        RETURNING campaign_id,status,evidence_type,evidence_reference,review_note,reviewed_by,reviewed_at
+      `, [campaign.id,status,evidenceReference || "Not approved",note || null,req.user.id]);
+      await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,$2,'advertiser_campaign',$3,$4::jsonb)", [req.user.id,"traffic_permission_"+status,campaign.id,JSON.stringify({evidenceReference:evidenceReference || null,reviewNote:note || null})]);
+      return json(res, { permission: saved.rows[0], message: status === "revoked" ? "Incentivized traffic permission revoked. Member campaign access is blocked." : "Incentivized traffic permission rejected. Member campaign access remains blocked." });
+    } catch (e) {
+      console.error("WORKHUB_TRAFFIC_PERMISSION_REVIEW_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Traffic permission review could not be saved." }, 503);
+    }
+  });
+
   // Members see only campaigns expressly approved for incentivized member traffic.
   app.get("/api/my/member-campaigns", auth, async (req, res) => {
     try {
@@ -202,7 +284,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         FROM members m
         JOIN advertiser_campaigns c ON c.placement_scope IN ('members','both')
           AND c.traffic_policy IN ('incentivized','both')
-          AND length(coalesce(c.traffic_permission_reference,'')) >= 6
+          AND EXISTS (SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL AND length(trim(tp.evidence_reference))>=6)
           AND c.status='approved'
           AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
           AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
@@ -241,7 +323,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         JOIN advertiser_campaigns c ON c.id=p.campaign_id AND c.status='approved'
           AND c.placement_scope IN ('members','both')
           AND c.traffic_policy IN ('incentivized','both')
-          AND length(coalesce(c.traffic_permission_reference,''))>=6
+          AND EXISTS (SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL AND length(trim(tp.evidence_reference))>=6)
           AND (CASE WHEN upper(m.country) IN ('KE','KENYA') THEN 'KE' ELSE upper(m.country) END)=ANY(c.target_countries)
           AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
           AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
@@ -282,7 +364,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const row = (await client.query("SELECT t.*,p.landing_url,c.target_countries,c.max_conversions FROM campaign_member_click_tokens t JOIN publisher_campaign_placements p ON p.id=t.placement_id JOIN advertiser_campaigns c ON c.id=t.campaign_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes WHERE t.token_hash=$1 AND t.consumed_at IS NULL AND t.expires_at>now() AND p.status='approved' AND pa.status='approved' AND c.status='approved' AND c.placement_scope IN ('members','both') AND c.traffic_policy IN ('incentivized','both') AND length(coalesce(c.traffic_permission_reference,''))>=6 AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE) AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes FOR UPDATE OF t,p,c", [hash])).rows[0];
+      const row = (await client.query("SELECT t.*,p.landing_url,c.target_countries,c.max_conversions FROM campaign_member_click_tokens t JOIN publisher_campaign_placements p ON p.id=t.placement_id JOIN advertiser_campaigns c ON c.id=t.campaign_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live' AND lc.reserved_budget_kes>=c.budget_kes WHERE t.token_hash=$1 AND t.consumed_at IS NULL AND t.expires_at>now() AND p.status='approved' AND pa.status='approved' AND c.status='approved' AND c.placement_scope IN ('members','both') AND c.traffic_policy IN ('incentivized','both') AND EXISTS (SELECT 1 FROM campaign_traffic_permissions tp WHERE tp.campaign_id=c.id AND tp.status='approved' AND tp.reviewed_by IS NOT NULL AND tp.reviewed_at IS NOT NULL AND length(trim(tp.evidence_reference))>=6) AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE) AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE) AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0) FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes FOR UPDATE OF t,p,c", [hash])).rows[0];
       if (!row) { await client.query("ROLLBACK"); return res.status(404).send("This campaign link has expired or was already used."); }
       const member = (await client.query("SELECT country FROM members WHERE id=$1 AND account_status='active' FOR SHARE", [row.member_id])).rows[0];
       if (!member || !row.target_countries.includes(String(member.country || "").toUpperCase() === "KENYA" ? "KE" : String(member.country || "").toUpperCase())) { await client.query("ROLLBACK"); return res.status(404).send("This campaign is not available to this account."); }
