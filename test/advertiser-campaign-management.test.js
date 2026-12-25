@@ -144,4 +144,9 @@ test("advertiser request status is scoped to the authenticated member",async()=>
  assert.equal(res.body.request,null);
 });
 
-test("advertiser linking schema enforces one linked request per member",async()=>{\n const {ensureAdvertiserSchema}=require("../advertiser-routes");\n const statements=[];\n await ensureAdvertiserSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});\n assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));\n});\n
+test("advertiser linking schema enforces one linked request per member",async()=>{
+ const {ensureAdvertiserSchema}=require("../advertiser-routes");
+ const statements=[];
+ await ensureAdvertiserSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));
+});
