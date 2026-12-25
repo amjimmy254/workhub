@@ -37,3 +37,13 @@ test("server initializes and registers campaign launch controls",()=>{
   assert.match(source,/ensureCampaignLaunchSchema\(pool\)/);
   assert.match(source,/registerCampaignLaunchRoutes\(app/);
 });
+
+test("campaign closure requires a paused control and preserves finance reserves",()=>{
+  const source=fs.readFileSync("campaign-launch-routes.js","utf8");
+  assert.match(source,/action==="close"&&current\.status!=="paused"/);
+  assert.match(source,/FROM campaign_conversions WHERE campaign_id=\$1 AND status='pending'/);
+  assert.match(source,/reserved funds remain ring-fenced/);
+  assert.match(source,/Reserve release remains a separate finance-controlled process/);
+  const closeBranch=source.slice(source.indexOf('if(action==="close")'),source.indexOf('const status=action==="pause"'));
+  assert.doesNotMatch(closeBranch,/INSERT INTO campaign_finance_journals|UPDATE campaign_finance_journals|INSERT INTO business_funds|UPDATE business_funds|INSERT INTO campaign_finance_journal_lines|UPDATE wallets/);
+});

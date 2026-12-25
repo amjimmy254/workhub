@@ -119,7 +119,12 @@ function registerCampaignLaunchRoutes(app, {pool,auth,admin,json}) {
         if(!placements.rowCount){await client.query("ROLLBACK");return json(res,{error:"Approve at least one eligible publisher placement before launch."},409);}
         next=(await client.query("UPDATE campaign_launch_controls SET status='live',launch_approved_by=$1,launched_at=now(),updated_at=now() WHERE id=$2 RETURNING *",[req.user.id,current.id])).rows[0];
       } else {
-        if(!["live","paused","reserved"].includes(current.status)){await client.query("ROLLBACK");return json(res,{error:"This launch control cannot be paused or closed from its current state."},409);}
+        if(action==="pause"&&!["live","reserved"].includes(current.status)){await client.query("ROLLBACK");return json(res,{error:"Only a live or reserved campaign can be paused."},409);}
+        if(action==="close"&&current.status!=="paused"){await client.query("ROLLBACK");return json(res,{error:"Pause the campaign first. Closing only stops campaign delivery; it does not release reserved funds. Reserve release remains a separate finance-controlled process after outstanding conversions and publisher obligations are reconciled."},409);}
+        if(action==="close"){
+          const outstanding=(await client.query("SELECT COUNT(*)::int AS pending_count FROM campaign_conversions WHERE campaign_id=$1 AND status='pending'",[current.campaign_id])).rows[0];
+          if(Number(outstanding?.pending_count||0)>0){await client.query("ROLLBACK");return json(res,{error:"This campaign has pending conversions. Resolve them before closing; reserved funds remain ring-fenced."},409);}
+        }
         const status=action==="pause"?"paused":"closed";
         next=(await client.query("UPDATE campaign_launch_controls SET status=$1,updated_at=now() WHERE id=$2 RETURNING *",[status,current.id])).rows[0];
       }
