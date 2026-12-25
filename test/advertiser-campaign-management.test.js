@@ -121,3 +121,32 @@ test("campaign creation rejects general-purpose funds even when invoice is funde
  assert.equal(res.statusCode,409);
  assert.match(res.body.error,/campaign-only reward fund/i);
 });
+
+test("verified member can link only the newest unlinked advertiser request matching their email",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("UPDATE advertiser_campaign_requests"))return{rowCount:1,rows:[{request_reference:"WH-AD-ABC",status:"received"}]};return{rowCount:0,rows:[]};}};
+ const routes=harness(pool),handler=routes["POST /api/my/advertiser-request/link"].at(-1),res=response();
+ await handler({user:{id:"member-1",email:"verified@example.com"}},res);
+ assert.equal(res.statusCode,200);
+ assert.equal(calls[0].params[0],"member-1");
+ assert.equal(calls[0].params[1],"verified@example.com");
+ assert.match(calls[0].sql,/lower\(contact_email\)=lower\(\$2\)/);
+ assert.match(calls[0].sql,/member_id IS NULL/);
+ assert.match(calls[0].sql,/ORDER BY created_at DESC LIMIT 1/);
+ assert.match(calls[0].sql,/NOT EXISTS \(SELECT 1 FROM advertiser_campaign_requests WHERE member_id=\$1\)/);
+});
+test("advertiser request status is scoped to the authenticated member",async()=>{
+ let params;
+ const pool={query:async(sql,p)=>{params=p;return{rowCount:0,rows:[]};}};
+ const handler=harness(pool)["GET /api/my/advertiser-request"].at(-1),res=response();
+ await handler({user:{id:"member-2"}},res);
+ assert.deepEqual(params,["member-2"]);
+ assert.equal(res.body.request,null);
+});
+
+test("advertiser linking schema enforces one linked request per member",async()=>{
+ const {ensureAdvertiserSchema}=require("../advertiser-routes");
+ const statements=[];
+ await ensureAdvertiserSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});
+ assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));
+});

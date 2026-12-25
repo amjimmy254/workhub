@@ -29,6 +29,9 @@ async function ensureAdvertiserSchema(pool) {
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  await pool.query("ALTER TABLE advertiser_campaign_requests ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE SET NULL");
+  await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_member_created_idx ON advertiser_campaign_requests(member_id,created_at DESC)");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx ON advertiser_campaign_requests(member_id) WHERE member_id IS NOT NULL");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_status_created_idx ON advertiser_campaign_requests(status,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_campaign_requests_email_created_idx ON advertiser_campaign_requests(lower(contact_email),created_at DESC)");
   await pool.query(`
@@ -142,6 +145,36 @@ function registerAdvertisers(app, deps) {
     }
   });
 
+
+  app.post("/api/my/advertiser-request/link",auth,async(req,res)=>{
+    try {
+      const email=String(req.user?.email||"").trim().toLowerCase();
+      if(!email)return json(res,{error:"A verified email is required to link your advertiser request."},403);
+      const linked=await pool.query(
+        "UPDATE advertiser_campaign_requests SET member_id=$1,updated_at=now() WHERE id=(SELECT id FROM advertiser_campaign_requests WHERE lower(contact_email)=lower($2) AND member_id IS NULL ORDER BY created_at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM advertiser_campaign_requests WHERE member_id=$1) RETURNING request_reference,status,created_at,updated_at",
+        [req.user.id,email]
+      );
+      if(linked.rowCount)return json(res,{request:linked.rows[0],message:"Your advertiser request is now linked to your verified WORKHUB account."});
+      const existing=await pool.query("SELECT request_reference,status,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+      if(existing.rowCount)return json(res,{request:existing.rows[0],message:"Your advertiser request is already linked to this account."});
+      return json(res,{error:"No unlinked advertiser request matches your verified account email."},404);
+    } catch(e) {
+      if(e?.code==="23505"){
+        try {
+          const existing=await pool.query("SELECT request_reference,status,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+          if(existing.rowCount)return json(res,{request:existing.rows[0],message:"Your advertiser request is already linked to this account."});
+        } catch {}
+      }
+      console.error("WORKHUB_ADVERTISER_LINK_FAILED",{code:e?.code||"UNKNOWN"});
+      return json(res,{error:"Your advertiser request could not be linked right now."},503);
+    }
+  });
+  app.get("/api/my/advertiser-request",auth,async(req,res)=>{
+    try {
+      const r=await pool.query("SELECT request_reference,status,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+      return json(res,{request:r.rows[0]||null});
+    } catch(e) { return json(res,{error:"Advertiser request status is temporarily unavailable."},503); }
+  });
 
   // Advertiser collections use the existing PalPluss merchant account and its default channel.
   // The production switch remains off until business KYC and collection-channel approval are confirmed.

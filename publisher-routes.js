@@ -28,6 +28,9 @@ async function ensurePublisherSchema(pool){
    updated_at timestamptz NOT NULL DEFAULT now()
   )
  `);
+ await pool.query("ALTER TABLE publisher_applications ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE SET NULL");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_member_created_idx ON publisher_applications(member_id,created_at DESC)");
+ await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx ON publisher_applications(member_id) WHERE member_id IS NOT NULL");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_status_created_idx ON publisher_applications(status,created_at DESC)");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_email_created_idx ON publisher_applications(lower(contact_email),created_at DESC)");
 }
@@ -74,6 +77,31 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
    console.error("WORKHUB_PUBLISHER_APPLICATION_FAILED",{code:e?.code||"UNKNOWN"});
    return json(res,{error:"We could not receive your application right now. Please try again later."},503);
   }
+ });
+ app.post("/api/my/publisher-application/link",auth,async(req,res)=>{
+  try{
+   const email=String(req.user?.email||"").trim().toLowerCase();
+   if(!email)return json(res,{error:"A verified email is required to link your publisher application."},403);
+   const linked=await pool.query(
+    "UPDATE publisher_applications SET member_id=$1,updated_at=now() WHERE id=(SELECT id FROM publisher_applications WHERE lower(contact_email)=lower($2) AND member_id IS NULL ORDER BY created_at DESC LIMIT 1) AND NOT EXISTS (SELECT 1 FROM publisher_applications WHERE member_id=$1) RETURNING application_reference,status,created_at,updated_at",
+    [req.user.id,email]
+   );
+   if(linked.rowCount)return json(res,{application:linked.rows[0],message:"Your publisher application is now linked to your verified WORKHUB account."});
+   const existing=await pool.query("SELECT application_reference,status,created_at,updated_at FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+   if(existing.rowCount)return json(res,{application:existing.rows[0],message:"Your publisher application is already linked to this account."});
+   return json(res,{error:"No unlinked publisher application matches your verified account email."},404);
+  }catch(e){
+   if(e?.code==="23505"){
+    try{const existing=await pool.query("SELECT application_reference,status,created_at,updated_at FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);if(existing.rowCount)return json(res,{application:existing.rows[0],message:"Your publisher application is already linked to this account."});}catch{}
+   }
+   console.error("WORKHUB_PUBLISHER_LINK_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Your publisher application could not be linked right now."},503);
+  }
+ });
+ app.get("/api/my/publisher-application",auth,async(req,res)=>{
+  try{
+   const r=await pool.query("SELECT application_reference,status,created_at,updated_at FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
+   return json(res,{application:r.rows[0]||null});
+  }catch(e){return json(res,{error:"Publisher application status is temporarily unavailable."},503);}
  });
  app.get("/api/admin/publisher/applications",auth,admin,async(req,res)=>{
   try{
