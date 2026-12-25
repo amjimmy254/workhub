@@ -290,7 +290,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
  });
 
  app.get("/api/my/publisher-performance-report",auth,async(req,res)=>{
-  const validDate=value=>typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00.000Z"))&&new Date(value+"T00:00:00.000Z").toISOString().slice(0,10)===value;
+  const validDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00.000Z"))&&new Date(value+"T00:00:00.000Z").toISOString().slice(0,10)===value;
   const today=new Date().toISOString().slice(0,10);
   const fromDate=req.query?.from||new Date(Date.parse(today+"T00:00:00.000Z")-29*86400000).toISOString().slice(0,10);
   const toDate=req.query?.to||today;
