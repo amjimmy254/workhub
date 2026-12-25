@@ -88,7 +88,7 @@ function registerCampaignLaunchRoutes(app, {pool,auth,admin,json}) {
     const client=await pool.connect();
     try {
       await client.query("BEGIN");
-      const current=(await client.query("SELECT l.*,c.status AS campaign_status,p.status AS payment_status FROM campaign_launch_controls l JOIN advertiser_campaigns c ON c.id=l.campaign_id JOIN advertiser_campaign_payments p ON p.id=c.payment_id WHERE l.id=$1 FOR UPDATE OF l,c",[req.params.id])).rows[0];
+      const current=(await client.query("SELECT l.*,c.status AS campaign_status,c.budget_kes AS campaign_budget_kes,p.status AS payment_status FROM campaign_launch_controls l JOIN advertiser_campaigns c ON c.id=l.campaign_id JOIN advertiser_campaign_payments p ON p.id=c.payment_id WHERE l.id=$1 FOR UPDATE OF l,c",[req.params.id])).rows[0];
       if(!current){await client.query("ROLLBACK");return json(res,{error:"Launch-control record not found."},404);}
       let next;
       if(action==="confirm_reservation"){
@@ -96,6 +96,20 @@ function registerCampaignLaunchRoutes(app, {pool,auth,admin,json}) {
         next=(await client.query("UPDATE campaign_launch_controls SET status='reserved',reservation_reference=$1,reservation_evidence=$2,reservation_confirmed_by=$3,reservation_confirmed_at=now(),updated_at=now() WHERE id=$4 RETURNING *",[reference,evidence,req.user.id,current.id])).rows[0];
       } else if(action==="launch"){
         if(current.status!=="reserved"||current.campaign_status!=="approved"||current.payment_status!=="funded"){await client.query("ROLLBACK");return json(res,{error:"Campaign must remain approved and funded, with reservation confirmed, before launch."},409);}
+        const reserveEvidence=await client.query(`
+          SELECT COALESCE(SUM(CASE
+            WHEN journal_type='campaign_reserve' THEN amount_kes
+            WHEN journal_type='campaign_release' THEN -amount_kes
+            ELSE 0 END),0)::text AS net_reserved_kes
+          FROM campaign_finance_journals
+          WHERE campaign_id=$1 AND status='posted'
+        `,[current.campaign_id]);
+        let netReserved;
+        try { netReserved=BigInt(reserveEvidence.rows[0]?.net_reserved_kes ?? "0"); } catch { netReserved=0n; }
+        if(netReserved<BigInt(current.campaign_budget_kes)){
+          await client.query("ROLLBACK");
+          return json(res,{error:"Campaign cannot go live until posted campaign-ledger reserve journals cover the full campaign budget. Manual reservation evidence alone is not a financial reserve."},409);
+        }
         if(current.reservation_confirmed_by===req.user.id){await client.query("ROLLBACK");return json(res,{error:"A different administrator must approve launch from the person who confirmed the reservation."},409);}
         const placements=await client.query("SELECT 1 FROM publisher_campaign_placements WHERE campaign_id=$1 AND status='approved' LIMIT 1",[current.campaign_id]);
         if(!placements.rowCount){await client.query("ROLLBACK");return json(res,{error:"Approve at least one eligible publisher placement before launch."},409);}
