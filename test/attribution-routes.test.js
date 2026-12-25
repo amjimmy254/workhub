@@ -134,3 +134,20 @@ test("incentivized member traffic requires admin-reviewed evidence, not advertis
  assert.match(source,/traffic_permission_approved/);
  assert.doesNotMatch(source,/length\(coalesce\(c\.traffic_permission_reference/);
 });
+
+test("advertiser delivery logs are authenticated, approved-account scoped and redacted",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/\/api\/my\/developer\/delivery-logs",auth/);
+ assert.match(source,/advertiser_campaign_requests WHERE member_id=\$1/);
+ assert.match(source,/WHERE l\.advertiser_request_id=\$1/);
+ assert.match(source,/event_reference text NOT NULL/);
+ assert.match(source,/sha256\)\.update\(String\(eventId/);
+ assert.match(source,/DELETE FROM advertiser_webhook_delivery_logs WHERE created_at < now\(\) - interval '90 days'/);
+ assert.doesNotMatch(source,/request_body|raw_ip|signature_header|secret_value/i);
+});
+test("delivery log writes are best-effort and never block conversion processing",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/WORKHUB_DELIVERY_LOG_WRITE_FAILED/);
+ assert.match(source,/await logDelivery\(click\.advertiser_request_id,click\.campaign_id,payload\.eventId,"accepted"/);
+ assert.match(source,/catch\(e\)\{console\.error\("WORKHUB_DELIVERY_LOG_WRITE_FAILED"/);
+});
