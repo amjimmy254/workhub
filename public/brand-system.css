@@ -1302,3 +1302,20 @@ body:not(.wh-document) #authPanel .auth-switch a{color:#315f86!important}
 @media(prefers-reduced-motion:reduce){
  body:not(.wh-document) .earth-hero{animation:none!important}
 }
+
+/* Prevent accidental page-level horizontal scrolling on phones and desktops. */
+html,body{
+  width:100%!important;
+  max-width:100%!important;
+  overflow-x:hidden!important;
+}
+body:not(.wh-document) main,
+body:not(.wh-document) .wrap,
+body.wh-authenticated #whShell,
+body.wh-authenticated #whShell .wh-content{
+  max-width:100%!important;
+}
+body.wh-authenticated #whShell,
+body.wh-authenticated #whShell .wh-content{
+  overflow-x:hidden!important;
+}
