@@ -97,6 +97,9 @@ test("database schema protects allocation identity, lifecycle, and append-only e
   assert.match(source,/AS \\$function\\\$/);
   assert.match(source,/NEW\.approved_by IS DISTINCT FROM OLD\.approved_by/);
   assert.match(source,/NEW\.approved_at IS DISTINCT FROM OLD\.approved_at/);
+  assert.match(source,/created_by uuid NOT NULL REFERENCES members/);
+  assert.match(source,/Allocation approval and release metadata can change only during a valid state transition/);
+  assert.match(source,/Cancelled proposal cannot carry approval or release metadata/);
   assert.match(source,/Allocation approval requires a separate approver and timestamp/);
   assert.match(source,/Invalid campaign funding allocation state transition/);
   assert.match(source,/workhub_prevent_campaign_allocation_event_mutation/);
