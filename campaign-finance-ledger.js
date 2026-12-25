@@ -179,7 +179,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   await pool.query("ALTER TABLE campaign_finance_journals ADD COLUMN IF NOT EXISTS approved_at timestamptz");
   await pool.query("ALTER TABLE campaign_finance_journals ADD COLUMN IF NOT EXISTS approval_reference text");
   await pool.query(`
-    DO $
+    DO $approval_migration$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='campaign_finance_journal_approval_complete') THEN
         ALTER TABLE campaign_finance_journals ADD CONSTRAINT campaign_finance_journal_approval_complete
@@ -190,7 +190,7 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
         ALTER TABLE campaign_finance_journals ADD CONSTRAINT campaign_finance_journal_approval_separate
           CHECK(approved_by IS NULL OR approved_by <> created_by);
       END IF;
-    END $;
+    END $approval_migration$;
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_status_idx ON campaign_finance_journals(status,created_at DESC)");
   await pool.query(`
