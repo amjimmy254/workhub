@@ -323,7 +323,7 @@ function registerAdvertisers(app, deps) {
       return json(res,{error:"Campaign request could not be updated."},503);
     }
   });
-}
+
 
 
   app.get("/api/my/advertiser-analytics",auth,async(req,res)=>{
@@ -343,4 +343,5 @@ function registerAdvertisers(app, deps) {
     }catch(e){console.error("WORKHUB_ADVERTISER_ANALYTICS_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser analytics are temporarily unavailable."},503);}
   });
 
+}
 module.exports={ensureAdvertiserSchema,registerAdvertisers};
