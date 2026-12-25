@@ -140,7 +140,7 @@ async function loadNetworkOps(){
    loadCampaignFinanceLedgerInspector();
  }catch(e){if(status)status.textContent=e.message;}
 }
-async function createPublisherPlacement(e){e.preventDefault();const f=e.target,m=$("#awPlacementCreateMsg");if(!f.elements.publisherApplicationId.value||!f.elements.campaignId.value){m.textContent="Approved publisher and eligible campaign are required.";return;}try{const d=await post("/api/admin/advertiser/placements",Object.fromEntries(new FormData(f)));m.textContent="Created. Save this one-time tracking token: "+d.trackingToken;f.reset();loadNetworkOps();}catch(err){m.textContent=err.message;}}
+async function createPublisherPlacement(e){e.preventDefault();const f=e.target,m=$("#awPlacementCreateMsg");if(!f.elements.publisherApplicationId.value||!f.elements.campaignId.value){m.textContent="Approved publisher and eligible campaign are required.";return;}try{const d=await post("/api/admin/advertiser/placements",Object.fromEntries(new FormData(f)));m.textContent="Created. Save this one-time embed code (it works after placement approval): "+(d.embedCode||"Embed code unavailable.");f.reset();loadNetworkOps();}catch(err){m.textContent=err.message;}}
 function renderCampaignFinanceReconciliation(d){
  const host=$("#awFinanceReconciliationRows"),status=$("#awFinanceReconciliationStatus");
  if(!host)return;

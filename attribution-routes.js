@@ -154,7 +154,10 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
         [reference, applicationId, campaignId, name, url.toString(), hash, req.user.id]
       );
       await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,'placement_created','publisher_campaign_placement',$2,$3::jsonb)", [req.user.id, created.rows[0].id, JSON.stringify({ campaignId, publisherApplicationId: applicationId, placementReference: reference })]);
-      return json(res, { placement: created.rows[0], trackingToken: token, message: "Placement created in pending review. The token is shown once; approve the placement before it can record clicks." }, 201);
+      const publicBaseRaw = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke");
+      const publicBase = publicBaseRaw.endsWith("/") ? publicBaseRaw.slice(0, -1) : publicBaseRaw;
+      const embedCode = '<script async src="' + publicBase + '/placement-widget.js" data-placement-token="' + token + '"></script>';
+      return json(res, { placement: created.rows[0], trackingToken: token, embedCode, message: "Placement created in pending review. The embed code is shown once and works only on the verified publisher domain after placement approval." }, 201);
     } catch (e) {
       if (e.code === "23505") return json(res, { error: "A placement with this name already exists for this publisher and campaign." }, 409);
       console.error("WORKHUB_PLACEMENT_CREATE_FAILED", { code: e?.code || "UNKNOWN" });
@@ -423,6 +426,89 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
       console.error("WORKHUB_MEMBER_CLICK_CONSUME_FAILED", { code: e?.code || "UNKNOWN" });
       return res.status(503).send("Campaign tracking is temporarily unavailable.");
     } finally { client.release(); }
+  });
+
+  // Public, read-only native placement data. The embed origin must match a verified
+  // publisher property; this endpoint never creates clicks or impression records.
+  const widgetLimit = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
+  app.get("/api/public/placement-widget/:token", widgetLimit, async (req, res) => {
+    const origin = String(req.get("origin") || "");
+    let originHost = "";
+    try {
+      const parsed = new URL(origin);
+      if (parsed.protocol !== "https:" || parsed.origin !== origin || parsed.username || parsed.password) {
+        return json(res, { error: "Publisher origin is not eligible." }, 403);
+      }
+      originHost = parsed.hostname.toLowerCase();
+    } catch {
+      return json(res, { error: "Publisher origin is required." }, 403);
+    }
+    const token = String(req.params.token || "");
+    if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return json(res, { error: "Placement is unavailable." }, 404);
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    try {
+      const result = await pool.query(`
+        SELECT p.id AS placement_id,p.placement_name,p.landing_url,p.publisher_application_id,
+          c.id AS campaign_id,c.campaign_name,c.conversion_event,c.target_countries,c.max_conversions,
+          pa.status AS publisher_status
+        FROM publisher_campaign_placements p
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id AND pa.status='approved'
+        JOIN advertiser_campaigns c ON c.id=p.campaign_id AND c.status='approved'
+          AND c.placement_scope IN ('publishers','both')
+          AND c.traffic_policy IN ('non_incentivized','both')
+          AND (c.start_date IS NULL OR c.start_date<=CURRENT_DATE)
+          AND (c.end_date IS NULL OR c.end_date>=CURRENT_DATE)
+        JOIN advertiser_campaign_payments pay ON pay.id=c.payment_id AND pay.status='funded'
+        JOIN campaign_launch_controls lc ON lc.campaign_id=c.id AND lc.status='live'
+          AND lc.reserved_budget_kes>=c.budget_kes
+        WHERE p.tracking_token_hash=$1 AND p.status='approved'
+          AND (SELECT COALESCE(SUM(CASE WHEN j.journal_type='campaign_reserve' THEN j.amount_kes
+            WHEN j.journal_type='campaign_release' THEN -j.amount_kes ELSE 0 END),0)
+            FROM campaign_finance_journals j WHERE j.campaign_id=c.id AND j.status='posted')>=c.budget_kes
+        LIMIT 1
+      `, [hash]);
+      if (!result.rowCount) return json(res, { error: "Placement is currently unavailable." }, 404);
+      const placement = result.rows[0];
+      const country = String(req.get("cf-ipcountry") || "").toUpperCase();
+      if (country && country !== "XX" && !placement.target_countries.includes(country)) {
+        return json(res, { error: "Placement is not available in this country." }, 404);
+      }
+      const landingHost = new URL(placement.landing_url).hostname.toLowerCase();
+      const properties = await pool.query(
+        "SELECT hostname FROM publisher_properties WHERE application_id=$1 AND verification_status='verified' AND review_status='approved'",
+        [placement.publisher_application_id]
+      );
+      const hostMatches = host => properties.rows.some(row => {
+        const verifiedRaw = String(row.hostname || "").toLowerCase();
+        const candidateRaw = String(host || "").toLowerCase();
+        const verified = verifiedRaw.startsWith("www.") ? verifiedRaw.slice(4) : verifiedRaw;
+        const candidate = candidateRaw.startsWith("www.") ? candidateRaw.slice(4) : candidateRaw;
+        return verified && (candidate === verified || candidate.endsWith("." + verified));
+      });
+      if (!hostMatches(originHost) || !hostMatches(landingHost)) {
+        return json(res, { error: "Publisher domain verification is required." }, 403);
+      }
+      const cap = await pool.query(
+        "SELECT count(*)::int AS total FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')",
+        [placement.campaign_id]
+      );
+      if (Number(cap.rows[0]?.total || 0) >= Number(placement.max_conversions)) {
+        return json(res, { error: "Campaign is no longer accepting traffic." }, 404);
+      }
+      const baseRaw = String(process.env.WORKHUB_PUBLIC_URL || "https://workhub.co.ke");
+      const base = baseRaw.endsWith("/") ? baseRaw.slice(0, -1) : baseRaw;
+      res.set("Access-Control-Allow-Origin", origin).set("Vary", "Origin").set("Cache-Control", "no-store");
+      return json(res, {
+        placementName: placement.placement_name,
+        campaignName: placement.campaign_name,
+        actionSummary: placement.conversion_event,
+        clickUrl: base + "/r/" + encodeURIComponent(token),
+        measurement: { impressions: false, note: "This widget does not record impressions." }
+      });
+    } catch (e) {
+      console.error("WORKHUB_PUBLIC_PLACEMENT_WIDGET_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Placement is temporarily unavailable." }, 503);
+    }
   });
 
   app.get("/r/:token", clickLimit, async (req, res) => {
