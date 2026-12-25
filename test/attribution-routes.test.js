@@ -298,7 +298,7 @@ test("verified advertiser payment reversals pause live campaigns and stop all de
  assert.match(server,/status==="REVERSED"[\s\S]*?await tx\(async c=>/);
  assert.match(server,/UPDATE campaign_launch_controls SET status='paused'[\s\S]*?status='live'/);
  assert.match(server,/payment_reversal_campaign_paused/);
- assert.match(server,/Existing reward funds were not automatically removed/);
+ assert.match(server,/existing reward funds were not automatically removed/i);
  assert.match(routes,/JOIN advertiser_campaign_payments cp ON cp\.id=c\.payment_id AND cp\.status='funded'/);
  assert.match(routes,/JOIN advertiser_campaign_payments pay ON pay\.id=c\.payment_id AND pay\.status='funded'/);
  assert.doesNotMatch(routes,/INSERT INTO wallets|UPDATE wallets|INSERT INTO wallet_transactions/);
