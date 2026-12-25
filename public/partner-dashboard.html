@@ -374,12 +374,12 @@ function reportDateOffset(days){const d=new Date();d.setDate(d.getDate()-days);r
 $("advertiserReportFrom").value=reportDateOffset(29);$("advertiserReportTo").value=new Date().toISOString().slice(0,10);
 $("publisherReportFrom").value=reportDateOffset(29);$("publisherReportTo").value=new Date().toISOString().slice(0,10);
 let publisherDetailedReport=null;
-function publisherCsvCell(value){let v=String(value??"");if(/^[=+@\\-\\t\\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+function publisherCsvCell(value){let v=String(value??"");if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
 function exportPublisherReport(){
  if(!publisherDetailedReport)return;
  const cols=[["campaign_name","Campaign"],["placement_name","Placement"],["placement_status","Placement status"],["clicks","Clicks"],["conversions_received","Conversions received"],["confirmed_conversions","Confirmed"],["pending_conversions","Pending"],["rejected_conversions","Rejected"],["reversed_conversions","Reversed"],["confirmed_value_kes","Confirmed value KES"]];
  const lines=[cols.map(x=>publisherCsvCell(x[1])).join(","),...(publisherDetailedReport.placements||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
- const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob(["\uFEFF"+lines.join("\r\\n")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-publisher-placement-report-"+publisherDetailedReport.period.from+"-to-"+publisherDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $("exportPublisherDetailedReport").addEventListener("click",exportPublisherReport);
