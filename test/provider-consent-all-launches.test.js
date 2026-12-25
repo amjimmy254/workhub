@@ -110,12 +110,14 @@ test("Watch activity launches use a user-initiated secure popup and preserve pro
   const end = source.indexOf("\\n", start);
   const handler = source.slice(start, end < 0 ? undefined : end);
   assert.ok(start >= 0, "watch launch handler exists");
-  assert.match(handler, /window\\.open\\("about:blank","_blank"\\)/);
-  assert.match(handler, /popup\\.opener=null/);
-  assert.match(handler, /await item\\.launch\\(\\)/);
-  assert.match(handler, /popup\\.location\\.replace\\(x\\.url\\)/);
-  assert.match(handler, /!\\/^https:/);
-  assert.match(handler, /whMonlixConsent/);
-  assert.match(handler, /whPubScaleConsent/);
+  for (const expected of [
+    'window.open("about:blank","_blank")',
+    "popup.opener=null",
+    "await item.launch()",
+    "popup.location.replace(x.url)",
+    "!/^https:",
+    "whMonlixConsent",
+    "whPubScaleConsent"
+  ]) assert.ok(handler.includes(expected), "missing watch launch safeguard: " + expected);
   assert.ok(handler.indexOf('window.open("about:blank"') < handler.indexOf("await item.launch()"), "popup must be opened before awaiting the provider API");
 });
