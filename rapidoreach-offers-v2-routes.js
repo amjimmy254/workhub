@@ -218,12 +218,15 @@ function registerRapidReachOffersV2(app, { pool, tx, json, auth }) {
         );
         if (result.rowCount) return { duplicate: false, eventId: result.rows[0].id };
         const prior = await db.query(
-          "SELECT id FROM rapidoreach_offers_v2_events WHERE idempotency_key=$1 OR (transaction_id=$2 AND callback_type=$3) LIMIT 1",
+          "SELECT id,payload FROM rapidoreach_offers_v2_events WHERE idempotency_key=$1 OR (transaction_id=$2 AND callback_type=$3) LIMIT 1",
           [idempotencyKey, transactionId, callbackType]
         );
-        return { duplicate: true, eventId: prior.rows[0]?.id || null };
+        if (!prior.rowCount) throw new Error("Callback insert conflicted but the existing event could not be read.");
+        if (canonicalJson(prior.rows[0].payload) !== canonicalJson(body)) return { conflict: true, eventId: prior.rows[0].id };
+        return { duplicate: true, eventId: prior.rows[0].id };
       });
       if (inserted.replay) return json(res, { error: "Callback nonce has already been used." }, 409);
+      if (inserted.conflict) return json(res, { error: "Callback transaction or idempotency key was already used with a different payload." }, 409);
       return json(res, {
         accepted: true,
         duplicate: inserted.duplicate,
