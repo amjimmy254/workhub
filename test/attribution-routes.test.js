@@ -256,3 +256,36 @@ test("credential issuance requires same-origin HTTPS and rate limiting",()=>{
  assert.match(source,/app\.post\("\/api\/my\/developer\/credentials",auth,credentialLimit/);
  assert.match(source,/if\(!sameOriginHttps\(req\)\)/);
 });
+
+test("admin webhook operations report aggregates only redacted delivery metadata and is read-only",async()=>{
+ const calls=[];
+ const pool={query:async(sql)=>{
+  calls.push(sql);
+  assert.match(sql,/advertiser_webhook_delivery_logs/);
+  assert.match(sql,/now() - interval '24 hours'/);
+  assert.match(sql,/now() - interval '7 days'/);
+  assert.match(sql,/delivery_result='accepted'/);
+  assert.match(sql,/delivery_result='duplicate'/);
+  assert.match(sql,/delivery_result='rejected'/);
+  assert.match(sql,/retryable=true/);
+  assert.doesNotMatch(sql,/event_reference|secret|signature|request_body/i);
+  return {rows:[{logged_24h:"4",logged_7d:"12",accepted_24h:"2",duplicates_24h:"1",rejected_24h:"1",accepted_7d:"7",duplicates_7d:"3",rejected_7d:"2",retryable_7d:"0",latest_logged_at:"2026-12-25T12:00:00Z"}]};
+ }};
+ const handler=harness(pool)["GET /api/admin/advertiser/webhook-operations"].at(-1),res=response();
+ await handler({},res);
+ assert.equal(res.statusCode,200);
+ assert.equal(res.body.logged.last24Hours,4);
+ assert.equal(res.body.logged.accepted7Days,7);
+ assert.equal(res.body.logged.duplicates7Days,3);
+ assert.equal(res.body.readOnly,true);
+ assert.equal(res.body.retentionDays,90);
+ assert.match(res.body.coverageNote,/Invalid credentials/);
+ assert.equal(calls.length,1);
+});
+
+test("admin webhook operations report fails closed when aggregate query fails",async()=>{
+ const handler=harness({query:async()=>{throw new Error("database unavailable");}})["GET /api/admin/advertiser/webhook-operations"].at(-1),res=response();
+ await handler({},res);
+ assert.equal(res.statusCode,503);
+ assert.match(res.body.error,/temporarily unavailable/);
+});
