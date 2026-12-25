@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Developer sandbox | WORKHUB</title>
+<meta name="description" content="Test advertiser conversion callback signatures in WORKHUB's isolated sandbox.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://workhub.co.ke/developer-sandbox.html">
+<link rel="stylesheet" href="/professional-refresh.css"><link rel="stylesheet" href="/partner-experience.css">
+<style>
+:root{color-scheme:light;--ink:#203447;--muted:#657989;--line:#dce6eb;--blue:#315f7d;--teal:#327c70;--wash:#f3f7f8}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.65 Inter,system-ui,-apple-system,Segoe UI,sans-serif}header{background:#ffffffed;border-bottom:1px solid var(--line)}.bar{max-width:1050px;margin:auto;padding:14px 20px;display:flex;justify-content:space-between;gap:15px;align-items:center}.brand{font-weight:850;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}nav{display:flex;gap:15px;flex-wrap:wrap}nav a{font-size:13px;font-weight:750;color:var(--blue);text-decoration:none}
+main{max-width:920px;margin:auto;padding:36px 20px 65px}.eyebrow{color:var(--teal);font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(30px,5vw,43px);line-height:1.1;letter-spacing:-.04em;margin:8px 0 12px}.lead{color:var(--muted);max-width:760px}.panel{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}.panel h2{margin:0 0 8px;font-size:19px}.notice{padding:13px 15px;border-radius:10px;background:#f4faf8;border:1px solid #d8e9e2;color:#42675b;font-size:13px}.notice.warning{background:#fff9ef;border-color:#f0e1c6;color:#765b34}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;margin:12px 0 5px;font-size:12px;font-weight:750;color:#526b7a}input{width:100%;padding:11px 12px;border:1px solid #d4e0e7;border-radius:9px;font:inherit;color:var(--ink);background:#fff}input:focus{outline:3px solid #327c7022;border-color:var(--teal)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}button{border:1px solid var(--blue);border-radius:9px;background:var(--blue);color:#fff;padding:11px 15px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}button.secondary{background:#fff;color:var(--blue);border-color:#d3e0e7}button:disabled{opacity:.55;cursor:wait}.status{min-height:22px;margin-top:12px;font-size:13px;color:var(--muted);white-space:pre-wrap}.status.error{color:#a33d32}.status.success{color:#28704e}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#172b3a;color:#e6f0f4;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}.event{padding:10px 0;border-top:1px solid var(--line);font-size:12px}.event strong{color:#31495c}.hidden{display:none!important}footer{margin-top:22px;color:#7b8b95;font-size:12px}@media(max-width:650px){.bar{align-items:flex-start;flex-direction:column}main{padding:26px 14px 48px}.panel{padding:16px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/">WORK<span>HUB</span></a><nav aria-label="Developer navigation"><a href="/developer.html">Developer guide</a><a href="/partner-dashboard.html">Partner workspace</a><a href="/advertise.html">Advertisers</a></nav></div></header>
+<main>
+<div class="eyebrow">Isolated testing environment</div>
+<h1>Advertiser callback sandbox</h1>
+<p class="lead">Generate a synthetic conversion callback, sign it with a temporary test secret, and validate the signature and duplicate-event behavior without touching production campaign data.</p>
+<div class="notice warning"><strong>Sandbox only.</strong> This tool accepts synthetic click references beginning <code>WH-SBX-</code>. It cannot validate or process production clicks. Test events do not affect campaigns, reporting, funding, member balances or settlements.</div>
+<section class="panel">
+<h2>Run a signed callback test</h2>
+<p class="muted">Sign in to WORKHUB first. Access is limited to advertiser accounts whose application has been approved.</p>
+<div class="grid">
+<div><label for="testSecret">Temporary test signing secret</label><input id="testSecret" type="password" autocomplete="off" placeholder="Generate a temporary secret"></div>
+<div><label for="conversionEvent">Conversion event</label><input id="conversionEvent" value="registration" maxlength="200"></div>
+</div>
+<div class="actions"><button type="button" id="generateSecret" class="secondary">Generate test secret</button><button type="button" id="runTest">Generate, sign and test callback</button></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</section>
+<section id="resultPanel" class="panel hidden">
+<h2>Last test request</h2>
+<p class="muted">This request was generated locally in your browser and submitted only to the sandbox endpoint.</p>
+<pre id="requestPreview"></pre>
+<h2>Recent sandbox events</h2>
+<div id="events" class="muted">No sandbox events loaded.</div>
+</section>
+<footer>WORKHUB Developer Sandbox · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const status = $("status");
+  const token = localStorage.getItem("workhub_token") || "";
+  const setStatus = (message, kind = "") => { status.textContent = message; status.className = "status " + kind; };
+  const randomToken = (bytes = 24) => {
+    const values = crypto.getRandomValues(new Uint8Array(bytes));
+    return btoa(String.fromCharCode(...values)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+  };
+  const sign = async (secret, payload) => {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+    const bytes = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(JSON.stringify(payload)));
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
+  };
+  async function loadEvents() {
+    if (!token) { setStatus("Please sign in to your WORKHUB account, then reload this page.", "error"); return; }
+    const response = await fetch("/api/my/developer/sandbox", {headers:{Authorization:"Bearer "+token},cache:"no-store"});
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) { setStatus(data.error || "Sandbox access could not be verified.", "error"); return; }
+    $("resultPanel").classList.remove("hidden");
+    $("events").innerHTML = "";
+    if (!data.events || !data.events.length) $("events").textContent = "No sandbox events have been submitted yet.";
+    else data.events.forEach(item => {
+      const row = document.createElement("div"); row.className = "event";
+      const title = document.createElement("strong"); title.textContent = item.event_id + " · " + item.conversion_event;
+      const detail = document.createElement("div"); detail.textContent = item.result + " · " + new Date(item.created_at).toLocaleString();
+      row.append(title, detail); $("events").append(row);
+    });
+  }
+  $("generateSecret").addEventListener("click", () => {
+    $("testSecret").value = randomToken(32) + randomToken(16);
+    setStatus("A temporary test secret was generated. It is not saved by this page; copy it only if you need to reproduce the test from your own server.", "success");
+  });
+  $("runTest").addEventListener("click", async () => {
+    if (!token) { setStatus("Please sign in to WORKHUB before running a test.", "error"); return; }
+    const button = $("runTest"); button.disabled = true;
+    try {
+      let secret = $("testSecret").value.trim();
+      if (!secret) { secret = randomToken(32) + randomToken(16); $("testSecret").value = secret; }
+      const payload = {
+        eventId: "sbx_" + randomToken(18),
+        clickReference: "WH-SBX-" + randomToken(18),
+        conversionEvent: $("conversionEvent").value.trim()
+      };
+      const signature = await sign(secret, payload);
+      const response = await fetch("/api/my/developer/sandbox/callback-test", {
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+        body:JSON.stringify({...payload,testSecret:secret,signature})
+      });
+      const data = await response.json().catch(()=>({}));
+      $("resultPanel").classList.remove("hidden");
+      $("requestPreview").textContent = JSON.stringify({payload,signature,environment:"sandbox"}, null, 2);
+      if (!response.ok) throw new Error(data.error || "Sandbox callback test failed.");
+      setStatus("Accepted: signature verified and synthetic event recorded. Production data was not changed.", "success");
+      await loadEvents();
+    } catch (error) { setStatus(error.message || "Sandbox callback test failed.", "error"); }
+    finally { button.disabled = false; }
+  });
+  loadEvents().catch(error => setStatus(error.message || "Could not load sandbox.", "error"));
+})();
+</script>
+</body>
+</html>
