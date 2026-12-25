@@ -33,3 +33,8 @@ This stage adds an explicit launch-control record for each approved campaign. A 
 - The same PATCH endpoint supports `action=pause` and `action=close`.
 
 This is a controlled launch gate, not a complete escrow or double-entry reservation ledger. A later finance stage must implement a properly reconciled, transaction-safe reserve/release ledger before WORKHUB automates any movement of funds.
+
+
+## Additional fail-closed launch condition
+
+A manual reservation reference and evidence note are not sufficient to activate traffic. The launch endpoint now checks posted campaign-finance journal entries and requires the net campaign reserve (reserve journals less release journals) to cover the full campaign budget. Because journal posting is not enabled in this phase, campaigns remain unable to go live until a separately reviewed posting workflow exists. Tracking and conversion endpoints continue to require a live launch control. This prevents a manual attestation from being mistaken for an actual financial reserve.
