@@ -5,17 +5,14 @@
  * Writes a local Markdown report only; it never mutates GitHub or production.
  */
 const fs = require("node:fs/promises");
-const { summarizeWorkflowRuns, formatWorkflowRun } = require("./report-helpers");
+const { validateReportConfig, summarizeWorkflowRuns, formatWorkflowRun } = require("./report-helpers");
 
 const owner = process.env.GITHUB_REPOSITORY_OWNER || "amjimmy254";
 const repository = process.env.GITHUB_REPOSITORY || "amjimmy254/workhub";
 const token = process.env.GITHUB_TOKEN;
 const api = process.env.GITHUB_API_URL || "https://api.github.com";
 
-if (!token) throw new Error("GITHUB_TOKEN is required");
-if (repository !== "amjimmy254/workhub") {
-  throw new Error(`Refusing to inspect out-of-scope repository: ${repository}`);
-}
+validateReportConfig({ repository, token });
 
 async function get(path) {
   const response = await fetch(`${api}/repos/${repository}${path}`, {
