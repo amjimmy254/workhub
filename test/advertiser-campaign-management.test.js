@@ -151,6 +151,22 @@ test("advertiser linking schema enforces one linked request per member",async()=
  assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS advertiser_campaign_requests_one_per_member_idx")));
 });
 
+test("advertiser workspace exposes only records linked to the authenticated member request",async()=>{
+ const calls=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("FROM advertiser_campaign_requests WHERE member_id"))return{rows:[{id:"request-1",request_reference:"WH-AD-1",business_name:"Example"}]};if(sql.includes("FROM advertiser_campaign_payments p WHERE p.request_id"))return{rows:[{status:"awaiting_payment"}]};if(sql.includes("FROM advertiser_campaigns c JOIN advertiser_campaign_payments"))return{rows:[{campaign_reference:"WH-CMP-1",status:"draft"}]};return{rows:[]};}};
+ const handler=harness(pool)["GET /api/my/advertiser-workspace"].at(-1),res=response();
+ await handler({user:{id:"member-1"}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.request.request_reference,"WH-AD-1");assert.equal(res.body.payments[0].status,"awaiting_payment");assert.equal(res.body.campaigns[0].status,"draft");
+ assert.ok(calls.every(x=>x.params[0]==="member-1"||x.params[0]==="request-1"));
+ assert.match(calls[0].sql,/member_id=\$1/);assert.match(calls[2].sql,/c.request_id=\$1/);
+});
+test("advertiser workspace returns empty state when no request is linked",async()=>{
+ const pool={query:async()=>({rows:[]})};
+ const handler=harness(pool)["GET /api/my/advertiser-workspace"].at(-1),res=response();
+ await handler({user:{id:"member-without-request"}},res);
+ assert.deepEqual(res.body,{request:null,payments:[],campaigns:[]});
+});
+
 test("advertiser analytics are scoped to the linked request and include daily weekly monthly performance",async()=>{
  const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("FROM advertiser_campaign_requests WHERE member_id"))return{rowCount:1,rows:[{id:"request-1",request_reference:"WH-AD-1",business_name:"Example",status:"approved"}]};if(sql.includes("COUNT(DISTINCT c.id)::int AS campaigns"))return{rowCount:1,rows:[{campaigns:2,approved_campaigns:1,clicks:20,conversions:4,pending_conversions:1,confirmed_conversions:2,rejected_conversions:1,reversed_conversions:0,confirmed_conversion_value_kes:"500",campaign_budget_kes:"5000"}]};return{rowCount:1,rows:[{period_start:"2026-12-01",clicks:2,conversions:1,confirmed_conversions:1,confirmed_value_kes:"100"}]};}};
  const handler=harness(pool)["GET /api/my/advertiser-analytics"].at(-1),res=response();
