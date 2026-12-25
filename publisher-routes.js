@@ -292,7 +292,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
  
  // Date-bounded, publisher-owned placement report. This is read-only and does not create liabilities.
  app.get("/api/my/publisher-performance-report",auth,async(req,res)=>{
-  const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
   const today=new Date().toISOString().slice(0,10);
   const defaultFrom=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
   const from=String(req.query.from||defaultFrom).trim(),to=String(req.query.to||today).trim();
