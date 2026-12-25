@@ -76,6 +76,7 @@ test("verified member can link only the newest unlinked publisher application ma
  assert.match(calls[0].sql,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(calls[0].sql,/member_id IS NULL/);
  assert.match(calls[0].sql,/ORDER BY created_at DESC LIMIT 1/);
+ assert.match(calls[0].sql,/NOT EXISTS \(SELECT 1 FROM publisher_applications WHERE member_id=\$1\)/);
 });
 test("publisher application status is scoped to the authenticated member",async()=>{
  let params;
@@ -85,3 +86,5 @@ test("publisher application status is scoped to the authenticated member",async(
  assert.deepEqual(params,["member-2"]);
  assert.equal(res.body.application,null);
 });
+
+test("publisher linking schema enforces one linked application per member",async()=>{\n const {ensurePublisherSchema}=require("../publisher-routes");\n const statements=[];\n await ensurePublisherSchema({query:async(sql)=>{statements.push(sql);return{rowCount:0,rows:[]};}});\n assert.ok(statements.some(sql=>sql.includes("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx")));\n});\n
