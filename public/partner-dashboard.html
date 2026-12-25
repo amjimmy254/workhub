@@ -465,7 +465,8 @@ async function loadAdvertiserDeveloperAccess(){
   const d=await api("/api/my/developer/credentials"),select=$("advertiserCredentialCampaign"),eligible=d.eligibleCampaigns||[];
   select.replaceChildren(new Option(eligible.length?"Choose an eligible campaign":"No campaign currently eligible",""));
   eligible.forEach(x=>select.append(new Option(x.campaign_name+" · "+x.campaign_reference,x.campaign_reference)));
-  $("issueAdvertiserCredential").disabled=!eligible.length;
+  $("issueAdvertiserCredential").disabled=!select.value;
+  select.onchange=()=>{$("issueAdvertiserCredential").disabled=!select.value;};
   status.textContent=eligible.length?"Campaign eligibility has been verified by WORKHUB.":"No campaign currently meets every production credential requirement.";
   const list=$("advertiserCredentialList");list.replaceChildren();
   if(!(d.credentials||[]).length)list.append(cell("p","No production credentials have been issued."));
