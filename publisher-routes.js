@@ -13,6 +13,8 @@ async function ensurePublisherSchema(pool){
    property_type text NOT NULL CHECK(property_type IN ('website','mobile_app','website_and_app','other')),
    website_url text,
    app_store_url text,
+   platform_details text,
+   integration_method text,
    traffic_sources text NOT NULL,
    target_countries text NOT NULL,
    monthly_visits_range text NOT NULL,
@@ -29,6 +31,8 @@ async function ensurePublisherSchema(pool){
   )
  `);
  await pool.query("ALTER TABLE publisher_applications ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members(id) ON DELETE SET NULL");
+ await pool.query("ALTER TABLE publisher_applications ADD COLUMN IF NOT EXISTS platform_details text");
+ await pool.query("ALTER TABLE publisher_applications ADD COLUMN IF NOT EXISTS integration_method text");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_member_created_idx ON publisher_applications(member_id,created_at DESC)");
  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS publisher_applications_one_per_member_idx ON publisher_applications(member_id) WHERE member_id IS NOT NULL");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_applications_status_created_idx ON publisher_applications(status,created_at DESC)");
@@ -50,6 +54,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
    const clean=(v,max)=>String(v||"").trim().replace(/\s+/g," ").slice(0,max);
    const publisherName=clean(b.publisherName,140),contactName=clean(b.contactName,120),email=clean(b.email,254).toLowerCase();
    const phone=clean(b.phone,22),propertyType=clean(b.propertyType,30),website=clean(b.websiteUrl,500),appStore=clean(b.appStoreUrl,500);
+   const platformDetails=String(b.platformDetails||"").trim().slice(0,2000),integrationMethod=clean(b.integrationMethods,30);
    const traffic=String(b.trafficSources||"").trim().slice(0,1500),countries=String(b.targetCountries||"").trim().slice(0,500);
    const visits=clean(b.monthlyVisitsRange,30),audience=String(b.audienceDescription||"").trim().slice(0,2000);
    const placement=String(b.placementDescription||"").trim().slice(0,2000),incentive=clean(b.incentiveTraffic,20);
@@ -61,7 +66,9 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
    if(phone&&!/^\+?[0-9 ()-]{8,22}$/.test(phone))return json(res,{error:"Enter a valid phone number or leave it blank."},400);
    if(!["website","mobile_app","website_and_app","other"].includes(propertyType))return json(res,{error:"Choose the type of publisher property."},400);
    if(!validHttps(website)||!validHttps(appStore)||!validHttps(privacy))return json(res,{error:"Website, app-store and privacy-policy links must use HTTPS."},400);
-   if(!website&&!appStore)return json(res,{error:"Provide a website or app-store listing for review."},400);
+   if(!website&&!appStore)return json(res,{error:"Provide a live website, product page, app-store listing or demo URL for review."},400);
+   if(platformDetails.length<20)return json(res,{error:"Describe your platform and where the offerwall or campaign would appear."},400);
+   if(integrationMethod&&!["hosted_wall","webview","sdk","api_postback","multiple"].includes(integrationMethod))return json(res,{error:"Choose a valid integration preference or leave it as not sure."},400);
    if(traffic.length<10||countries.length<2||!["under_1k","1k_10k","10k_50k","50k_250k","250k_plus","unknown"].includes(visits)||audience.length<20||placement.length<20)return json(res,{error:"Complete the traffic sources, countries, audience and placement details."},400);
    if(!["no","yes","not_sure"].includes(incentive))return json(res,{error:"Tell us whether your traffic is incentivized."},400);
    if(!ownership||!consent)return json(res,{error:"Confirm property ownership and consent to application review."},400);
@@ -69,8 +76,8 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
    if(recent.rowCount)return json(res,{error:"An application from this email was already received in the last 24 hours."},409);
    const reference="WH-PUB-"+crypto.randomBytes(5).toString("hex").toUpperCase();
    await pool.query(
-    "INSERT INTO publisher_applications(application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,true)",
-    [reference,publisherName,contactName,email,phone||null,propertyType,website||null,appStore||null,traffic,countries,visits,audience,placement,incentive,privacy||null]
+    "INSERT INTO publisher_applications(application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,true)",
+    [reference,publisherName,contactName,email,phone||null,propertyType,website||null,appStore||null,platformDetails,integrationMethod||null,traffic,countries,visits,audience,placement,incentive,privacy||null]
    );
    return json(res,{reference,message:"Your publisher application has been received for manual review. This does not create a publisher account or authorize campaign traffic."},201);
   }catch(e){
@@ -105,7 +112,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json}){
  });
  app.get("/api/admin/publisher/applications",auth,admin,async(req,res)=>{
   try{
-   const r=await pool.query("SELECT id,application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed,status,admin_notes,created_at,updated_at FROM publisher_applications ORDER BY created_at DESC LIMIT 200");
+   const r=await pool.query("SELECT id,application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed,status,admin_notes,created_at,updated_at FROM publisher_applications ORDER BY created_at DESC LIMIT 200");
    return json(res,{applications:r.rows});
   }catch(e){
    console.error("WORKHUB_PUBLISHER_QUEUE_FAILED",{code:e?.code||"UNKNOWN"});
