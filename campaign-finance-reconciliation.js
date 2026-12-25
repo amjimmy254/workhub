@@ -17,7 +17,7 @@ function classifyCampaignFinanceRows(rows) {
     const campaignBudget = asBigInt(row.campaign_budget_kes);
     const gross = asBigInt(row.fund_gross_amount);
     const netReserved = asBigInt(row.net_posted_reserved_kes);
-    const hasFund = Boolean(row.payment_business_fund_id && row.campaign_funding_id && row.fund_external_reference);
+    const hasFund = Boolean(row.campaign_funding_id && row.fund_external_reference);
 
     if (row.payment_status === "funded" && !row.payment_business_fund_id) {
       add("funded_invoice_missing_fund_id", "critical", "Provider-confirmed funded invoice has no linked business-fund ID.");
@@ -25,7 +25,7 @@ function classifyCampaignFinanceRows(rows) {
     if (row.payment_business_fund_id !== row.campaign_funding_id) {
       add("campaign_fund_link_mismatch", "critical", "Campaign funding ID does not match the funded invoice's business-fund ID.");
     }
-    if (!hasFund) {
+    if (!row.fund_external_reference) {
       add("business_fund_record_missing", "critical", "The campaign's linked business-fund record could not be verified.");
     } else {
       if (row.fund_external_reference !== "WHADFUNDS-" + row.payment_external_reference) {
