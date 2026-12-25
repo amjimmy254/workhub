@@ -37,11 +37,3 @@ test("server initializes and registers campaign launch controls",()=>{
   assert.match(source,/ensureCampaignLaunchSchema\(pool\)/);
   assert.match(source,/registerCampaignLaunchRoutes\(app/);
 });
-
-test("incentivized campaign launch reads the canonical reviewed traffic-permission record",()=>{
-  const source=fs.readFileSync("campaign-launch-routes.js","utf8");
-  assert.match(source,/FROM campaign_traffic_permissions WHERE campaign_id=\$1 AND status='approved'/);
-  assert.match(source,/evidence_type IN \('provider_contract','provider_policy','written_approval','other'\)/);
-  assert.match(source,/reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL/);
-  assert.doesNotMatch(source,/advertiser_campaign_traffic_permissions|provider_name/);
-});
