@@ -130,6 +130,53 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }
   });
 
+  // Read-only operational reporting. Confirmed conversions are not publisher payables.
+  app.get("/api/admin/advertiser/publisher-performance", auth, admin, async (req, res) => {
+    const from = String(req.query.from || "").trim();
+    const to = String(req.query.to || "").trim();
+    const campaignId = String(req.query.campaignId || "").trim();
+    const publisherId = String(req.query.publisherId || "").trim();
+    const validDate = value => !value || (/^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z")) && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value);
+    if (!validDate(from) || !validDate(to) || (from && to && from > to)) return json(res, { error: "Enter a valid date range." }, 400);
+    if ((campaignId && !/^[0-9a-f-]{36}$/i.test(campaignId)) || (publisherId && !/^[0-9a-f-]{36}$/i.test(publisherId))) return json(res, { error: "Campaign or publisher filter is invalid." }, 400);
+    try {
+      const r = await pool.query(`
+        SELECT pa.id AS publisher_application_id, pa.application_reference, pa.publisher_name,
+          c.id AS campaign_id, c.campaign_reference, c.campaign_name,
+          p.id AS placement_id, p.placement_reference, p.placement_name,
+          COUNT(DISTINCT cl.id)::bigint AS clicks,
+          COUNT(DISTINCT cv.id)::bigint AS conversions_received,
+          COUNT(DISTINCT cv.id) FILTER (WHERE cv.status='pending')::bigint AS conversions_pending,
+          COUNT(DISTINCT cv.id) FILTER (WHERE cv.status='confirmed')::bigint AS conversions_confirmed,
+          COUNT(DISTINCT cv.id) FILTER (WHERE cv.status='rejected')::bigint AS conversions_rejected,
+          COUNT(DISTINCT cv.id) FILTER (WHERE cv.status='reversed')::bigint AS conversions_reversed,
+          COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='pending'),0)::bigint AS pending_conversion_value_kes,
+          COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='confirmed'),0)::bigint AS confirmed_conversion_value_kes
+        FROM publisher_campaign_placements p
+        JOIN publisher_applications pa ON pa.id=p.publisher_application_id
+        JOIN advertiser_campaigns c ON c.id=p.campaign_id
+        LEFT JOIN campaign_clicks cl ON cl.placement_id=p.id
+          AND ($1::date IS NULL OR cl.clicked_at >= $1::date)
+          AND ($2::date IS NULL OR cl.clicked_at < ($2::date + interval '1 day'))
+        LEFT JOIN campaign_conversions cv ON cv.placement_id=p.id AND cv.click_id=cl.id
+        WHERE ($3::uuid IS NULL OR c.id=$3::uuid)
+          AND ($4::uuid IS NULL OR pa.id=$4::uuid)
+        GROUP BY pa.id,pa.application_reference,pa.publisher_name,c.id,c.campaign_reference,c.campaign_name,p.id,p.placement_reference,p.placement_name
+        ORDER BY clicks DESC, conversions_received DESC, p.created_at DESC
+        LIMIT 500
+      `, [from || null, to || null, campaignId || null, publisherId || null]);
+      return json(res, {
+        rows: r.rows,
+        reportingOnly: true,
+        financialBalancesChanged: false,
+        note: "Confirmed conversion value is a tracking metric only. It is not a publisher payable, settlement instruction or member wallet credit."
+      });
+    } catch (e) {
+      console.error("WORKHUB_PUBLISHER_PERFORMANCE_REPORT_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Publisher performance report is temporarily unavailable." }, 503);
+    }
+  });
+
   app.get("/r/:token", clickLimit, async (req, res) => {
     try {
       const token = String(req.params.token || "");
