@@ -7,7 +7,7 @@ test("admin workspace exposes publisher network operations without financial mut
  assert.match(source,/Publisher network operations/);
  assert.match(source,/\/api\/admin\/advertiser\/placements/);
  assert.match(source,/\/api\/admin\/advertiser\/launch-controls/);
- assert.match(source,/\/api\/admin\/advertiser\/publisher-performance/);
+ assert.match(source,/\/api\/admin\/advertiser\/publisher-performance/);\n assert.match(source,/\/api\/admin\/advertiser\/conversions/);\n assert.match(source,/Save validation/);
  assert.match(source,/Record reservation evidence/);
  assert.match(source,/Approve launch \(second admin\)/);
  assert.match(source,/does not move money/);
