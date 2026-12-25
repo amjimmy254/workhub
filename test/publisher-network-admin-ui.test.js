@@ -28,3 +28,13 @@ test("publisher network UI keeps launch approval and finance attestation as sepa
  assert.match(source,/different administrator must have confirmed reservation evidence/);
  assert.match(source,/reporting only; confirmed conversion value is not a payable or wallet credit/i);
 });
+
+test("admin publisher review includes explicit workspace access activation controls",()=>{
+ const source=fs.readFileSync("public/owner/admin-workspace.js","utf8");
+ assert.match(source,/Publisher workspace access/);
+ assert.match(source,/\/api\/admin\/publisher\/workspace-access/);
+ assert.match(source,/approved_property_count/);
+ assert.match(source,/Enable Publisher workspace/);
+ assert.match(source,/Suspend access/);
+ assert.match(source,/Each campaign and integration still requires separate approval/);
+});
