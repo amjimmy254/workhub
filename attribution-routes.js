@@ -703,6 +703,126 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     }
   });
 
+  app.get("/api/my/campaign-earning-preview", auth, async (req, res) => {
+    try {
+      const memberId = req.user?.id;
+      if (!memberId) return json(res, { error: "Sign in to view your campaign activity preview." }, 401);
+
+      const memberSummary = await pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE cv.status='pending')::int AS pending_conversions,
+          COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
+          COUNT(*) FILTER (WHERE cv.status='rejected')::int AS rejected_conversions,
+          COUNT(*) FILTER (WHERE cv.status='reversed')::int AS reversed_conversions,
+          COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='confirmed'),0)::text AS confirmed_conversion_value_kes
+        FROM campaign_conversions cv
+        LEFT JOIN campaign_clicks cl ON cl.id=cv.click_id
+        WHERE COALESCE(cv.member_id,cl.member_id)=$1
+      `, [memberId]);
+      const memberCampaigns = await pool.query(`
+        SELECT c.campaign_reference,c.campaign_name,
+          COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
+          COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='confirmed'),0)::text AS confirmed_conversion_value_kes,
+          COUNT(*) FILTER (WHERE cv.status='pending')::int AS pending_conversions
+        FROM campaign_conversions cv
+        JOIN advertiser_campaigns c ON c.id=cv.campaign_id
+        LEFT JOIN campaign_clicks cl ON cl.id=cv.click_id
+        WHERE COALESCE(cv.member_id,cl.member_id)=$1
+        GROUP BY c.id
+        ORDER BY MAX(cv.received_at) DESC
+        LIMIT 25
+      `, [memberId]);
+
+      const publisherApplication = await pool.query(`
+        SELECT a.id,a.application_reference,a.status,
+          x.status AS access_status,
+          EXISTS(SELECT 1 FROM publisher_properties p
+            WHERE p.application_id=a.id AND p.member_id=a.member_id
+              AND p.verification_status='verified' AND p.review_status='approved') AS has_approved_property
+        FROM publisher_applications a
+        LEFT JOIN publisher_workspace_access x
+          ON x.application_id=a.id AND x.member_id=a.member_id
+        WHERE a.member_id=$1
+        ORDER BY a.created_at DESC
+        LIMIT 1
+      `, [memberId]);
+
+      let publisher = {
+        available: false,
+        status: "not_linked",
+        applicationReference: null,
+        summary: null,
+        campaigns: []
+      };
+      if (publisherApplication.rowCount) {
+        const appRow = publisherApplication.rows[0];
+        const eligible = appRow.status === "approved" &&
+          appRow.access_status === "active" && appRow.has_approved_property === true;
+        publisher.status = eligible ? "available" :
+          appRow.status !== "approved" ? "application_review" :
+          appRow.access_status !== "active" ? "workspace_access_required" : "property_review_required";
+        publisher.applicationReference = appRow.application_reference;
+        if (eligible) {
+          const [summary, campaigns] = await Promise.all([
+            pool.query(`
+              SELECT
+                COUNT(*) FILTER (WHERE cv.status='pending')::int AS pending_conversions,
+                COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
+                COUNT(*) FILTER (WHERE cv.status='rejected')::int AS rejected_conversions,
+                COUNT(*) FILTER (WHERE cv.status='reversed')::int AS reversed_conversions,
+                COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='confirmed'),0)::text AS confirmed_conversion_value_kes
+              FROM publisher_campaign_placements p
+              JOIN campaign_conversions cv ON cv.placement_id=p.id
+              WHERE p.publisher_application_id=$1
+            `, [appRow.id]),
+            pool.query(`
+              SELECT c.campaign_reference,c.campaign_name,
+                COUNT(*) FILTER (WHERE cv.status='confirmed')::int AS confirmed_conversions,
+                COALESCE(SUM(cv.reward_amount_kes) FILTER (WHERE cv.status='confirmed'),0)::text AS confirmed_conversion_value_kes,
+                COUNT(*) FILTER (WHERE cv.status='pending')::int AS pending_conversions
+              FROM publisher_campaign_placements p
+              JOIN advertiser_campaigns c ON c.id=p.campaign_id
+              JOIN campaign_conversions cv ON cv.placement_id=p.id
+              WHERE p.publisher_application_id=$1
+              GROUP BY c.id
+              ORDER BY MAX(cv.received_at) DESC
+              LIMIT 25
+            `, [appRow.id])
+          ]);
+          publisher = {
+            available: true,
+            status: "available",
+            applicationReference: appRow.application_reference,
+            summary: summary.rows[0] || {},
+            campaigns: campaigns.rows
+          };
+        }
+      }
+
+      return json(res, {
+        previewOnly: true,
+        financialBalancesChanged: false,
+        memberWalletsChanged: false,
+        publisherPayablesCreated: false,
+        memberRewardsCreated: false,
+        settlementsCreated: false,
+        member: {
+          summary: memberSummary.rows[0] || {},
+          campaigns: memberCampaigns.rows
+        },
+        publisher,
+        definitions: {
+          confirmedConversionValue: "Gross reward value attached to confirmed advertiser conversion events. It is not the member's allocated share, a publisher payable, a wallet balance, an invoice or proof of cash settlement.",
+          pendingConversions: "Pending events are awaiting review and are excluded from confirmed conversion value.",
+          allocation: "No publisher/member split or distributable amount is calculated because the accounting base, fee treatment and publisher-specific member agreements require written approval."
+        }
+      });
+    } catch (e) {
+      console.error("WORKHUB_CAMPAIGN_EARNING_PREVIEW_FAILED", { code: e?.code || "UNKNOWN" });
+      return json(res, { error: "Campaign activity preview is temporarily unavailable.", previewOnly: true }, 503);
+    }
+  });
+
   app.get("/api/admin/advertiser/conversions", auth, admin, async (req, res) => {
     try {
       const r = await pool.query("SELECT v.id,v.advertiser_event_id,v.conversion_event,v.reward_amount_kes,v.status,v.validation_note,v.received_at,c.campaign_reference,c.campaign_name,p.placement_reference,pa.publisher_name FROM campaign_conversions v JOIN advertiser_campaigns c ON c.id=v.campaign_id JOIN publisher_campaign_placements p ON p.id=v.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id ORDER BY v.received_at DESC LIMIT 300");
