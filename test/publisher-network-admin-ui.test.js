@@ -1,0 +1,23 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+
+test("admin workspace exposes publisher network operations without financial mutation controls",()=>{
+ const source=fs.readFileSync("public/owner/admin-workspace.js","utf8");
+ assert.match(source,/Publisher network operations/);
+ assert.match(source,/\/api\/admin\/advertiser\/placements/);
+ assert.match(source,/\/api\/admin\/advertiser\/launch-controls/);
+ assert.match(source,/\/api\/admin\/advertiser\/publisher-performance/);
+ assert.match(source,/Record reservation evidence/);
+ assert.match(source,/Approve launch \(second admin\)/);
+ assert.match(source,/does not move money/);
+ assert.doesNotMatch(source,/wallet_transactions|UPDATE wallets|PalPluss payout/);
+});
+
+test("publisher network UI keeps launch approval and finance attestation as separate actions",()=>{
+ const source=fs.readFileSync("public/owner/admin-workspace.js","utf8");
+ assert.match(source,/action:"confirm_reservation"/);
+ assert.match(source,/action:"launch"/);
+ assert.match(source,/different administrator must have confirmed reservation evidence/);
+ assert.match(source,/reporting only; confirmed conversion value is not a payable or wallet credit/i);
+});
