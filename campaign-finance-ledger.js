@@ -157,12 +157,15 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   // Enforce allocation state transitions and immutable event evidence at DB level.
   await pool.query(`
     CREATE OR REPLACE FUNCTION workhub_guard_campaign_funding_allocation()
-    RETURNS trigger LANGUAGE plpgsql AS $
+    RETURNS trigger LANGUAGE plpgsql AS $function$
     BEGIN
       IF NEW.campaign_id <> OLD.campaign_id OR NEW.payment_id <> OLD.payment_id OR
          NEW.business_fund_id <> OLD.business_fund_id OR NEW.allocation_amount_kes <> OLD.allocation_amount_kes OR
          NEW.currency <> OLD.currency OR NEW.idempotency_key <> OLD.idempotency_key OR
-         NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+         NEW.created_by IS DISTINCT FROM OLD.created_by OR
+         (OLD.status <> 'proposed' AND NEW.approved_by IS DISTINCT FROM OLD.approved_by) OR
+         (OLD.status <> 'proposed' AND NEW.approved_at IS DISTINCT FROM OLD.approved_at) OR
+         (OLD.status <> 'allocated' AND NEW.released_at IS DISTINCT FROM OLD.released_at) THEN
         RAISE EXCEPTION 'Campaign allocation identity and amount are immutable' USING ERRCODE='55000';
       END IF;
       IF NEW.status IS DISTINCT FROM OLD.status THEN
@@ -179,15 +182,15 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
       END IF;
       RETURN NEW;
     END;
-    $;
+    $function$;
   `);
   await pool.query("DROP TRIGGER IF EXISTS campaign_funding_allocation_guard ON campaign_funding_allocations");
   await pool.query(`CREATE TRIGGER campaign_funding_allocation_guard BEFORE UPDATE ON campaign_funding_allocations FOR EACH ROW EXECUTE FUNCTION workhub_guard_campaign_funding_allocation()`);
   await pool.query(`
     CREATE OR REPLACE FUNCTION workhub_prevent_campaign_allocation_event_mutation()
-    RETURNS trigger LANGUAGE plpgsql AS $
+    RETURNS trigger LANGUAGE plpgsql AS $function$
     BEGIN RAISE EXCEPTION 'Campaign allocation events are append-only' USING ERRCODE='55000'; END;
-    $;
+    $function$;
   `);
   await pool.query("DROP TRIGGER IF EXISTS campaign_funding_allocation_event_immutable ON campaign_funding_allocation_events");
   await pool.query(`CREATE TRIGGER campaign_funding_allocation_event_immutable BEFORE UPDATE OR DELETE ON campaign_funding_allocation_events FOR EACH ROW EXECUTE FUNCTION workhub_prevent_campaign_allocation_event_mutation()`);
