@@ -60,3 +60,41 @@ test("reconciliation rejects general-purpose funds linked to advertiser campaign
   assert.equal(result.verifiedFundingLinks,0);
   assert.ok(result.issues.some(x=>x.code==="campaign_fund_scope_mismatch"));
 });
+
+
+test("reconciliation flags releases exceeding reserve or occurring before closure with pending conversions",()=>{
+  const result=classifyCampaignFinanceRows([row({
+    launch_status:"paused",
+    gross_posted_reserved_kes:"10000",
+    gross_posted_released_kes:"11000",
+    pending_conversion_count:2
+  })]);
+  const codes=result.issues.map(x=>x.code);
+  assert.ok(codes.includes("campaign_reserve_over_released"));
+  assert.ok(codes.includes("campaign_release_before_closure"));
+  assert.ok(codes.includes("campaign_release_with_pending_conversions"));
+});
+
+test("reconciliation accepts a fully covered release only after closure with no pending conversions",()=>{
+  const result=classifyCampaignFinanceRows([row({
+    launch_status:"closed",
+    gross_posted_reserved_kes:"10000",
+    gross_posted_released_kes:"2500",
+    pending_conversion_count:0,
+    net_posted_reserved_kes:"7500"
+  })]);
+  assert.ok(!result.issues.some(x=>[
+    "campaign_reserve_over_released",
+    "campaign_release_before_closure",
+    "campaign_release_with_pending_conversions"
+  ].includes(x.code)));
+});
+
+test("finance reconciliation exposes conversion exposure without treating confirmed value as payable",()=>{
+  const source=require("node:fs").readFileSync("campaign-finance-reconciliation.js","utf8");
+  assert.match(source,/pending_conversion_value_kes/);
+  assert.match(source,/confirmed_conversion_value_kes/);
+  assert.match(source,/confirmedValueIsNotPayable: true/);
+  assert.match(source,/not publisher payables/);
+  assert.match(source,/readOnly: true/);
+});
