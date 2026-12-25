@@ -44,16 +44,16 @@ Every guide must clearly label prerequisites and distinguish test examples from 
 
 ### 2. Credential lifecycle
 
-Before implementing self-service API credentials:
-- Generate high-entropy secrets with a cryptographically secure generator.
-- Display a newly generated secret once only.
-- Store only a one-way hash or use a dedicated secrets manager; never store plaintext secrets in application tables or logs.
-- Scope credentials to one partner, property and permitted capability.
-- Support revoke, rotate, expiry, last-used metadata and audit history.
-- Enforce rate limits and constant-time signature comparison.
-- Never expose provider secrets or internal WORKHUB secrets to partner accounts.
+The production credential manager is implemented for approved advertiser accounts. Issuance remains disabled until the encryption key is configured on the production service.
 
-Do not create or expose credentials until the relevant partner, property, campaign and integration have passed their separate approval gates.
+- Configure `WORKHUB_CREDENTIAL_ENCRYPTION_KEY` as a randomly generated, base64-encoded 32-byte key in the production secret store. Keep it outside source control and never share it with advertisers.
+- Secrets are generated with a cryptographically secure random generator and encrypted at rest using AES-256-GCM. A SHA-256 verifier is also stored. The plaintext secret is returned only in the issuance response; list/read endpoints never return it.
+- Each credential is scoped to one campaign and the fixed `conversion:write` capability.
+- Issuance requires an approved advertiser application, approved campaign, funded payment, live launch control, current campaign dates, an approved publisher placement, required traffic-permission approval, and posted reserve journals covering the full campaign budget.
+- Credentials expire after 365 days. Issuing a replacement revokes the previous active credential for that campaign. Advertisers can revoke credentials immediately from the developer centre.
+- The callback uses `x-workhub-key-id` plus the existing `x-workhub-signature` HMAC-SHA256 header. The signing secret is never sent in the request.
+- Revoked, expired, unknown or out-of-scope credentials are rejected. Signature checks use constant-time comparison, and callbacks are restricted to the credential's campaign.
+- Legacy shared-secret callbacks remain supported during migration. New integrations should use scoped credentials only.
 
 ### 3. Non-production callback tester
 
