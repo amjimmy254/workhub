@@ -9,7 +9,7 @@ const greenTask = {
   risk: "Green",
   problem: "Improve help-page heading clarity.",
   outcome: "Headings are descriptive and ordered.",
-  scope: "Help page copy only; no account or payment areas.",
+  scope: "Help page copy only; no sensitive areas.",
   validation: "Run npm test and inspect the rendered page.",
   safetyConfirmed: true,
 };
