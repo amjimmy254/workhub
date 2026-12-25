@@ -392,7 +392,7 @@ $("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
 let publisherDetailedReportRows=[];
 function publisherReportCsvCell(value){
  const raw=String(value??"");
- const safe=/^[=+@\\-\\t\\r]/.test(raw)?"'"+raw:raw;
+ const safe=/^[=+@\-\t\r]/.test(raw)?"'"+raw:raw;
  return '"'+safe.replace(/"/g,'""')+'"';
 }
 async function loadPublisherDetailedReport(){
@@ -429,7 +429,7 @@ $("exportPublisherDetailedReport").addEventListener("click",()=>{
  ];
  const lines=[columns.map(x=>publisherReportCsvCell(x[0])).join(","),
   ...publisherDetailedReportRows.map(row=>columns.map(x=>publisherReportCsvCell(row[x[1]])).join(","))];
- const blob=new Blob(["\\uFEFF"+lines.join("\\r\\n")],{type:"text/csv;charset=utf-8;"});
+ const blob=new Blob(["\uFEFF"+lines.join("\r\\n")],{type:"text/csv;charset=utf-8;"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="workhub-publisher-placement-report.csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
 });
