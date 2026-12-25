@@ -162,6 +162,11 @@ footer{padding-bottom:16px}
 <div id="advertiserWorkspace" class="analytics-subpanel hidden">
  <h3>Your campaign workspace</h3><p id="advertiserWorkspaceStatus" class="message" aria-live="polite"></p>
  <div id="advertiserRequestDetails" class="property-item"></div>
+ <section class="advertiser-readiness" aria-labelledby="advertiserReadinessTitle">
+  <h4 id="advertiserReadinessTitle">Campaign readiness and next steps</h4>
+  <p>These checks explain the current workflow. They do not approve, fund or launch a campaign.</p>
+  <ol id="advertiserReadinessList" class="advertiser-readiness-list"></ol>
+ </section>
  <h3>Invoices and funding</h3><div id="advertiserPaymentList"></div>
  <section id="advertiserCampaignBuilder" class="property-item hidden" aria-labelledby="campaignBuilderTitle">
   <h3 id="campaignBuilderTitle">Prepare a campaign brief</h3>
@@ -662,6 +667,16 @@ function renderAdvertiserWorkspace(data){
  details.append(cell("p","Target audience: "+request.target_audience));
  details.append(cell("p","Proposed budget: "+money(request.proposed_budget_kes)+" · Requested start: "+(request.target_start_date||"Not set")));
  if(request.admin_notes)details.append(cell("p","WORKHUB review note: "+request.admin_notes));
+ const readiness=$("advertiserReadinessList");readiness.replaceChildren();
+ const campaigns=data.campaigns||[],payments=data.payments||[];
+ const hasFunded=payments.some(p=>p.status==="funded"),hasCampaign=campaigns.length>0;
+ const readinessSteps=[
+  ["Advertiser request",request.status==="approved"?"complete":request.status==="declined"?"blocked":request.status==="reviewing"||request.status==="quoted"?"active":"waiting",request.status==="approved"?"Your advertiser request is approved.":request.status==="declined"?"Review the decision note and contact support if you need clarification.":"WORKHUB must review the business and campaign enquiry before setup can proceed."],
+  ["Agreed scope and invoice",hasFunded?"complete":payments.length?"active":"waiting",hasFunded?"A provider-confirmed funded invoice is recorded.":payments.length?"An invoice exists, but payment is not yet confirmed as funded.":"WORKHUB will confirm scope and pricing before issuing an invoice. Do not pay using an unofficial request."],
+  ["Campaign brief and review",campaigns.some(c=>c.status==="approved")?"complete":hasCampaign?"active":"waiting",campaigns.some(c=>c.status==="approved")?"At least one campaign brief is approved; launch checks remain separate.":hasCampaign?"Your campaign brief is awaiting review or needs changes. Check the campaign review note below.":"Prepare a campaign brief after the advertiser request is approved and a funded invoice is confirmed."],
+  ["Launch and placement permissions","waiting","Campaign approval, full funding reserve, launch controls, and any required placement or provider permissions must all be satisfied before traffic begins."]
+ ];
+ for(const [label,state,description] of readinessSteps){const li=document.createElement("li");li.className="readiness-"+state;const head=document.createElement("strong");head.textContent=label+" · "+({complete:"Complete",active:"In progress",blocked:"Action needed",waiting:"Not started"}[state]);const p=document.createElement("p");p.textContent=description;li.append(head,p);readiness.append(li);}
  const paymentRoot=$("advertiserPaymentList");paymentRoot.replaceChildren();
  const paymentSelect=$("campaignPaymentId");paymentSelect.replaceChildren();
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a funded invoice";paymentSelect.append(placeholder);
