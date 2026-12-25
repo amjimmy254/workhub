@@ -141,7 +141,7 @@ test("advertiser delivery logs are authenticated, approved-account scoped and re
  assert.match(source,/advertiser_campaign_requests WHERE member_id=\$1/);
  assert.match(source,/WHERE l\.advertiser_request_id=\$1/);
  assert.match(source,/event_reference text NOT NULL/);
- assert.match(source,/sha256\)\.update\(String\(eventId/);
+ assert.match(source,/createHash\("sha256"\)\.update\(String\(eventId/);
  assert.match(source,/DELETE FROM advertiser_webhook_delivery_logs WHERE created_at < now\(\) - interval '90 days'/);
  assert.doesNotMatch(source,/request_body|raw_ip|signature_header|secret_value/i);
 });
