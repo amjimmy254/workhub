@@ -25,7 +25,7 @@ test("tracking and conversion routes require a live campaign launch control",()=
   const source=fs.readFileSync("attribution-routes.js","utf8");
   assert.equal((source.match(/JOIN campaign_launch_controls lc ON lc\.campaign_id=c\.id AND lc\.status='live'/g)||[]).length,2);
   assert.match(source,/reserved_budget_kes>=c\.budget_kes/);
-  assert.match(source,/Campaign serving is not enabled/);
+  assert.match(source,/This campaign link is unavailable/);
 });
 
 test("server initializes and registers campaign launch controls",()=>{
