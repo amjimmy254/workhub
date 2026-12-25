@@ -72,6 +72,7 @@ async function ensureAttributionSchema(pool) {
   )`);
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_owner_created_idx ON advertiser_webhook_delivery_logs(advertiser_request_id,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_webhook_delivery_logs_retention_idx ON advertiser_webhook_delivery_logs(created_at)");
+  await pool.query("DELETE FROM advertiser_webhook_delivery_logs WHERE created_at < now() - interval '90 days'");
 
 
   await pool.query(`
