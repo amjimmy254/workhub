@@ -64,3 +64,23 @@ test("approved tracking and conversion review never write to member wallets", ()
   assert.match(source, /status: "pending"/);
   assert.match(source, /publisher payable or cash ledger was changed/);
 });
+
+test("publisher performance report is admin-only, read-only and excludes payout side effects", () => {
+  const source = fs.readFileSync("attribution-routes.js", "utf8");
+  assert.match(source, /\/api\/admin\/advertiser\/publisher-performance/);
+  assert.match(source, /auth, admin/);
+  assert.match(source, /COUNT\(DISTINCT cl\.id\)/);
+  assert.match(source, /conversions_pending/);
+  assert.match(source, /conversions_confirmed/);
+  assert.match(source, /confirmed_conversion_value_kes/);
+  assert.match(source, /financialBalancesChanged: false/);
+  assert.match(source, /not a publisher payable, settlement instruction or member wallet credit/);
+  assert.doesNotMatch(source, /UPDATE wallets|INSERT INTO wallet_transactions|payment_transactions/);
+});
+
+test("publisher performance report validates date and UUID filters", () => {
+  const source = fs.readFileSync("attribution-routes.js", "utf8");
+  assert.match(source, /Enter a valid date range/);
+  assert.match(source, /Campaign or publisher filter is invalid/);
+  assert.match(source, /LIMIT 500/);
+});
