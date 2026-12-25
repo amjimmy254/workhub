@@ -250,6 +250,7 @@ footer{padding-bottom:16px}
   <h3>Advertiser performance</h3>
   <div id="advertiserAnalyticsStatus" class="message" aria-live="polite">Loading advertiser analytics…</div>
   <div id="advertiserAnalyticsMetrics" class="analytics-metrics"></div>
+  <div id="advertiserAnalyticsInterpretation" class="analytics-interpretation" role="status" aria-live="polite"></div>
   <div class="analytics-periods" role="group" aria-label="Advertiser reporting period">
    <button type="button" data-analytics-kind="advertiser" data-period="daily" aria-pressed="false">Daily</button>
    <button type="button" data-analytics-kind="advertiser" data-period="weekly" aria-pressed="false">Weekly</button>
@@ -413,6 +414,16 @@ function renderAnalytics(kind,period="monthly"){
  const metricRoot=$(prefix+"AnalyticsMetrics");metricRoot.replaceChildren();metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));metricRoot.append(box);});
  const rows=data.periods?.[period]||[];
  analyticsTable(prefix+"AnalyticsTable",[{key:"period_start",label:period==="daily"?"Date":period==="weekly"?"Week starting":"Month"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],rows);
+ if(kind==="advertiser"){
+  const explanation=$("advertiserAnalyticsInterpretation");
+  const clicks=Number(summary.clicks||0),conversions=Number(summary.conversions||0),confirmed=Number(summary.confirmed_conversions||0),pending=Number(summary.pending_conversions||0),rejected=Number(summary.rejected_conversions||0),reversed=Number(summary.reversed_conversions||0);
+  explanation.replaceChildren();
+  const heading=document.createElement("strong");heading.textContent=clicks===0?"No tracked click activity recorded yet":"How to read these figures";
+  const body=document.createElement("p");
+  body.textContent=clicks===0?"No tracked clicks have been recorded for the selected account yet. This is not an estimate of audience reach or impressions. Once approved placements record clicks, conversion activity will appear here.":"Clicks are recorded visits through WORKHUB tracking links. Conversions include "+conversions+" recorded events: "+confirmed+" confirmed, "+pending+" pending validation, "+rejected+" rejected and "+reversed+" reversed. Only confirmed conversion value is included in the confirmed-value metric.";
+  const caution=document.createElement("p");caution.textContent="Confirmed conversion value is a campaign reporting measure, not proof of money collected, a refund, publisher settlement or an amount payable to you. WORKHUB does not estimate impressions or click-through rates.";
+  explanation.append(heading,body,caution);
+ }
  const campaigns=data.campaigns||[];
  const cols=kind==="publisher"?[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Placement status"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"pending_conversions",label:"Pending"},{key:"rejected_conversions",label:"Rejected"},{key:"reversed_conversions",label:"Reversed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}]:[{key:"campaign_name",label:"Campaign"},{key:"status",label:"Status"},{key:"campaign_model",label:"Model"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}];
  analyticsTable(prefix+"CampaignTable",cols,campaigns);

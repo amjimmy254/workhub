@@ -150,3 +150,9 @@
 .advertiser-campaign-review{display:block}
 .advertiser-campaign-review .advertiser-review-note{margin:9px 0!important;padding:10px 12px;border-left:3px solid #bd8750;border-radius:7px;background:#fff8ef;color:#6e5437!important;font-size:12px!important;line-height:1.6}
 .advertiser-campaign-review p{line-height:1.6}
+
+
+/* Advertiser analytics interpretation */
+.analytics-interpretation{margin:12px 0 16px;padding:13px 15px;border:1px solid #dce7eb;border-radius:11px;background:#f7fafb;color:#586f7d}
+.analytics-interpretation strong{display:block;color:#304b5a;font-size:12px}
+.analytics-interpretation p{margin:6px 0 0;font-size:11px;line-height:1.65}
