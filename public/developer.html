@@ -101,7 +101,7 @@ console.log(response.status, result);</pre>
 <div id="deliveryLogs" class="muted"></div>
 </section>
 <div class="grid">
-<section class="panel"><h2>Security requirements</h2><ul><li>Use HTTPS and server-side secret storage.</li><li>Use a unique event ID for every conversion.</li><li>Retry only with the same event ID when your delivery outcome is uncertain.</li><li>Never send personal identifiers in click references or callback payloads.</li><li>Protect logs and redact secrets and signatures.</li></ul></section>
+<section class="panel"><h2>Security requirements</h2><ul><li>Use HTTPS and server-side secret storage.</li><li>Use a unique event ID for every conversion.</li><li>If a request times out or its response is lost, retry the exact same signed payload with the same event ID and click reference. WORKHUB returns the original accepted conversion for an exact replay; do not generate a new event ID for a retry.</li><li>Never send personal identifiers in click references or callback payloads.</li><li>Protect logs and redact secrets and signatures.</li></ul></section>
 <section class="panel"><h2>Before requesting activation</h2><ul><li>Complete partner and property approval.</li><li>Obtain written approval for the proposed traffic type.</li><li>Confirm campaign dates, conversion event and country rules.</li><li>Complete funding and launch-control checks.</li><li>Request secure integration provisioning from WORKHUB support.</li></ul></section>
 </div>
 <footer>WORKHUB Developer Resources · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
