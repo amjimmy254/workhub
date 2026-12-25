@@ -169,7 +169,7 @@ function verifyBitlabsCallback(req,secret) {
 }
 function bitlabsWallUrl(req) {
   const c=bitlabsConfig();
-  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("BitLabs is unavailable until publisher approval, WORKHUB credentials, and confirmation that paid-entry/deposit offers are disabled in the provider dashboard.");e.status=503;throw e;}
+  if(!c.enabled||!c.appToken||!c.appSecret){const e=new Error("This activity is not available yet. WORKHUB is completing the required checks.");e.status=503;throw e;}
   const url=new URL("https://web.bitlabs.ai/");
   url.searchParams.set("uid",String(req.user.id));
   url.searchParams.set("token",c.appToken);
@@ -208,6 +208,17 @@ function providerConnectionStatus(env = process.env) {
     theoremreach: { status: theoremreachReady ? "configured" : (!truth("WORKHUB_THEOREMREACH_APPROVED") ? "pending_approval" : (!theoremReachPolicyApproved ? "pending_policy_confirmation" : "credentials_required")), canLaunch: theoremreachReady, callbackConfigured: present("THEOREMREACH_SECRET_KEY"), message: theoremreachReady ? "Publisher, cash-redemption and combined-wall approvals are recorded." : "Unavailable until publisher approval, written cash-redemption permission and written permission to combine its surveys with other offers are recorded, with credentials configured." }
   };
 }
+
+function memberProviderConnectionStatus(env = process.env) {
+  const statuses = providerConnectionStatus(env);
+  for (const status of Object.values(statuses)) {
+    status.message = status.canLaunch
+      ? "Available. Review the activity details and terms before participating."
+      : "Not available yet. WORKHUB is completing the required checks.";
+  }
+  return statuses;
+}
+
 
 function pubscaleConfig() {
   return {
@@ -522,7 +533,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
     }
   });
 
-  app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:providerConnectionStatus()}));
+  app.get("/api/my/provider-status",auth,(req,res)=>json(res,{providers:memberProviderConnectionStatus()}));
 
   app.get("/api/my/bitlabs-wall",auth,(req,res)=>{
     try{return json(res,{provider:"BitLabs",url:bitlabsWallUrl(req)});}
@@ -870,4 +881,4 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   });
 }
 
-module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus,cpagripConfig,cpagripEventId,verifyCpagripPostback};
+module.exports = {ensureProviderSchema,registerProviders,isSafeProviderOffer,providerConnectionStatus,memberProviderConnectionStatus,cpagripConfig,cpagripEventId,verifyCpagripPostback};

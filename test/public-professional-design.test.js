@@ -1,0 +1,31 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+function htmlFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return htmlFiles(fullPath);
+    return entry.isFile() && entry.name.endsWith(".html") ? [fullPath] : [];
+  });
+}
+
+test("every public WORKHUB page loads the shared professional design system", () => {
+  const pages = htmlFiles(path.join(__dirname, "..", "public"));
+  assert.ok(pages.length >= 20, "expected the public page inventory to be present");
+  for (const file of pages) {
+    const source = fs.readFileSync(file, "utf8");
+    assert.ok(source.includes('/professional-refresh.css'), `${file} must load the shared design system`);
+    assert.doesNotMatch(source, /http:\/\/workhub\.co\.ke/i, `${file} must not use insecure internal links`);
+  }
+});
+
+test("professional design system defines the approved light corporate palette", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "professional-refresh.css"), "utf8");
+  for (const token of ["#F3F6F8", "#3F7193", "#4B8984", "#263746"]) {
+    assert.ok(css.includes(token), `missing approved design token ${token}`);
+  }
+  assert.match(css, /prefers-reduced-motion/);
+});
