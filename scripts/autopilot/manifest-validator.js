@@ -3,7 +3,7 @@
 const { evaluateAgentTask } = require("./task-policy");
 
 const MAX_FILES = 10;
-const PROTECTED_PATH = /(^|\/)(?:\.env(?:\..*)?|\.github\/workflows|migrations?|database|db|secrets?|auth(?:entication|orization)?|accounts?|members?|wallet|ledger|payments?|withdrawals?|payouts?|providers?|callbacks?|config(?:uration)?)(?:\/|$)|(^|\/)(?:server\.js|public\/index\.html)$/i;
+const PROTECTED_PATH = /(^|\/)(?:\.env(?:\..*)?|\.github|migrations?|database|db|secrets?|auth(?:entication|orization)?|accounts?|members?|wallet|ledger|payments?|withdrawals?|payouts?|providers?|callbacks?|config(?:uration)?|admin)(?:\/|$)|(^|\/)(?:server\.js|package(?:-lock)?\.json|public\/(?:index|join|login|signup)\.html)$/i;
 
 function validateTaskManifest(manifest) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
