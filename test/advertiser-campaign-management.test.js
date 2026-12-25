@@ -107,6 +107,7 @@ test("campaign-only advertiser funds cannot enter the general task funding pool"
  const serverSource=fs.readFileSync("server.js","utf8");
  assert.match(advertiserSource,/ADD COLUMN IF NOT EXISTS funding_scope text NOT NULL DEFAULT 'general'/);
  assert.match(advertiserSource,/UPDATE business_funds bf SET funding_scope='campaign_only' FROM advertiser_campaign_payments/);
+ assert.ok(advertiserSource.includes("bf.funding_scope='campaign_only' AND bf.external_reference=('WHADFUNDS-' || p.external_reference) AND bf.gross_amount=p.reward_budget_kes"));
  assert.match(serverSource,/recorded_by,funding_scope\) VALUES\(\$1,\$2,\$3,\$3,0,\$4,\$5,'campaign_only'\)/);
  assert.match(serverSource,/WHERE id=\$1 AND funding_scope='general' FOR UPDATE/);
  assert.match(serverSource,/WHERE funding_scope='general' AND available_amount >= \$1/);
