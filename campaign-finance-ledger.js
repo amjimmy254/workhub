@@ -46,6 +46,22 @@ function validateBalancedJournal(amountKes, lines) {
   return { amountKes, debitTotalKes: debits, creditTotalKes: credits, balanced: true };
 }
 
+
+function validateJournalApproval(input) {
+  const createdBy = String(input?.createdBy || "").trim();
+  const approvedBy = String(input?.approvedBy || "").trim();
+  const approvalReference = String(input?.approvalReference || "").trim();
+  if (!createdBy || !approvedBy) throw new Error("Journal creator and independent finance approver are required.");
+  if (createdBy === approvedBy) throw new Error("The journal creator cannot approve their own journal.");
+  if (approvalReference.length < 8 || approvalReference.length > 300) {
+    throw new Error("A verifiable finance approval evidence reference is required.");
+  }
+  if (input?.status && input.status !== "draft") {
+    throw new Error("Finance approval must be recorded while the journal remains a draft.");
+  }
+  return Object.freeze({ createdBy, approvedBy, approvalReference, approved: true, financialBalancesChanged: false });
+}
+
 function validateCampaignFundingAllocation(input) {
   const paymentStatus = String(input?.paymentStatus || "");
   const campaignId = String(input?.campaignId || "").trim();
@@ -144,16 +160,92 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
       reversal_of uuid UNIQUE REFERENCES campaign_finance_journals(id) ON DELETE RESTRICT,
       memo text NOT NULL CHECK(length(memo) BETWEEN 8 AND 1000),
       created_by uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,
+      approved_by uuid REFERENCES members(id) ON DELETE RESTRICT,
+      approved_at timestamptz,
+      approval_reference text,
       posted_by uuid REFERENCES members(id) ON DELETE RESTRICT,
       created_at timestamptz NOT NULL DEFAULT now(),
       posted_at timestamptz,
       CHECK((status='posted' AND posted_by IS NOT NULL AND posted_at IS NOT NULL) OR status<>'posted'),
+      CHECK((approved_by IS NULL AND approved_at IS NULL AND approval_reference IS NULL) OR
+            (approved_by IS NOT NULL AND approved_at IS NOT NULL AND length(trim(approval_reference)) BETWEEN 8 AND 300)),
+      CHECK(approved_by IS NULL OR approved_by <> created_by),
       CHECK(reversal_of IS NULL OR journal_type IN ('publisher_payable_reversal','advertiser_refund','chargeback','manual_adjustment'))
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_campaign_idx ON campaign_finance_journals(campaign_id,created_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_fund_idx ON campaign_finance_journals(business_fund_id,created_at DESC)");
+  await pool.query("ALTER TABLE campaign_finance_journals ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES members(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE campaign_finance_journals ADD COLUMN IF NOT EXISTS approved_at timestamptz");
+  await pool.query("ALTER TABLE campaign_finance_journals ADD COLUMN IF NOT EXISTS approval_reference text");
+  await pool.query(`
+    DO $
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='campaign_finance_journal_approval_complete') THEN
+        ALTER TABLE campaign_finance_journals ADD CONSTRAINT campaign_finance_journal_approval_complete
+          CHECK((approved_by IS NULL AND approved_at IS NULL AND approval_reference IS NULL) OR
+                (approved_by IS NOT NULL AND approved_at IS NOT NULL AND length(trim(approval_reference)) BETWEEN 8 AND 300));
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='campaign_finance_journal_approval_separate') THEN
+        ALTER TABLE campaign_finance_journals ADD CONSTRAINT campaign_finance_journal_approval_separate
+          CHECK(approved_by IS NULL OR approved_by <> created_by);
+      END IF;
+    END $;
+  `);
   await pool.query("CREATE INDEX IF NOT EXISTS campaign_finance_journals_status_idx ON campaign_finance_journals(status,created_at DESC)");
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION workhub_guard_campaign_finance_journal_approval()
+    RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN
+      IF TG_OP='INSERT' THEN
+        IF NEW.status <> 'draft' OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL OR NEW.approval_reference IS NOT NULL THEN
+          RAISE EXCEPTION 'A journal must be created as an unapproved draft' USING ERRCODE='23514';
+        END IF;
+        RETURN NEW;
+      END IF;
+      IF OLD.approved_by IS NOT NULL THEN
+        IF NEW.approved_by IS DISTINCT FROM OLD.approved_by OR
+           NEW.approved_at IS DISTINCT FROM OLD.approved_at OR
+           NEW.approval_reference IS DISTINCT FROM OLD.approval_reference THEN
+          RAISE EXCEPTION 'Journal approval evidence is immutable' USING ERRCODE='55000';
+        END IF;
+        IF NEW.journal_reference IS DISTINCT FROM OLD.journal_reference OR
+           NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key OR
+           NEW.journal_type IS DISTINCT FROM OLD.journal_type OR
+           NEW.amount_kes IS DISTINCT FROM OLD.amount_kes OR
+           NEW.currency IS DISTINCT FROM OLD.currency OR
+           NEW.campaign_id IS DISTINCT FROM OLD.campaign_id OR
+           NEW.business_fund_id IS DISTINCT FROM OLD.business_fund_id OR
+           NEW.source_type IS DISTINCT FROM OLD.source_type OR
+           NEW.source_id IS DISTINCT FROM OLD.source_id OR
+           NEW.external_reference IS DISTINCT FROM OLD.external_reference OR
+           NEW.reversal_of IS DISTINCT FROM OLD.reversal_of OR
+           NEW.memo IS DISTINCT FROM OLD.memo OR
+           NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+          RAISE EXCEPTION 'Approved journal details are immutable; create a new draft' USING ERRCODE='55000';
+        END IF;
+      END IF;
+      IF OLD.approved_by IS NULL AND NEW.approved_by IS NOT NULL THEN
+        IF OLD.status <> 'draft' OR NEW.status <> 'draft' OR NEW.approved_at IS NULL OR
+           length(trim(COALESCE(NEW.approval_reference,''))) NOT BETWEEN 8 AND 300 OR
+           NEW.approved_by=NEW.created_by THEN
+          RAISE EXCEPTION 'Journal approval requires a separate approver, evidence and draft status' USING ERRCODE='23514';
+        END IF;
+      END IF;
+      IF (NEW.approved_by IS NULL) <> (NEW.approved_at IS NULL) OR
+         (NEW.approved_by IS NULL) <> (NEW.approval_reference IS NULL) THEN
+        RAISE EXCEPTION 'Journal approval evidence must be complete' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status='posted' AND (NEW.approved_by IS NULL OR NEW.approved_at IS NULL OR
+         NEW.posted_by IS NULL OR NEW.posted_at IS NULL OR NEW.posted_by=NEW.created_by) THEN
+        RAISE EXCEPTION 'Posting requires independent finance approval and a non-creator poster' USING ERRCODE='23514';
+      END IF;
+      RETURN NEW;
+    END;
+    $function$;
+  `);
+  await pool.query("DROP TRIGGER IF EXISTS campaign_finance_journal_approval_guard ON campaign_finance_journals");
+  await pool.query(`CREATE TRIGGER campaign_finance_journal_approval_guard BEFORE INSERT OR UPDATE ON campaign_finance_journals FOR EACH ROW EXECUTE FUNCTION workhub_guard_campaign_finance_journal_approval()`);
   // Campaign-specific allocations are separate from shared business_funds totals.
   // Schema only: this stage creates no allocation rows and moves no money.
   await pool.query(`
@@ -306,15 +398,17 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   await pool.query(`
     CREATE OR REPLACE FUNCTION workhub_prevent_posted_campaign_journal_mutation()
     RETURNS trigger LANGUAGE plpgsql AS $$
-    DECLARE target_id uuid; journal_status text;
+    DECLARE target_id uuid; journal_status text; journal_approver uuid;
     BEGIN
       IF TG_TABLE_NAME = 'campaign_finance_journals' THEN
         target_id := OLD.id;
       ELSE
         target_id := OLD.journal_id;
       END IF;
-      SELECT status INTO journal_status FROM campaign_finance_journals WHERE id=target_id;
-      IF journal_status = 'posted' THEN
+      SELECT status,approved_by INTO journal_status,journal_approver FROM campaign_finance_journals WHERE id=target_id;
+      IF journal_status = 'posted' OR
+         (TG_TABLE_NAME='campaign_finance_journal_lines' AND journal_approver IS NOT NULL) OR
+         (TG_TABLE_NAME='campaign_finance_journals' AND TG_OP='DELETE' AND journal_approver IS NOT NULL) THEN
         RAISE EXCEPTION 'Posted campaign finance journals are immutable; create a reversal journal'
           USING ERRCODE='55000';
       END IF;
@@ -337,4 +431,4 @@ async function ensureCampaignFinanceLedgerSchema(pool) {
   `);
 }
 
-module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateCampaignFundingAllocation, prepareCampaignAllocationPreview, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };
+module.exports = { JOURNAL_TYPES, ACCOUNT_TYPES, validateBalancedJournal, validateJournalApproval, validateCampaignFundingAllocation, prepareCampaignAllocationPreview, validateCampaignAllocationTransition, ensureCampaignFinanceLedgerSchema };

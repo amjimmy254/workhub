@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const {validateBalancedJournal,validateCampaignFundingAllocation,prepareCampaignAllocationPreview,validateCampaignAllocationTransition,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
+const {validateBalancedJournal,validateJournalApproval,validateCampaignFundingAllocation,prepareCampaignAllocationPreview,validateCampaignAllocationTransition,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
 
 test("campaign finance journal validation accepts balanced whole-KSh double entries",()=>{
   const result=validateBalancedJournal(1250,[
@@ -133,4 +133,37 @@ test("campaign allocation preview calculates remaining budgets without writing f
     allocationAmountKes:10,invoiceRewardBudgetKes:10,campaignBudgetKes:10,
     existingInvoiceAllocationsKes:-1,existingCampaignAllocationsKes:0
   }),/non-negative whole-KSh/);
+});
+
+
+test("journal approval requires an independent administrator and verifiable evidence",()=>{
+  const approval=validateJournalApproval({
+    createdBy:"admin-maker",approvedBy:"admin-checker",
+    approvalReference:"FIN-REVIEW-2026-001",status:"draft"
+  });
+  assert.equal(approval.approved,true);
+  assert.equal(approval.financialBalancesChanged,false);
+  assert.throws(()=>validateJournalApproval({
+    createdBy:"admin-maker",approvedBy:"admin-maker",
+    approvalReference:"FIN-REVIEW-2026-001"
+  }),/cannot approve their own/);
+  assert.throws(()=>validateJournalApproval({
+    createdBy:"admin-maker",approvedBy:"admin-checker",
+    approvalReference:"short"
+  }),/evidence reference/);
+  assert.throws(()=>validateJournalApproval({
+    createdBy:"admin-maker",approvedBy:"admin-checker",
+    approvalReference:"FIN-REVIEW-2026-001",status:"posted"
+  }),/while the journal remains a draft/);
+});
+
+test("database journal maker-checker guard requires separate approval before posting and freezes approved evidence",()=>{
+  const source=fs.readFileSync("campaign-finance-ledger.js","utf8");
+  assert.match(source,/approved_by uuid REFERENCES members/);
+  assert.match(source,/campaign_finance_journal_approval_complete/);
+  assert.match(source,/workhub_guard_campaign_finance_journal_approval/);
+  assert.match(source,/NEW\.approved_by=NEW\.created_by/);
+  assert.match(source,/Posting requires independent finance approval/);
+  assert.match(source,/Approved journal details are immutable/);
+  assert.match(source,/journal_approver IS NOT NULL/);
 });
