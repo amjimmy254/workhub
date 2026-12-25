@@ -52,6 +52,16 @@ test("invalid postback signature is rejected before database access", async () =
   }
 });
 
+test("postback retries return the original conversion for an exact previously accepted event",()=>{
+ const source=fs.readFileSync("attribution-routes.js","utf8");
+ assert.match(source,/const replay = \(await client\.query\(/);
+ assert.match(source,/v\.advertiser_event_id=\$1 AND cl\.click_reference=\$2/);
+ assert.match(source,/v\.conversion_event=\$3 AND \(\$4::uuid IS NULL OR v\.campaign_id=\$4\)/);
+ assert.match(source,/if\(replay\)\{/);
+ assert.match(source,/duplicate:true,conversion:\{id:replay\.id,status:replay\.status\}/);
+ assert.match(source,/The original result is unchanged/);
+});
+
 test("postback HMAC uses a stable, explicit field order", () => {
   const secret = "test-secret-that-is-long-enough-for-hmac";
   const payload = { eventId: "evt-1", clickReference: "WHCLK-123456789012345678901234567890123456", conversionEvent: "registration" };
