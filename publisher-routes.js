@@ -44,6 +44,9 @@ async function ensurePublisherSchema(pool){
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_properties_review_idx ON publisher_properties(review_status,verification_status,created_at DESC)");
  await pool.query("CREATE TABLE IF NOT EXISTS publisher_workspace_access(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL UNIQUE REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','suspended')),granted_by uuid REFERENCES members(id) ON DELETE SET NULL,granted_at timestamptz,admin_notes text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
  await pool.query("CREATE INDEX IF NOT EXISTS publisher_workspace_access_member_status_idx ON publisher_workspace_access(member_id,status)");
+ await pool.query("CREATE TABLE IF NOT EXISTS publisher_integration_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),application_id uuid NOT NULL REFERENCES publisher_applications(id) ON DELETE RESTRICT,member_id uuid NOT NULL REFERENCES members(id) ON DELETE RESTRICT,property_id uuid NOT NULL REFERENCES publisher_properties(id) ON DELETE RESTRICT,integration_method text NOT NULL CHECK(integration_method IN ('hosted_wall','webview','sdk','api_postback','multiple')),categories text[] NOT NULL DEFAULT '{}',traffic_details text NOT NULL,technical_notes text NOT NULL,status text NOT NULL DEFAULT 'requested' CHECK(status IN ('requested','reviewing','approved','rejected','suspended')),admin_notes text,reviewed_by uuid REFERENCES members(id) ON DELETE SET NULL,reviewed_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now())");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_integration_requests_member_idx ON publisher_integration_requests(member_id,created_at DESC)");
+ await pool.query("CREATE INDEX IF NOT EXISTS publisher_integration_requests_review_idx ON publisher_integration_requests(status,created_at DESC)");
 }
 
 function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolveTxt}){
@@ -199,6 +202,49 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    const r=await pool.query("INSERT INTO publisher_workspace_access(application_id,member_id,status,granted_by,granted_at,admin_notes) VALUES($1,$2,$3,$4,CASE WHEN $3='active' THEN now() ELSE NULL END,$5) ON CONFLICT(application_id) DO UPDATE SET status=EXCLUDED.status,member_id=EXCLUDED.member_id,granted_by=EXCLUDED.granted_by,granted_at=CASE WHEN EXCLUDED.status='active' THEN now() ELSE publisher_workspace_access.granted_at END,admin_notes=EXCLUDED.admin_notes,updated_at=now() RETURNING application_id,status,granted_at,admin_notes",[a.id,a.member_id,status,req.user.id,notes||null]);
    return json(res,{access:r.rows[0],message:status==="active"?"Publisher workspace access enabled. Campaigns and integrations remain separately gated.":"Publisher workspace access status updated."});
   } catch(e) { return json(res,{error:"Publisher workspace access could not be updated."},503); }
+ });
+
+
+ app.get("/api/my/publisher-integration-requests",auth,async(req,res)=>{
+  try{
+   const r=await pool.query("SELECT r.id,r.integration_method,r.categories,r.traffic_details,r.technical_notes,r.status,r.admin_notes,r.created_at,r.updated_at,p.property_name,p.property_url FROM publisher_integration_requests r JOIN publisher_properties p ON p.id=r.property_id WHERE r.member_id=$1 ORDER BY r.created_at DESC LIMIT 100",[req.user.id]);
+   return json(res,{requests:r.rows});
+  }catch(e){return json(res,{error:"Integration requests are temporarily unavailable."},503);}
+ });
+ app.post("/api/my/publisher-integration-requests",auth,async(req,res)=>{
+  try{
+   const method=String(req.body?.integrationMethod||"").trim(),propertyId=String(req.body?.propertyId||"").trim();
+   const allowed=["hosted_wall","webview","sdk","api_postback","multiple"];
+   const clean=(v,max)=>String(v||"").trim().replace(/\\s+/g," ").slice(0,max);
+   const traffic=clean(req.body?.trafficDetails,1200),notes=clean(req.body?.technicalNotes,1600);
+   const allowedCategories=["surveys","games","apps","education","shopping","research","other"];
+   const categories=Array.isArray(req.body?.categories)?[...new Set(req.body.categories.map(v=>String(v).trim()).filter(v=>allowedCategories.includes(v)))]:[];
+   if(!allowed.includes(method)||!/^([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(propertyId)||traffic.length<20||notes.length<20||!categories.length)
+    return json(res,{error:"Choose an approved property, integration approach and opportunity categories, and provide meaningful traffic and technical details."},400);
+   const appRow=await pool.query("SELECT a.id,a.status,x.status AS access_status FROM publisher_applications a JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
+   if(!appRow.rowCount||appRow.rows[0].status!=="approved"||appRow.rows[0].access_status!=="active")return json(res,{error:"An approved application and active Publisher workspace are required before requesting an integration review."},403);
+   const property=await pool.query("SELECT id FROM publisher_properties WHERE id=$1 AND application_id=$2 AND member_id=$3 AND verification_status='verified' AND review_status='approved'",[propertyId,appRow.rows[0].id,req.user.id]);
+   if(!property.rowCount)return json(res,{error:"Choose a property that has passed ownership verification and WORKHUB review."},403);
+   const duplicate=await pool.query("SELECT id FROM publisher_integration_requests WHERE application_id=$1 AND property_id=$2 AND integration_method=$3 AND status IN ('requested','reviewing','approved') LIMIT 1",[appRow.rows[0].id,propertyId,method]);
+   if(duplicate.rowCount)return json(res,{error:"An open or approved request already exists for this property and integration approach."},409);
+   const r=await pool.query("INSERT INTO publisher_integration_requests(application_id,member_id,property_id,integration_method,categories,traffic_details,technical_notes) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,integration_method,categories,status,created_at",[appRow.rows[0].id,req.user.id,propertyId,method,categories,traffic,notes]);
+   return json(res,{request:r.rows[0],message:"Your integration request has been submitted for a separate technical and compliance review. No provider connection or campaign traffic has been activated."},201);
+  }catch(e){console.error("WORKHUB_PUBLISHER_INTEGRATION_REQUEST_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"The integration request could not be submitted right now."},503);}
+ });
+ app.get("/api/admin/publisher/integration-requests",auth,admin,async(req,res)=>{
+  try{
+   const r=await pool.query("SELECT r.id,r.application_id,r.member_id,r.integration_method,r.categories,r.traffic_details,r.technical_notes,r.status,r.admin_notes,r.created_at,a.application_reference,a.publisher_name,a.contact_email,p.property_name,p.property_url FROM publisher_integration_requests r JOIN publisher_applications a ON a.id=r.application_id JOIN publisher_properties p ON p.id=r.property_id ORDER BY r.created_at DESC LIMIT 300");
+   return json(res,{requests:r.rows});
+  }catch(e){return json(res,{error:"Integration review queue is temporarily unavailable."},503);}
+ });
+ app.patch("/api/admin/publisher/integration-requests/:id",auth,admin,async(req,res)=>{
+  try{
+   const status=String(req.body?.status||"").trim(),notes=String(req.body?.adminNotes||"").trim();
+   if(!["reviewing","approved","rejected","suspended"].includes(status)||notes.length>3000)return json(res,{error:"Choose a valid integration review decision and keep notes under 3,000 characters."},400);
+   const r=await pool.query("UPDATE publisher_integration_requests SET status=$1,admin_notes=$2,reviewed_by=$3,reviewed_at=now(),updated_at=now() WHERE id=$4 AND EXISTS(SELECT 1 FROM publisher_applications a JOIN publisher_workspace_access x ON x.application_id=a.id WHERE a.id=publisher_integration_requests.application_id AND a.status='approved' AND x.status='active') AND EXISTS(SELECT 1 FROM publisher_properties p WHERE p.id=publisher_integration_requests.property_id AND p.verification_status='verified' AND p.review_status='approved') RETURNING id,status,reviewed_at",[status,notes||null,req.user.id,req.params.id]);
+   if(!r.rowCount)return json(res,{error:"Request not found or its application, workspace or property no longer meets approval requirements."},409);
+   return json(res,{request:r.rows[0],message:"Integration request review saved. Approval does not activate a live provider connection; credentials, testing and separate activation approval are still required."});
+  }catch(e){return json(res,{error:"Integration review could not be saved."},503);}
  });
 
  app.get("/api/admin/publisher/applications",auth,admin,async(req,res)=>{
