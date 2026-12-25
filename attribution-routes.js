@@ -131,6 +131,8 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
   });
 
   app.get("/r/:token", clickLimit, async (req, res) => {
+    // Fail closed: budget reservation and explicit launch controls are not part of Stage 3.
+    return res.status(503).send("Campaign serving is not enabled. Budget reservation and launch approval are required first.");
     try {
       const token = String(req.params.token || "");
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return res.status(404).send("Tracking link not found.");
@@ -173,14 +175,14 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const click = (await client.query("SELECT cl.*,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 FOR UPDATE OF cl", [payload.clickReference])).rows[0];
+      const click = (await client.query("SELECT cl.*,c.status AS campaign_status,c.conversion_event AS required_event,c.reward_per_conversion_kes,c.max_conversions,c.budget_kes,c.target_countries,c.start_date,c.end_date,p.status AS placement_status,pa.status AS publisher_status FROM campaign_clicks cl JOIN advertiser_campaigns c ON c.id=cl.campaign_id JOIN publisher_campaign_placements p ON p.id=cl.placement_id JOIN publisher_applications pa ON pa.id=p.publisher_application_id WHERE cl.click_reference=$1 FOR UPDATE OF cl,c", [payload.clickReference])).rows[0];
       if (!click || click.status !== "eligible" || new Date(click.expires_at).getTime() < Date.now()) { await client.query("ROLLBACK"); return json(res, { error: "Unknown, expired or already-used click reference." }, 409); }
       if (click.campaign_status !== "approved" || click.placement_status !== "approved" || click.publisher_status !== "approved") { await client.query("ROLLBACK"); return json(res, { error: "Campaign or placement is no longer eligible." }, 409); }
       if (payload.conversionEvent !== click.required_event) { await client.query("ROLLBACK"); return json(res, { error: "Conversion event does not match the approved campaign." }, 400); }
       const country = String(click.country_code || "");
       if (country && !click.target_countries.includes(country)) { await client.query("ROLLBACK"); return json(res, { error: "Click country is outside the campaign target." }, 400); }
       const totals = await client.query("SELECT count(*)::int AS total,COALESCE(sum(reward_amount_kes),0)::bigint AS reserved FROM campaign_conversions WHERE campaign_id=$1 AND status IN ('pending','confirmed')", [click.campaign_id]);
-      if (Number(totals.rows[0].total) >= Number(click.max_conversions) || Number(totals.rows[0].reserved) + Number(click.reward_per_conversion_kes) > Number(click.reward_per_conversion_kes) * Number(click.max_conversions)) { await client.query("ROLLBACK"); return json(res, { error: "Campaign conversion cap has been reached." }, 409); }
+      if (Number(totals.rows[0].total) >= Number(click.max_conversions) || Number(totals.rows[0].reserved) + Number(click.reward_per_conversion_kes) > Number(click.budget_kes)) { await client.query("ROLLBACK"); return json(res, { error: "Campaign conversion cap has been reached." }, 409); }
       const inserted = await client.query("INSERT INTO campaign_conversions(campaign_id,placement_id,click_id,advertiser_event_id,conversion_event,reward_amount_kes) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(campaign_id,advertiser_event_id) DO NOTHING RETURNING id,status", [click.campaign_id, click.placement_id, click.id, payload.eventId, payload.conversionEvent, click.reward_per_conversion_kes]);
       if (!inserted.rowCount) { await client.query("ROLLBACK"); return json(res, { error: "Duplicate advertiser event." }, 409); }
       await client.query("UPDATE campaign_clicks SET status='converted' WHERE id=$1", [click.id]);
@@ -210,7 +212,7 @@ function registerAttributionRoutes(app, { pool, auth, admin, json }) {
     const note = String(req.body?.validationNote || "").trim();
     if (!["confirmed", "rejected", "reversed"].includes(status) || note.length > 2000) return json(res, { error: "Choose a valid validation result and keep the note under 2,000 characters." }, 400);
     try {
-      const r = await pool.query("UPDATE campaign_conversions SET status=$1,validation_note=$2,reviewed_by=$3,reviewed_at=now() WHERE id=$4 AND status IN ('pending','confirmed') RETURNING id,status", [status, note || null, req.user.id, req.params.id]);
+      const r = await pool.query("UPDATE campaign_conversions SET status=$1,validation_note=$2,reviewed_by=$3,reviewed_at=now() WHERE id=$4 AND ((status='pending' AND $1 IN ('confirmed','rejected')) OR (status='confirmed' AND $1='reversed')) RETURNING id,status", [status, note || null, req.user.id, req.params.id]);
       if (!r.rowCount) return json(res, { error: "Pending conversion not found or it has already been closed." }, 409);
       await pool.query("INSERT INTO campaign_tracking_audit(actor_member_id,action,target_type,target_id,details) VALUES($1,$2,'campaign_conversion',$3,$4::jsonb)", [req.user.id, "conversion_" + status, req.params.id, JSON.stringify({ note: note || null })]);
       return json(res, { conversion: r.rows[0], message: "Validation status saved. This does not initiate settlement, member rewards or publisher payouts." });
