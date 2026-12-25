@@ -1,7 +1,7 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const {validateBalancedJournal,validateCampaignFundingAllocation,validateCampaignAllocationTransition,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
+const {validateBalancedJournal,validateCampaignFundingAllocation,prepareCampaignAllocationPreview,validateCampaignAllocationTransition,JOURNAL_TYPES,ACCOUNT_TYPES}=require("../campaign-finance-ledger");
 
 test("campaign finance journal validation accepts balanced whole-KSh double entries",()=>{
   const result=validateBalancedJournal(1250,[
@@ -104,4 +104,33 @@ test("database schema protects allocation identity, lifecycle, and append-only e
   assert.match(source,/Invalid campaign funding allocation state transition/);
   assert.match(source,/workhub_prevent_campaign_allocation_event_mutation/);
   assert.match(source,/Campaign allocation events are append-only/);
+});
+
+test("campaign allocation preview calculates remaining budgets without writing financial records",()=>{
+  const preview=prepareCampaignAllocationPreview({
+    paymentStatus:"funded",campaignId:"campaign-1",paymentId:"invoice-1",
+    paymentBusinessFundId:"fund-1",campaignFundingId:"fund-1",
+    allocationAmountKes:3000,invoiceRewardBudgetKes:10000,campaignBudgetKes:9000,
+    existingInvoiceAllocationsKes:2000,existingCampaignAllocationsKes:1000
+  });
+  assert.equal(preview.previewOnly,true);
+  assert.equal(preview.invoiceRemainingAfterPreviewKes,5000);
+  assert.equal(preview.campaignRemainingAfterPreviewKes,5000);
+  assert.equal(preview.ledgerEntriesCreated,false);
+  assert.equal(preview.businessFundBalanceChanged,false);
+  assert.equal(preview.financialBalancesChanged,false);
+  assert.equal(preview.memberWalletsChanged,false);
+  assert.equal(preview.payoutCreated,false);
+  assert.throws(()=>prepareCampaignAllocationPreview({
+    paymentStatus:"funded",campaignId:"c",paymentId:"p",
+    paymentBusinessFundId:"f",campaignFundingId:"f",
+    allocationAmountKes:3000,invoiceRewardBudgetKes:10000,campaignBudgetKes:9000,
+    existingInvoiceAllocationsKes:8000,existingCampaignAllocationsKes:0
+  }),/remaining invoice or campaign budget/);
+  assert.throws(()=>prepareCampaignAllocationPreview({
+    paymentStatus:"funded",campaignId:"c",paymentId:"p",
+    paymentBusinessFundId:"f",campaignFundingId:"f",
+    allocationAmountKes:10,invoiceRewardBudgetKes:10,campaignBudgetKes:10,
+    existingInvoiceAllocationsKes:-1,existingCampaignAllocationsKes:0
+  }),/non-negative whole-KSh/);
 });
