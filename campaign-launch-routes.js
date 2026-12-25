@@ -96,7 +96,7 @@ function registerCampaignLaunchRoutes(app, {pool,auth,admin,json}) {
         next=(await client.query("UPDATE campaign_launch_controls SET status='reserved',reservation_reference=$1,reservation_evidence=$2,reservation_confirmed_by=$3,reservation_confirmed_at=now(),updated_at=now() WHERE id=$4 RETURNING *",[reference,evidence,req.user.id,current.id])).rows[0];
       } else if(action==="launch"){
         if(current.traffic_policy!=="non_incentivized"){
-          const permission=(await client.query("SELECT 1 FROM campaign_traffic_permissions WHERE campaign_id=$1 AND status='approved' AND evidence_type IN ('provider_contract','provider_policy','written_approval','other') AND length(trim(evidence_reference))>=6 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL LIMIT 1",[current.campaign_id])).rowCount;
+          const permission=(await client.query("SELECT 1 FROM advertiser_campaign_traffic_permissions WHERE campaign_id=$1 AND status=$2 AND length(coalesce(provider_name,$3))>=2 AND evidence_type IS NOT NULL AND length(coalesce(evidence_reference,$3))>=6 AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL",[current.campaign_id,"approved",""])).rowCount;
           if(!permission){await client.query("ROLLBACK");return json(res,{error:"Incentivized or mixed traffic cannot launch without current provider-specific permission approval."},409);}
         }
         if(current.status!=="reserved"||current.campaign_status!=="approved"||current.payment_status!=="funded"){await client.query("ROLLBACK");return json(res,{error:"Campaign must remain approved and funded, with reservation confirmed, before launch."},409);}
