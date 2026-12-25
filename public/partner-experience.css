@@ -77,3 +77,22 @@
  .partner-trust-strip{grid-template-columns:1fr}
  .partner-public-shell form button{width:100%}
 }
+
+
+/* Publisher placement preview and safe integration guidance */
+.placement-preview{margin-top:18px;padding:16px;border:1px solid #d7e4e9;border-radius:14px;background:#f6fafb}
+.placement-preview-topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:#647889;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.placement-preview-topline span:first-child{color:#327c70}
+.placement-preview-card{max-width:560px;padding:19px;border:1px solid #dce6eb;border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(32,52,71,.06)}
+.placement-preview-label{margin-bottom:8px;color:#327c70;font-size:10px;font-weight:850;letter-spacing:.12em}
+.placement-preview-card h4{margin:0 0 8px;color:#203447;font-size:19px;line-height:1.3}
+.placement-preview-card p{margin:0 0 14px;color:#526879;font-size:13px}
+.placement-preview-link{display:inline-block;padding:9px 13px;border-radius:8px;background:#315f7d;color:#fff;font-size:12px;font-weight:750}
+.placement-preview-context{margin:12px 0 0!important;font-size:11px!important}
+.placement-instructions{margin-top:18px;padding:16px;border:1px solid #e0e9ee;border-radius:13px;background:#fbfcfd}
+.placement-instructions h4{margin:0 0 9px;color:#304b5a;font-size:14px}
+.placement-instructions ol{margin:0;padding-left:20px;color:#526879;font-size:12px;line-height:1.7}
+.placement-instructions li+li{margin-top:5px}
+.placement-instructions p{margin:12px 0 0;color:#526879;font-size:12px;line-height:1.7}
+.placement-instructions strong{color:#304b5a}
+@media(max-width:560px){.placement-preview-topline{display:block}.placement-preview-topline span{display:block;margin:3px 0}.placement-preview-card{padding:16px}}
