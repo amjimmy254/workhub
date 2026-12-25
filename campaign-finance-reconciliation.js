@@ -8,7 +8,6 @@ function classifyCampaignFinanceRows(rows) {
   const issues = [];
   let verifiedFundingLinks = 0;
   for (const row of rows) {
-    const prefix = row.campaign_reference || String(row.campaign_id);
     const add = (code, severity, message) => issues.push({
       campaignId: row.campaign_id,
       campaignReference: row.campaign_reference || null,
@@ -50,8 +49,6 @@ function classifyCampaignFinanceRows(rows) {
     if (row.launch_status === "live" && (netReserved === null || netReserved < (campaignBudget ?? 0n))) {
       add("live_campaign_without_ledger_reserve", "critical", "Campaign is marked live without sufficient posted campaign-ledger reserve evidence.");
     }
-    // Avoid unused variable warnings in environments with strict linting.
-    void prefix;
   }
   return { campaignsAudited: rows.length, verifiedFundingLinks, issues };
 }
