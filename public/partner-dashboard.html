@@ -218,6 +218,15 @@ footer{padding-bottom:16px}
   </div>
   <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
   <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
+
+  <section class="property-item" aria-labelledby="publisherPlacementHealthTitle">
+   <h4 id="publisherPlacementHealthTitle">Placement configuration health</h4>
+   <p>Check placement approvals, destination configuration, tracking setup and campaign readiness. This does not send test traffic or probe external websites.</p>
+   <div class="actions"><button class="btn secondary" id="refreshPublisherPlacementHealth" type="button">Run health check</button></div>
+   <div id="publisherPlacementHealthSummary" class="message" aria-live="polite">Run a check to review your placements.</div>
+   <div id="publisherPlacementHealthResults" class="analytics-table-wrap"></div>
+  </section>
+
   <p class="analytics-note">Impressions are not tracked. Confirmed conversion value is reporting information only—not a payable balance, invoice or proof of settlement. Pending, rejected and reversed events are shown separately.</p>
   <section class="property-item" aria-labelledby="publisherDetailedReportTitle">
    <h4 id="publisherDetailedReportTitle">Detailed placement report</h4>
@@ -363,6 +372,31 @@ function renderAnalytics(kind,period="monthly"){
  analyticsTable(prefix+"CampaignTable",cols,campaigns);
  document.querySelectorAll('[data-analytics-kind="'+kind+'"]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.period===period)));
 }
+
+async function loadPublisherPlacementHealth(){
+ const button=$("refreshPublisherPlacementHealth"),summary=$("publisherPlacementHealthSummary"),root=$("publisherPlacementHealthResults");
+ button.disabled=true;summary.textContent="Checking placement configuration…";root.replaceChildren();
+ try{
+  const data=await api("/api/my/publisher-placement-health");
+  const s=data.summary||{};
+  summary.textContent=s.total+" placements checked · "+s.ready+" ready · "+s.attention+" need attention. External websites were not probed.";
+  const table=document.createElement("table");table.className="analytics-table";
+  const head=document.createElement("thead"),hr=document.createElement("tr");
+  ["Campaign","Placement","Health","Checks requiring attention"].forEach(label=>hr.append(cell("th",label)));head.append(hr);table.append(head);
+  const body=document.createElement("tbody");
+  (data.placements||[]).forEach(p=>{
+   const tr=document.createElement("tr");
+   tr.append(cell("td",p.campaign_name),cell("td",p.placement_name),cell("td",p.health==="ready"?"Ready":"Needs attention"));
+   const issues=(p.checks||[]).filter(c=>c.status!=="pass").map(c=>c.label);
+   tr.append(cell("td",issues.length?issues.join("; "):"All configuration checks passed"));body.append(tr);
+  });
+  table.append(body);root.append(table);
+  if(!data.placements?.length)root.append(cell("p","No placements are registered to this publisher application yet."));
+ }catch(e){summary.textContent=e.message;root.replaceChildren();}
+ finally{button.disabled=false;}
+}
+$("refreshPublisherPlacementHealth").addEventListener("click",loadPublisherPlacementHealth);
+
 async function loadPartnerAnalytics(kind){
  const prefix=kind==="publisher"?"publisher":"advertiser",panel=$(prefix+"AnalyticsPanel"),status=$(prefix+"AnalyticsStatus");
  $("partnerAnalytics").classList.remove("hidden");panel.classList.remove("hidden");
