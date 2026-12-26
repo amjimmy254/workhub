@@ -50,7 +50,7 @@
 .partner-hero-aside p{margin:7px 0 0;color:#637786;font-size:13px;line-height:1.65}
 .partner-hero-aside .partner-hero-actions{display:grid;gap:9px;margin-top:18px}
 .partner-hero-actions a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:800}
-.partner-hero-actions .primary{background:#315f7d;color:#fff!important;border:1px solid #315f7d}
+.partner-hero-actions .primary{background:#F47735;color:#102B50!important;border:1px solid #F47735}
 .partner-hero-actions .secondary{background:#fff;color:#315f7d!important;border:1px solid #d3e0e7}
 .partner-trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 24px}
 .partner-trust-item{display:flex;gap:11px;align-items:flex-start;padding:15px;border:1px solid #dce6eb;border-radius:13px;background:#fff}
