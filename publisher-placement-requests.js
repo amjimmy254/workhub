@@ -24,9 +24,9 @@ async function ensurePublisherPlacementRequestSchema(pool){
  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS publisher_placement_requests_open_unique_idx ON publisher_placement_requests(application_id,property_id,campaign_id) WHERE status IN ('requested','reviewing','approved')");
 }
 
-function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
+function registerPublisherPlacementRequestRoutes(app,{pool,auth,partnerAuth=auth,admin,json}){
  const limit=rateLimit({windowMs:60*60*1000,limit:10,standardHeaders:true,legacyHeaders:false});
- app.get("/api/my/publisher-placement-campaigns",auth,async(req,res)=>{
+ app.get("/api/my/publisher-placement-campaigns",partnerAuth,async(req,res)=>{
   try{
    const access=await pool.query("SELECT 1 FROM publisher_applications a JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 AND a.status='approved' AND x.status='active' AND EXISTS(SELECT 1 FROM publisher_properties p WHERE p.application_id=a.id AND p.member_id=a.member_id AND p.verification_status='verified' AND p.review_status='approved') LIMIT 1",[req.user.id]);
    if(!access.rowCount)return json(res,{campaigns:[]});
@@ -34,13 +34,13 @@ function registerPublisherPlacementRequestRoutes(app,{pool,auth,admin,json}){
    return json(res,{campaigns:r.rows});
   }catch(e){return json(res,{error:"Eligible campaigns are temporarily unavailable."},503);}
  });
- app.get("/api/my/publisher-placement-requests",auth,async(req,res)=>{
+ app.get("/api/my/publisher-placement-requests",partnerAuth,async(req,res)=>{
   try{
    const r=await pool.query("SELECT q.id,q.placement_name,q.placement_description,q.proposed_landing_url,q.status,q.admin_notes,q.created_at,q.updated_at,p.property_name,c.campaign_reference,c.campaign_name FROM publisher_placement_requests q JOIN publisher_properties p ON p.id=q.property_id JOIN advertiser_campaigns c ON c.id=q.campaign_id WHERE q.member_id=$1 ORDER BY q.created_at DESC LIMIT 100",[req.user.id]);
    return json(res,{requests:r.rows});
   }catch(e){return json(res,{error:"Placement requests are temporarily unavailable."},503);}
  });
- app.post("/api/my/publisher-placement-requests",auth,limit,async(req,res)=>{
+ app.post("/api/my/publisher-placement-requests",partnerAuth,limit,async(req,res)=>{
   try{
    const origin=typeof req.get==="function"?req.get("origin"):undefined;
    if(origin){let parsedOrigin;try{parsedOrigin=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsedOrigin.host!==(typeof req.get==="function"?req.get("host"):"")||parsedOrigin.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
