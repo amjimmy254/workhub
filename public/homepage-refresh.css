@@ -172,7 +172,7 @@ body:not(.wh-authenticated) .wh-home-footer *{color:#52677F!important}
 
 
 /* Keep the public header composed at tablet and compact desktop widths. */
-@media (min-width:761px) and (max-width:1100px){
+@media (min-width:761px) and (max-width:1400px){
  .wh-home-header nav{position:relative;flex-wrap:nowrap;gap:14px}
  .wh-home-header .nav-actions #loginOpen,
  .wh-home-header .nav-actions #registerOpen{display:none!important}
