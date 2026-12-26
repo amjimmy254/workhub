@@ -124,5 +124,9 @@ test("WORKHUB Academy has practical learning paths, progress tracking and transp
  assert.match(page,/workhub-academy-progress-v1/);assert.match(page,/Certificate of Completion/);
  assert.match(page,/Not an accredited qualification/);
  assert.match(page,/\?workspace=academy/);assert.match(page,/saved to your WORKHUB member account/);
+ const workspace=fs.readFileSync("public/workspace-ui.js","utf8");
+ const courseLinks={"digital-marketing":"digital-marketing","freelancing":"freelancing","graphic-design":"graphic-design","ai-tools":"ai-tools","communication":"communication-skills","online-business":"online-business","cv-writing":"cv-writing","social-media":"social-media-management"};
+ for(const [publicKey,memberKey] of Object.entries(courseLinks)){assert.match(page,new RegExp("workspace=academy&amp;course="+memberKey));}
+ assert.match(workspace,/const publicAcademyCourseMap=/);assert.match(workspace,/selectedAcademyCourseKey=requested/);
  assert.match(resources,/href="\/academy\.html"/);assert.match(home,/href="\/academy\.html"/);assert.match(sitemap,/https:\/\/workhub\.co\.ke\/academy\.html/);
 });
