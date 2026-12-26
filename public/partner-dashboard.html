@@ -115,6 +115,18 @@ footer{padding-bottom:16px}
  .partner-shell .panel{padding:18px}
 }
 
+
+/* Advertiser campaign brief preparation guidance */
+.campaign-guidance{margin:14px 0 18px;padding:15px 17px;border:1px solid #dce7eb;border-radius:12px;background:#f5f9fa}
+.campaign-guidance h4{margin:0 0 5px;color:#304b5a;font-size:14px}
+.campaign-guidance p,.field-help{margin:4px 0 8px!important;color:#667b88!important;font-size:11px!important;line-height:1.6}
+.campaign-guidance ul{margin:8px 0 0;padding-left:19px;color:#526a78;font-size:12px;line-height:1.65}
+.campaign-guidance li+li{margin-top:5px}
+.campaign-guidance strong{color:#344f60}
+.campaign-budget-check{margin:14px 0;padding:12px 14px;border:1px solid #dce7eb;border-radius:10px;background:#f7fafb;color:#526a78;font-size:12px;line-height:1.6}
+.campaign-budget-check.is-over{border-color:#e9c9c1;background:#fff7f5;color:#914f43}
+.campaign-budget-check.is-valid{border-color:#cfe5d9;background:#f5faf7;color:#356d55}
+@media(max-width:620px){.campaign-guidance{padding:13px}.campaign-guidance ul{padding-left:17px}}
 </style>
 </head>
 <body>
@@ -172,12 +184,23 @@ footer{padding-bottom:16px}
   <h3 id="campaignBuilderTitle">Prepare a campaign brief</h3>
   <p>Available only for an approved advertiser request with a provider-confirmed funded campaign invoice. Initial self-service campaigns are limited to non-incentivized publisher traffic.</p>
   <form id="advertiserCampaignForm">
+   <section class="campaign-guidance" aria-labelledby="campaignGuidanceTitle">
+    <h4 id="campaignGuidanceTitle">Before you submit</h4>
+    <p>Prepare a specific, measurable campaign. WORKHUB reviews the brief before any campaign can be considered for launch.</p>
+    <ul>
+     <li><strong>Define one measurable outcome.</strong> State exactly what a participant must do and what evidence proves completion.</li>
+     <li><strong>Set clear eligibility.</strong> Specify countries, age limits where relevant, exclusions and duplicate/fraud rules.</li>
+     <li><strong>Keep the budget realistic.</strong> Reward per conversion × maximum conversions is the maximum reward allocation requested. It must fit within the funded reward budget shown on the selected invoice.</li>
+     <li><strong>Provide complete terms.</strong> Explain every step, conditions for approval, privacy/data use and reasons an action may be rejected.</li>
+     <li><strong>Traffic is restricted.</strong> Initial self-service campaigns are for non-incentivized publisher traffic only. Do not promise member rewards, paid clicks or artificial engagement.</li>
+    </ul>
+   </section>
    <label for="campaignPaymentId">Funded campaign invoice</label><select id="campaignPaymentId" name="paymentId" required><option value="">Choose a funded invoice</option></select>
-   <label for="campaignName">Campaign name</label><input id="campaignName" name="campaignName" maxlength="140" minlength="4" required placeholder="e.g. Kenya customer registration">
-   <label for="campaignModel">Pricing model</label><select id="campaignModel" name="campaignModel" required><option value="">Choose a model</option><option value="CPA">CPA — action</option><option value="CPL">CPL — lead</option><option value="CPI">CPI — install</option><option value="CPE">CPE — engagement</option><option value="survey">Survey</option><option value="other">Other</option></select>
-   <label for="campaignEvent">What counts as a valid conversion?</label><textarea id="campaignEvent" name="conversionEvent" rows="2" minlength="10" maxlength="500" required placeholder="Describe the exact event that must be completed and verified."></textarea>
-   <label for="campaignCountries">Target countries (two-letter codes, comma separated)</label><input id="campaignCountries" name="targetCountries" required maxlength="120" placeholder="KE, UG, TZ">
-   <label for="campaignAudience">Audience and eligibility rules</label><textarea id="campaignAudience" name="audienceRules" rows="3" minlength="10" maxlength="1500" required placeholder="Who may participate, exclusions, age/geography requirements and other restrictions."></textarea>
+   <label for="campaignName">Campaign name</label><p class="field-help">Use a short internal name that identifies the offer and target market.</p><input id="campaignName" name="campaignName" maxlength="140" minlength="4" required placeholder="e.g. Kenya customer registration">
+   <label for="campaignModel">Pricing model</label><p class="field-help">Choose the model that matches the event you will verify. CPA = a defined action; CPL = a qualified lead; CPI = an install; CPE = a defined engagement. Select Survey or Other only when the standard models do not describe the activity.</p><select id="campaignModel" name="campaignModel" required><option value="">Choose a model</option><option value="CPA">CPA — action</option><option value="CPL">CPL — lead</option><option value="CPI">CPI — install</option><option value="CPE">CPE — engagement</option><option value="survey">Survey</option><option value="other">Other</option></select><p id="campaignModelGuidance" class="field-help" aria-live="polite">Choose the model that best describes the event you will verify.</p>
+   <label for="campaignEvent">What counts as a valid conversion?</label><p class="field-help">Describe one observable event, its completion criteria and the evidence WORKHUB should validate. Avoid vague outcomes such as “engagement” without a measurable definition.</p><textarea id="campaignEvent" name="conversionEvent" rows="2" minlength="10" maxlength="500" required placeholder="Describe the exact event that must be completed and verified."></textarea>
+   <label for="campaignCountries">Target countries (two-letter codes, comma separated)</label><p class="field-help">Use ISO two-letter country codes, for example KE for Kenya or UG for Uganda. Only list countries where the offer is legally and operationally available.</p><input id="campaignCountries" name="targetCountries" required maxlength="120" placeholder="KE, UG, TZ">
+   <label for="campaignAudience">Audience and eligibility rules</label><p class="field-help">Explain who qualifies, who is excluded, any age or location restrictions, and how repeat, duplicate or suspicious activity is handled.</p><textarea id="campaignAudience" name="audienceRules" rows="3" minlength="10" maxlength="1500" required placeholder="Who may participate, exclusions, age/geography requirements and other restrictions."></textarea>
    <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
     <div><label for="campaignReward">Reward per verified conversion (KSh)</label><input id="campaignReward" name="rewardPerConversionKes" type="number" min="1" step="1" required></div>
     <div><label for="campaignCap">Maximum conversions</label><input id="campaignCap" name="maxConversions" type="number" min="1" max="1000000" step="1" required></div>
@@ -186,7 +209,8 @@ footer{padding-bottom:16px}
     <div><label for="campaignStart">Proposed start date</label><input id="campaignStart" name="startDate" type="date"></div>
     <div><label for="campaignEnd">Proposed end date</label><input id="campaignEnd" name="endDate" type="date"></div>
    </div>
-   <label for="campaignTerms">Campaign terms and participant requirements</label><textarea id="campaignTerms" name="campaignTerms" rows="4" minlength="80" maxlength="5000" required placeholder="Include the full steps, eligibility, evidence, privacy, duplicate/fraud rules and conditions for a valid conversion."></textarea>
+   <label for="campaignTerms">Campaign terms and participant requirements</label><p class="field-help">Write the participant-facing steps in order. Include required evidence, completion deadlines, privacy/data handling, disqualification conditions and any important limitations.</p><textarea id="campaignTerms" name="campaignTerms" rows="4" minlength="80" maxlength="5000" required placeholder="Include the full steps, eligibility, evidence, privacy, duplicate/fraud rules and conditions for a valid conversion."></textarea>
+   <div id="campaignBudgetCheck" class="campaign-budget-check" aria-live="polite">Choose a funded invoice and enter a reward and conversion cap to see the requested reward allocation.</div>
    <div class="notice"><strong>Review and activation are separate.</strong> Submitting creates a draft for WORKHUB review. It does not reserve funds, activate traffic, authorize incentivized/member traffic or initiate payouts. Any later launch requires separate WORKHUB approval.</div>
    <div class="actions"><button class="btn" id="submitAdvertiserCampaign" type="submit">Submit campaign brief for review</button></div>
    <div id="advertiserCampaignFormMessage" class="message" aria-live="polite"></div>
@@ -705,7 +729,7 @@ function renderAdvertiserWorkspace(data){
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a funded invoice";paymentSelect.append(placeholder);
  let fundedCount=0;
  for(const p of data.payments||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",p.external_reference+" · "+p.status));item.append(cell("p","Total: "+money(p.total_amount_kes)+" · Campaign budget: "+money(p.reward_budget_kes)+" · WORKHUB fee: "+money(p.workhub_fee_kes)));if(p.paid_at)item.append(cell("p","Provider-confirmed payment date: "+new Date(p.paid_at).toLocaleDateString("en-KE")));paymentRoot.append(item);
-  if(p.id&&p.status==="funded"){const option=document.createElement("option");option.value=p.id;option.textContent=p.external_reference+" · funded reward budget "+money(p.reward_budget_kes);paymentSelect.append(option);fundedCount++;}
+  if(p.id&&p.status==="funded"){const option=document.createElement("option");option.value=p.id;option.textContent=p.external_reference+" · funded reward budget "+money(p.reward_budget_kes);option.dataset.rewardBudget=String(Number(p.reward_budget_kes)||0);paymentSelect.append(option);fundedCount++;}
  }
  if(!(data.payments||[]).length)paymentRoot.append(cell("p","No invoice has been issued. WORKHUB will confirm the agreed scope and pricing before requesting payment."));
  const builder=$("advertiserCampaignBuilder");builder.classList.toggle("hidden",!(request.status==="approved"&&fundedCount>0));
@@ -782,11 +806,32 @@ async function link(kind){
  catch(e){message.textContent=e.message;}
  finally{button.disabled=false;}
 }
+function updateCampaignBudgetGuidance(){
+ const selected=$("campaignPaymentId").selectedOptions[0],budget=Number(selected?.dataset.rewardBudget||0);
+ const reward=Number($("campaignReward").value),cap=Number($("campaignCap").value),total=reward*cap,root=$("campaignBudgetCheck");
+ root.classList.remove("is-over","is-valid");
+ if(!selected?.value){root.textContent="Choose a funded invoice to compare your proposed reward allocation with its funded reward budget.";return;}
+ if(!Number.isFinite(reward)||!Number.isFinite(cap)||reward<=0||cap<=0){root.textContent="Enter a reward per conversion and a maximum conversion count to calculate the requested reward allocation.";return;}
+ if(!Number.isSafeInteger(total)){root.textContent="The proposed reward allocation is too large to calculate safely. Review the reward and conversion cap.";root.classList.add("is-over");return;}
+ const formatted=value=>"KSh "+Math.round(value).toLocaleString("en-KE");
+ if(total>budget){root.textContent="Budget check: "+formatted(reward)+" × "+cap.toLocaleString("en-KE")+" = "+formatted(total)+", which exceeds this invoice's funded reward budget of "+formatted(budget)+". Reduce the reward or conversion cap before submitting.";root.classList.add("is-over");return;}
+ root.textContent="Budget check: "+formatted(reward)+" × "+cap.toLocaleString("en-KE")+" = "+formatted(total)+". This is within the selected invoice's funded reward budget of "+formatted(budget)+". Any remaining amount is not automatically allocated or spent.";
+ root.classList.add("is-valid");
+}
+["campaignPaymentId","campaignReward","campaignCap"].forEach(id=>$(id).addEventListener("input",updateCampaignBudgetGuidance));
+$("campaignModel").addEventListener("change",()=>{
+ const notes={CPA:"CPA: define the exact action and the evidence required to verify it.",CPL:"CPL: define what makes a lead valid, contactable and non-duplicate.",CPI:"CPI: specify the app, supported platform and how a genuine install is validated.",CPE:"CPE: describe the precise engagement event and its completion criteria.",survey:"Survey: explain eligibility, completion rules and how duplicate or low-quality responses are excluded.",other:"Other: explain the activity and why the standard pricing models do not fit."};
+ $("campaignModelGuidance").textContent=notes[$("campaignModel").value]||"Choose the model that best describes the event you will verify.";
+});
 $("advertiserCampaignForm").addEventListener("submit",async event=>{
  event.preventDefault();
  const form=$("advertiserCampaignForm"),button=$("submitAdvertiserCampaign"),message=$("advertiserCampaignFormMessage");
  const countries=$("campaignCountries").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
  const payload={paymentId:$("campaignPaymentId").value,campaignName:$("campaignName").value.trim(),campaignModel:$("campaignModel").value,conversionEvent:$("campaignEvent").value.trim(),targetCountries:countries,audienceRules:$("campaignAudience").value.trim(),rewardPerConversionKes:Number($("campaignReward").value),maxConversions:Number($("campaignCap").value),startDate:$("campaignStart").value,endDate:$("campaignEnd").value,campaignTerms:$("campaignTerms").value.trim()};
+ updateCampaignBudgetGuidance();
+ const selectedInvoice=$("campaignPaymentId").selectedOptions[0],fundedBudget=Number(selectedInvoice?.dataset.rewardBudget||0);
+ const requestedBudget=payload.rewardPerConversionKes*payload.maxConversions;
+ if(!selectedInvoice?.value||!Number.isFinite(requestedBudget)||requestedBudget>fundedBudget){message.textContent="The reward allocation must fit within the selected funded invoice's reward budget. Review the budget check before submitting.";return;}
  button.disabled=true;message.textContent="Submitting your campaign brief for WORKHUB review…";
  try{
   const response=await fetch("/api/my/advertiser-campaigns",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
