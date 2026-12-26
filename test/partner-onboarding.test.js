@@ -1,0 +1,45 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {registerPartnerOnboarding,internationalPhone}=require("../partner-onboarding-routes");
+
+function setup({duplicate=false}={}){
+ const routes={},calls=[],sent=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});return duplicate?{rowCount:1,rows:[{id:"existing"}]}:{rowCount:0,rows:[]};}};
+ const app={post:(path,...handlers)=>routes[path]=handlers};
+ const tx=async fn=>fn({query:async(sql,params)=>{calls.push({sql,params});return{rowCount:1,rows:[]};}});
+ const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
+ registerPartnerOnboarding(app,{pool,tx,sendVerificationCode:async(id,email)=>sent.push({id,email}),authLimit:(req,res,next)=>next(),json});
+ return{handler:routes["/api/partner/onboarding/register"].at(-1),calls,sent};
+}
+function publisherBody(){
+ return{applicationType:"publisher",account:{name:"Alex Example",username:"alexexample",country:"United Kingdom",countryCode:"+44",phone:"7700900123",email:"alex@example.org",password:"StrongPassword123",confirmPassword:"StrongPassword123",termsAccepted:true,privacyAccepted:true},application:{publisherName:"Example Apps",contactName:"Alex Example",propertyType:"website",websiteUrl:"https://example.org",platformDetails:"A web application with a dedicated offers page for signed-in adult users.",integrationMethods:"hosted_wall",trafficSources:"Organic search and direct visitors from established channels.",targetCountries:"United Kingdom and Ireland",monthlyVisitsRange:"1k_10k",audienceDescription:"Adults interested in productivity software and online learning.",placementDescription:"A clearly labelled offers section inside the signed-in application.",incentiveTraffic:"yes",privacyPolicyUrl:"https://example.org/privacy",ownershipConfirmed:true,consent:true}};
+}
+function response(){return{statusCode:200,body:null};}
+
+test("international phone validation accepts a non-Kenyan country code",()=>{
+ assert.deepEqual(internationalPhone("+44","07700900123"),{phone:"447700900123",countryCode:"+44"});
+});
+test("publisher onboarding creates a partner-only identity and application together",async()=>{
+ const h=setup(),res=response();await h.handler({body:publisherBody()},res);
+ assert.equal(res.statusCode,201);assert.equal(res.body.verificationRequired,true);assert.equal(res.body.applicationType,"publisher");
+ const member=h.calls.find(x=>x.sql.includes("INSERT INTO members"));
+ const application=h.calls.find(x=>x.sql.includes("INSERT INTO publisher_applications"));
+ assert.ok(member);assert.ok(application);assert.equal(member.params[0],application.params[0]);
+ assert.match(member.sql,/partner_only/);assert.equal(h.calls.some(x=>/INSERT INTO wallets/.test(x.sql)),false);
+ assert.equal(h.sent.length,1);assert.equal(h.sent[0].email,"alex@example.org");
+});
+test("advertiser onboarding creates an international partner account with its campaign request",async()=>{
+ const h=setup(),res=response(),body={applicationType:"advertiser",account:{name:"Taylor Example",username:"taylorexample",country:"Canada",countryCode:"+1",phone:"4165550123",email:"taylor@example.ca",password:"StrongPassword123",confirmPassword:"StrongPassword123",termsAccepted:true,privacyAccepted:true},application:{businessName:"Example Research Inc",contactName:"Taylor Example",businessWebsite:"https://example.ca",campaignType:"market_research",objective:"Collect usability feedback on our new service.",audience:"Adults in Canada",brief:"Participants will complete a guided usability test and provide written feedback on the booking journey and accessibility of the service.",budgetKes:5000,startDate:"",consent:true}};
+ await h.handler({body},res);
+ assert.equal(res.statusCode,201);assert.ok(h.calls.some(x=>x.sql.includes("INSERT INTO advertiser_campaign_requests")));
+});
+test("duplicate identity is rejected without creating an application",async()=>{
+ const h=setup({duplicate:true}),res=response();await h.handler({body:publisherBody()},res);
+ assert.equal(res.statusCode,409);assert.equal(h.calls.filter(x=>x.sql.includes("INSERT INTO")).length,0);
+});
+test("invalid publisher details are rejected before account creation",async()=>{
+ const body=publisherBody();body.application.websiteUrl="";body.application.platformDetails="too short";
+ const h=setup(),res=response();await h.handler({body},res);
+ assert.equal(res.statusCode,400);assert.equal(h.calls.filter(x=>x.sql.includes("INSERT INTO")).length,0);
+});

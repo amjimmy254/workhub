@@ -57,7 +57,7 @@ function publisherPlacementIssueCodes(row,today=new Date().toISOString().slice(0
  if(["incentivized","both"].includes(row.traffic_policy))checks.push(["traffic_permission",row.traffic_permission_status==="approved"]);
  for(const [code,ok] of checks)if(!ok)issues.push(code);return issues;
 }
-function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolveTxt}){
+function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,resolveTxt=dns.resolveTxt}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
  app.post("/api/publisher/applications",submitLimit,async(req,res)=>{
   try{
@@ -103,7 +103,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    return json(res,{error:"We could not receive your application right now. Please try again later."},503);
   }
  });
- app.post("/api/my/publisher-application/link",auth,async(req,res)=>{
+ app.post("/api/my/publisher-application/link",partnerAuth,async(req,res)=>{
   try{
    const email=String(req.user?.email||"").trim().toLowerCase();
    if(!email)return json(res,{error:"A verified email is required to link your publisher application."},403);
@@ -122,17 +122,17 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    console.error("WORKHUB_PUBLISHER_LINK_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Your publisher application could not be linked right now."},503);
   }
  });
- app.get("/api/my/publisher-application",auth,async(req,res)=>{
+ app.get("/api/my/publisher-application",partnerAuth,async(req,res)=>{
   try{
    const r=await pool.query("SELECT application_reference,status,created_at,updated_at FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
    return json(res,{application:r.rows[0]||null});
   }catch(e){return json(res,{error:"Publisher application status is temporarily unavailable."},503);}
  });
- app.get("/api/my/publisher-properties",auth,async(req,res)=>{
+ app.get("/api/my/publisher-properties",partnerAuth,async(req,res)=>{
   try { const r=await pool.query("SELECT id,property_name,property_url,hostname,verification_status,review_status,verification_token,verified_at,admin_notes,created_at,updated_at FROM publisher_properties WHERE member_id=$1 ORDER BY created_at DESC",[req.user.id]); return json(res,{properties:r.rows.map(p=>({...p,dns_record_name:"_workhub-verification."+p.hostname,dns_record_value:"workhub-verification="+p.verification_token}))}); }
   catch(e) { return json(res,{error:"Publisher properties are temporarily unavailable."},503); }
  });
- app.post("/api/my/publisher-properties",auth,async(req,res)=>{
+ app.post("/api/my/publisher-properties",partnerAuth,async(req,res)=>{
   try {
    const name=String(req.body?.propertyName||"").trim().replace(/\s+/g," ").slice(0,120),raw=String(req.body?.propertyUrl||"").trim().slice(0,500);
    let parsed; try { parsed=new URL(raw); } catch { return json(res,{error:"Enter a valid HTTPS website URL."},400); }
@@ -147,7 +147,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    const p=r.rows[0]; return json(res,{property:{...p,dns_record_name:"_workhub-verification."+hostname,dns_record_value:"workhub-verification="+token},message:"Property added. Publish the DNS TXT record, then request verification. WORKHUB review is a separate step."},201);
   } catch(e) { if(e?.code==="23505") return json(res,{error:"This domain is already registered to this publisher application."},409); return json(res,{error:"The property could not be added right now."},503); }
  });
- app.post("/api/my/publisher-properties/:id/verify",auth,async(req,res)=>{
+ app.post("/api/my/publisher-properties/:id/verify",partnerAuth,async(req,res)=>{
   try {
    const r=await pool.query("SELECT id,hostname,verification_token,verification_status,review_status FROM publisher_properties WHERE id=$1 AND member_id=$2",[req.params.id,req.user.id]);
    if(!r.rowCount) return json(res,{error:"Publisher property not found."},404); const p=r.rows[0];
@@ -173,7 +173,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
   } catch(e) { return json(res,{error:"Publisher property review could not be saved."},503); }
  });
 
- app.get("/api/my/publisher-workspace",auth,async(req,res)=>{
+ app.get("/api/my/publisher-workspace",partnerAuth,async(req,res)=>{
   try {
    const a=await pool.query("SELECT id,application_reference,publisher_name,status FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
    if(!a.rowCount)return json(res,{application:null,access:{status:"not_applied",enabled:false},properties:[]});
@@ -213,13 +213,13 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
  });
 
 
- app.get("/api/my/publisher-integration-requests",auth,async(req,res)=>{
+ app.get("/api/my/publisher-integration-requests",partnerAuth,async(req,res)=>{
   try{
    const r=await pool.query("SELECT r.id,r.integration_method,r.categories,r.traffic_details,r.technical_notes,r.status,r.admin_notes,r.created_at,r.updated_at,p.property_name,p.property_url FROM publisher_integration_requests r JOIN publisher_properties p ON p.id=r.property_id WHERE r.member_id=$1 ORDER BY r.created_at DESC LIMIT 100",[req.user.id]);
    return json(res,{requests:r.rows});
   }catch(e){return json(res,{error:"Integration requests are temporarily unavailable."},503);}
  });
- app.post("/api/my/publisher-integration-requests",auth,async(req,res)=>{
+ app.post("/api/my/publisher-integration-requests",partnerAuth,async(req,res)=>{
   try{
    const method=String(req.body?.integrationMethod||"").trim(),propertyId=String(req.body?.propertyId||"").trim();
    const allowed=["hosted_wall","webview","sdk","api_postback","multiple"];
@@ -295,7 +295,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
    return json(res,{checked,unhealthy,notifications,readOnly:true,financialBalancesChanged:false,message:"Notifications are sent only when a placement first becomes unhealthy or its issue list changes."});
   }catch(e){console.error("WORKHUB_PUBLISHER_PLACEMENT_HEALTH_SCAN_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher placement health scan is temporarily unavailable."},503);}
  });
- app.get("/api/my/publisher-placement-health",auth,async(req,res)=>{
+ app.get("/api/my/publisher-placement-health",partnerAuth,async(req,res)=>{
   try{
    const owner=await pool.query("SELECT a.id,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties pp WHERE pp.application_id=a.id AND pp.member_id=a.member_id AND pp.verification_status='verified' AND pp.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
    if(!owner.rowCount)return json(res,{error:"No publisher application is linked to this account."},404);
@@ -326,7 +326,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
   }catch(e){console.error("WORKHUB_PUBLISHER_PLACEMENT_HEALTH_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Placement health checks are temporarily unavailable."},503);}
  });
 
- app.get("/api/my/publisher-analytics",auth,async(req,res)=>{
+ app.get("/api/my/publisher-analytics",partnerAuth,async(req,res)=>{
   try{
    const a=await pool.query("SELECT a.id,a.application_reference,a.status,x.status AS access_status,EXISTS(SELECT 1 FROM publisher_properties p WHERE p.application_id=a.id AND p.member_id=a.member_id AND p.verification_status='verified' AND p.review_status='approved') AS has_approved_property FROM publisher_applications a LEFT JOIN publisher_workspace_access x ON x.application_id=a.id AND x.member_id=a.member_id WHERE a.member_id=$1 ORDER BY a.created_at DESC LIMIT 1",[req.user.id]);
    if(!a.rowCount)return json(res,{error:"No publisher application is linked to this account."},404);
@@ -344,7 +344,7 @@ function registerPublisherRoutes(app,{pool,auth,admin,json,resolveTxt=dns.resolv
   }catch(e){console.error("WORKHUB_PUBLISHER_ANALYTICS_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Publisher analytics are temporarily unavailable."},503);}
  });
 
- app.get("/api/my/publisher-performance-report",auth,async(req,res)=>{
+ app.get("/api/my/publisher-performance-report",partnerAuth,async(req,res)=>{
   const validDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00.000Z"))&&new Date(value+"T00:00:00.000Z").toISOString().slice(0,10)===value;
   const today=new Date().toISOString().slice(0,10);
   const fromDate=req.query?.from||new Date(Date.parse(today+"T00:00:00.000Z")-29*86400000).toISOString().slice(0,10);

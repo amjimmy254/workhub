@@ -18,7 +18,7 @@ async function ensureDeveloperSandboxSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS advertiser_sandbox_events_member_created_idx ON advertiser_sandbox_events(member_id,created_at DESC)");
 }
 
-function registerDeveloperSandbox(app, { pool, auth, json }) {
+function registerDeveloperSandbox(app, { pool, auth, partnerAuth=auth, json }) {
   const testLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
   const sameOrigin = req => {
     const origin = String(req.get("origin") || "");
@@ -34,7 +34,7 @@ function registerDeveloperSandbox(app, { pool, auth, json }) {
     return result.rows[0] || null;
   };
 
-  app.get("/api/my/developer/sandbox", auth, async (req, res) => {
+  app.get("/api/my/developer/sandbox", partnerAuth, async (req, res) => {
     try {
       const request = await advertiserRequest(req.user.id);
       if (!request) return json(res, { error: "Link an advertiser request to this account before using the sandbox." }, 404);
@@ -54,7 +54,7 @@ function registerDeveloperSandbox(app, { pool, auth, json }) {
     }
   });
 
-  app.post("/api/my/developer/sandbox/callback-test", auth, testLimit, async (req, res) => {
+  app.post("/api/my/developer/sandbox/callback-test", partnerAuth, testLimit, async (req, res) => {
     if (!sameOrigin(req)) return json(res, { error: "Request origin could not be verified." }, 403);
     const body = req.body || {};
     const payload = {

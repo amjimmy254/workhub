@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS partner_only boolean NOT NULL DEFAULT false");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS date_of_birth date");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS phone_country_code text");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS email_verified_at timestamptz");

@@ -62,8 +62,8 @@ test("partner status workspace links applications only to verified signed-in mem
  assert.match(advertiser,/ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members\(id\)/);
  assert.match(publisher,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(advertiser,/lower\(contact_email\)=lower\(\$2\)/);
- assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",auth,/);
- assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",auth,/);
+ assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",partnerAuth,/);
+ assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",partnerAuth,/);
 });
 
 test("partner workspace provides a responsive application review journey without implying live activation",()=>{
@@ -92,4 +92,24 @@ test("publisher workspace offers DNS TXT ownership verification and keeps review
  assert.match(routes,/resolveTxt\("_workhub-verification\."/);
  assert.match(routes,/verification_status='verified'/);
  assert.match(routes,/Approval does not activate campaign traffic or integrations/);
+});
+
+test("publisher and advertiser pages offer international self-onboarding without changing member registration",()=>{
+ const publisher=fs.readFileSync("public/publishers.html","utf8");
+ const advertiser=fs.readFileSync("public/advertise.html","utf8");
+ const server=fs.readFileSync("server.js","utf8");
+ const home=fs.readFileSync("public/index.html","utf8");
+ const onboarding=fs.readFileSync("partner-onboarding-routes.js","utf8");
+ for(const page of [publisher,advertiser]){
+  assert.match(page,/accountCountryCode/);
+  assert.match(page,/accountCountry/);
+  assert.match(page,/accountPassword/);
+  assert.match(page,/\/api\/partner\/onboarding\/register/);
+ }
+ assert.match(onboarding,/INSERT INTO publisher_applications/);
+ assert.match(onboarding,/INSERT INTO advertiser_campaign_requests/);
+ assert.match(onboarding,/partner_only/);
+ assert.match(server,/country!=="Kenya"/);
+ assert.match(server,/member\.partner_only&&!allowPartner/);
+ assert.match(home,/d\.user\?\.role==="partner"/);
 });
