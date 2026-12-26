@@ -63,7 +63,7 @@ test("partner status workspace links applications only to verified signed-in mem
  assert.match(publisher,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(advertiser,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",partnerAuth,/);
- assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",auth,/);
+ assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",partnerAuth,/);
 });
 
 test("partner workspace provides a responsive application review journey without implying live activation",()=>{
