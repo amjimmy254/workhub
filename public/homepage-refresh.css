@@ -169,3 +169,17 @@ body:not(.wh-authenticated) .wh-home .wh-home-final-cta h2{color:#fff!important}
 /* Ensure every small footer label and link clears WCAG AA contrast on the light page. */
 body:not(.wh-authenticated) .wh-home-footer,
 body:not(.wh-authenticated) .wh-home-footer *{color:#52677F!important}
+
+
+/* Keep the public header composed at tablet and compact desktop widths. */
+@media (min-width:761px) and (max-width:1100px){
+ .wh-home-header nav{position:relative;flex-wrap:nowrap;gap:14px}
+ .wh-home-header .nav-actions #loginOpen,
+ .wh-home-header .nav-actions #registerOpen{display:none!important}
+ .wh-home-header .menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;min-width:44px}
+ .wh-home-header .nav-links{display:none;position:absolute;top:calc(100% + 8px);right:18px;left:auto;z-index:65;flex-direction:column;align-items:stretch;gap:3px;width:min(340px,calc(100vw - 36px));padding:12px;border:1px solid #dce5eb;border-radius:14px;background:#fff;box-shadow:0 18px 42px rgba(18,43,68,.16)}
+ .wh-home-header .nav-links.open{display:flex}
+ .wh-home-header .nav-links a{display:flex;align-items:center;min-height:44px;padding:10px 12px;font-size:13px}
+ .wh-home-header .nav-links #mobileLogin,
+ .wh-home-header .nav-links #mobileRegister{display:flex!important;border-top:1px solid #e5ebf0;margin-top:4px;padding-top:12px;color:#17324d!important}
+}
