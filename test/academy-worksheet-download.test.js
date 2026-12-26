@@ -83,3 +83,13 @@ test("Academy project checklist restores and saves completion locally per course
  assert.match(source,/localStorage\.setItem\(projectStorageKey,JSON\.stringify\(projectChecks\.map\(item=>item\.checked\)\)\)/);
  assert.match(source,/saved\[index\]===true/);
 });
+
+
+test("Academy project checklist exposes accessible visual completion progress",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/class=\\?"wh-academy-project-progress/);
+ assert.match(source,/role=\\?"progressbar/);
+ assert.match(source,/aria-valuemax/);
+ assert.match(source,/aria-valuenow/);
+ assert.match(source,/projectProgressFill\.style\.width=percent\+"%"/);
+});
