@@ -94,7 +94,7 @@ jobs:
         with:
           node-version: 20
       - name: Install browser test runner
-        run: npm install --no-save --no-audit --no-fund playwright
+        run: npm install --no-save --no-audit --no-fund playwright axe-core
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Capture live Render baseline on mobile and desktop
@@ -120,6 +120,10 @@ jobs:
           WORKHUB_BROWSER_BASE_URL: http://127.0.0.1:4173
           WORKHUB_SCREENSHOT_DIR: workhub-browser-evidence/after
         run: node browser-tests/public-smoke.cjs
+      - name: Audit design, accessibility and authentication journeys on checked-out revision
+        env:
+          WORKHUB_BROWSER_BASE_URL: http://127.0.0.1:4173
+        run: node browser-tests/experience-audit.cjs
       - name: Upload full-page browser screenshots and audit evidence
         if: always()
         uses: actions/upload-artifact@v4
