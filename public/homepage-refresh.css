@@ -123,7 +123,7 @@ body:not(.wh-authenticated) .wh-home{width:min(1160px,100%);max-width:1160px!imp
 
 
 /* 2026-12-26 brand alignment: navy, white, cool neutrals and restrained orange. */
-:root{--home-ink:#102B50;--home-text:#334B66;--home-muted:#5F7186;--home-line:#DFE6EE;--home-green:#102B50;--home-soft:#F3F6FA;--home-orange:#F47735}
+:root{--home-ink:#102B50;--home-text:#334B66;--home-muted:#5F7186;--home-line:#DFE6EE;--home-green:#102B50;--home-soft:#F3F6FA;--home-orange:#F47735;--home-white:#FFFFFF}
 body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important}
 .wh-home-header{border-color:#DFE6EE!important;box-shadow:0 4px 18px rgba(16,43,80,.06)!important}
 .wh-home-header .nav-links a{color:#435A74!important}
