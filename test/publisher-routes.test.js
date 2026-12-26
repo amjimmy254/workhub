@@ -32,7 +32,7 @@ function validBody(overrides={}){
 test("publisher application rejects missing property and audience details",async()=>{
  const pool={query:async()=>{throw new Error("Database must not be called for invalid input");}};
  const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
- await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"}),get:()=>undefined},res);
+ await handler({body:validBody({websiteUrl:"",appStoreUrl:"",audienceDescription:"short"}),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
  assert.equal(res.statusCode,400);
  assert.match(res.body.error,/website, product page, app-store listing or demo URL/i);
 });
@@ -41,10 +41,13 @@ test("publisher application stores a review request without creating a publisher
  const calls=[];
  const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
  const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
- await handler({body:validBody(),get:()=>undefined},res);
+ await handler({body:validBody(),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
  assert.equal(res.statusCode,201);
  assert.match(res.body.reference,/^WH-PUB-/);
  assert.equal(calls.length,2);
+ assert.equal(calls[0].params[0],"member-1");
+ assert.match(calls[1].sql,/INSERT INTO publisher_applications\(member_id,/);
+ assert.equal(calls[1].params[0],"member-1");
  assert.match(calls[1].sql,/INSERT INTO publisher_applications/);
  assert.doesNotMatch(calls[1].sql,/INSERT INTO publishers/i);
  assert.match(res.body.message,/manual review/i);
@@ -56,7 +59,7 @@ test("publisher application accepts a game or software product with a supported 
  const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
  const body=validBody({propertyType:"other",websiteUrl:"https://studio.example/game",appStoreUrl:"https://store.example/game",platformDetails:"Cross-platform game for Android and desktop players. Offerwall appears in the rewards hub.",integrationMethods:"sdk"});
  const handler=harness(pool)["POST /api/publisher/applications"].at(-1),res=response();
- await handler({body,get:()=>undefined},res);
+ await handler({body,user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
  assert.equal(res.statusCode,201);
  assert.match(calls[1].sql,/platform_details/);
  assert.match(calls[1].sql,/integration_method/);
@@ -75,7 +78,7 @@ test("publisher schema adds platform and integration fields for existing applica
 test("publisher application blocks a recent duplicate contact email",async()=>{
  const pool={query:async()=>({rowCount:1,rows:[{exists:1}]})};
  const routes=harness(pool),handler=routes["POST /api/publisher/applications"].at(-1),res=response();
- await handler({body:validBody(),get:()=>undefined},res);
+ await handler({body:validBody(),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
  assert.equal(res.statusCode,409);
 });
 
@@ -243,4 +246,11 @@ test("publisher integration request admin approval is separate from provider act
  const handler=harness(pool)["PATCH /api/admin/publisher/integration-requests/:id"].at(-1),res=response();
  await handler({params:{id:"request-1"},user:{id:"admin-1"},body:{status:"approved",adminNotes:"Technical review passed; activation checks remain."}},res);
  assert.equal(res.statusCode,200);assert.match(res.body.message,/does not activate a live provider connection/);
+});
+
+test("publisher application refuses a contact email different from the authenticated account",async()=>{
+ const pool={query:async()=>{throw new Error("Database must not be called");}};
+ const handler=harness(pool)["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody({email:"someone-else@example.com"}),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
+ assert.equal(res.statusCode,403);
 });
