@@ -63,7 +63,7 @@ test("publisher application accepts a game or software product with a supported 
  assert.equal(res.statusCode,201);
  assert.match(calls[1].sql,/platform_details/);
  assert.match(calls[1].sql,/integration_method/);
- assert.equal(calls[1].params[8],body.platformDetails);
+ assert.equal(calls[1].params[9],body.platformDetails);
  assert.equal(calls[1].params[9],"sdk");
 });
 
