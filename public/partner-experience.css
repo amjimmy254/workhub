@@ -160,3 +160,26 @@
 
 /* Advertiser report export control */
 #exportAdvertiserDetailedReport:disabled{opacity:.5;cursor:not-allowed}
+
+/* Cross-dashboard responsive and accessibility polish. */
+.partner-dashboard,.partner-dashboard main,.partner-dashboard section{min-width:0}
+.partner-dashboard img,.partner-dashboard svg{max-width:100%;height:auto}
+.partner-dashboard :where(input,select,textarea,button){font:inherit}
+.partner-dashboard :where(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0}
+.partner-dashboard :where(input[type="text"],input[type="email"],input[type="url"],input[type="number"],input[type="date"],input[type="password"],select,textarea){width:100%}
+.partner-dashboard :where(button,a,input,select,textarea):focus-visible{outline:3px solid #d48a42;outline-offset:2px}
+.partner-dashboard :where(table){max-width:100%}
+.partner-dashboard :where(.table-wrap,.table-scroll,[style*="overflow-x:auto"]){max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.partner-dashboard :where(th,td){overflow-wrap:anywhere}
+.partner-dashboard :where(.card,.panel,.section-card){min-width:0}
+@media(max-width:760px){
+ .partner-header-inner{align-items:flex-start;flex-wrap:wrap;padding:12px 16px;gap:10px}
+ .partner-links{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:2px 0 5px;scrollbar-width:thin}
+ .partner-links a{flex:0 0 auto;white-space:nowrap}
+ .readiness-steps,.troubleshooting-grid,.advertiser-readiness-list{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+ .partner-dashboard :where(button,.button,[type="submit"]){max-width:100%;white-space:normal}
+ .partner-dashboard :where(input,select,textarea){font-size:16px}
+ .partner-dashboard :where(table){font-size:12px}
+}
