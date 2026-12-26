@@ -17,6 +17,8 @@ function validHttps(value){if(!value)return true;try{return new URL(value).proto
 function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendVerificationCode,authLimit,json}){
  app.post("/api/partner/onboarding/register",authLimit,async(req,res)=>{
   try{
+   const origin=req.get?.("origin");
+   if(origin){let parsed;try{parsed=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsed.host!==req.get("host")||parsed.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
    const b=req.body||{},a=b.application||{},identity=b.account||{};
    const name=clean(identity.name,120),username=clean(identity.username,20).toLowerCase(),country=clean(identity.country,80),email=clean(identity.email,254).toLowerCase(),password=String(identity.password||""),confirm=String(identity.confirmPassword||""),kind=clean(b.applicationType,20);
    if(name.length<5||name.split(" ").length<2||!/^[A-Za-zÀ-ž .'-]+$/.test(name))return json(res,{error:"Enter your full name."},400);
@@ -45,7 +47,7 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendVeri
      await db.query("INSERT INTO advertiser_campaign_requests(member_id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",[memberId,reference,clean(a.businessName,140),contactName,email,contactPhone,clean(a.businessWebsite,500)||null,clean(a.campaignType,40),String(a.objective).trim(),String(a.audience).trim(),String(a.brief).trim(),Number(a.budgetKes),clean(a.startDate,10)||null]);
     }
    });
-   await sendVerificationCode(memberId,email);
+   try{await sendVerificationCode(memberId,email);}catch(e){console.error("WORKHUB_PARTNER_VERIFICATION_SEND_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{verificationRequired:true,accountCreated:true,email,applicationType:kind,reference,message:"Your account and application were saved, but the verification email could not be sent right now. Sign in on the WORKHUB home page to request another code."},503);}
    return json(res,{verificationRequired:true,email,applicationType:kind,reference,message:"Your account and application have been received. Verify your email to access the Partner Dashboard. Application approval remains subject to manual review."},201);
   }catch(e){
    if(e.code==="23505")return json(res,{error:"An account or application already exists with these details. Sign in to your existing account or contact WORKHUB support."},409);
