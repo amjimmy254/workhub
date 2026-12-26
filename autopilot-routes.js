@@ -111,7 +111,7 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
           const response = await fetch(url, { method: "GET", headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.5", "User-Agent": "WORKHUB-Autopilot-Observer/1.0" }, signal: AbortSignal.timeout(10000), redirect: "manual" });
           const contentType = response.headers.get("content-type") || "";
           let observation = null;
-          if (response.ok && /text\\/html|application\\/xhtml\\+xml/i.test(contentType)) {
+          if (response.ok && /text\/html|application\/xhtml\+xml/i.test(contentType)) {
             const html = await readTextLimited(response, 500000);
             observation = inspectPageHtml(html, url.pathname);
           }
