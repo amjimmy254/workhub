@@ -483,8 +483,10 @@ function mount(){
  body.wh-authenticated.wh-nav-open{overflow:hidden!important;overscroll-behavior:none!important}
  @media(max-width:760px){body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{width:min(340px,88vw)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}}
 
- /* Opening navigation replaces the dashboard view: keep only the menu and hamburger visible. */
- body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-content{display:none!important;visibility:hidden!important;pointer-events:none!important;}\n  /* When the drawer is open, keep the close button but hide member identity details. */\n  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head .wh-brand-block{display:none!important}
+ /* Keep the current page available beside the drawer; navigation must not disable workspace content. */
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-content{display:block!important;visibility:visible!important;pointer-events:auto!important;opacity:1!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-content>.wh-page.active{display:block!important;visibility:visible!important;pointer-events:auto!important;opacity:1!important}
+  /* When the drawer is open, keep the close button but hide member identity details. */\n  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>.wh-head .wh-brand-block{display:none!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{content:"";position:fixed;inset:calc(env(safe-area-inset-top) + 60px) 0 env(safe-area-inset-bottom);background:rgba(2,8,16,.58);z-index:1000!important;pointer-events:none!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:44px!important;padding:11px 13px!important;text-align:left!important;white-space:normal!important;font-size:14px!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.active{background:#d7ad68!important;color:#101722!important;border-color:#d7ad68!important}
