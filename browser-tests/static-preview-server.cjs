@@ -36,7 +36,8 @@ http.createServer((req, res) => {
     return;
   }
   fs.stat(target, (statError, stat) => {
-    if (!statError && stat.isDirectory()) target = path.join(target, "index.html");
+    if (statError && !path.extname(target)) target += ".html";
+    else if (!statError && stat.isDirectory()) target = path.join(target, "index.html");
     fs.readFile(target, (readError, data) => {
       if (readError) {
         res.writeHead(readError.code === "ENOENT" ? 404 : 500).end("Not found");
