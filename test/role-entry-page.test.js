@@ -119,7 +119,7 @@ test("WORKHUB Academy has practical learning paths, progress tracking and transp
  const resources=fs.readFileSync("public/resources.html","utf8");
  const home=fs.readFileSync("public/index.html","utf8");
  const sitemap=fs.readFileSync("public/sitemap.xml","utf8");
- for(const id of ["digital-marketing","freelancing","graphic-design","ai-tools","communication","online-business","cv-writing","social-media"])assert.match(page,new RegExp('id:"'+id+'"'));
+ for(const id of ["digital-marketing","freelancing","graphic-design","ai-tools","communication","online-business","cv-writing","social-media"])assert.match(page,new RegExp('data-course="'+id+'"'));
  assert.match(page,/data-lesson/);assert.match(page,/data-quiz/);assert.match(page,/data-assignment/);
  assert.match(page,/workhub-academy-progress-v1/);assert.match(page,/Certificate of Completion/);
  assert.match(page,/Not an accredited qualification/);
