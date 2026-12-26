@@ -74,6 +74,7 @@ We do not accept requests for fake reviews, artificial likes or follows, spam, m
 </main>
 <script>
 const form=document.getElementById("campaignForm"),button=document.getElementById("submitButton"),statusEl=document.getElementById("formStatus");
+const accountSection=form.querySelector("[aria-labelledby=partnerAccountHeading]");if(localStorage.getItem("workhub_token")&&accountSection){accountSection.hidden=true;accountSection.querySelectorAll("input").forEach(input=>input.disabled=true);}
 form.addEventListener("submit",async event=>{
  event.preventDefault();statusEl.className="status";statusEl.textContent="Sending your campaign brief…";button.disabled=true;
  const data=Object.fromEntries(new FormData(form).entries());data.consent=document.getElementById("consent").checked;
