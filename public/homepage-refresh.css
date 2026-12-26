@@ -121,7 +121,6 @@ body:not(.wh-authenticated) .wh-home{width:min(1160px,100%);max-width:1160px!imp
 @media(max-width:420px){.wh-home-process-grid,.wh-home-trust-grid,.wh-home-partner-links{grid-template-columns:1fr}.wh-home-opportunity-grid article{grid-template-columns:86px 1fr}.wh-home-opportunity-art{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.wh-home *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-
 /* 2026-12-26 brand alignment: navy, white, cool neutrals and restrained orange. */
 :root{--home-ink:#102B50;--home-text:#334B66;--home-muted:#5F7186;--home-line:#DFE6EE;--home-green:#102B50;--home-soft:#F3F6FA;--home-orange:#F47735;--home-white:#FFFFFF}
 body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important}
@@ -154,5 +153,6 @@ body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important
 .wh-home-final-cta .wh-home-eyebrow{color:#FFD0B8!important}
 .wh-home-final-cta .wh-home-button{background:#F47735!important;border-color:#F47735!important;color:#102B50!important}
 .wh-home-final-cta .secondary{background:transparent!important;color:#fff!important;border-color:#A9B9CC!important}
+.wh-home-final-cta h2{color:#fff!important}
 .wh-home-footer{color:#64758A!important;border-color:#DFE6EE!important}
 @media(max-width:760px){.wh-home-header .nav-links{border-color:#DFE6EE!important;box-shadow:0 18px 40px rgba(16,43,80,.16)!important}.wh-home-header .nav-links a{color:#334B66!important}}
