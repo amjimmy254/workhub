@@ -5,6 +5,8 @@ async function ensureWorkspaceSchema(pool) {
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS deletion_due_at timestamptz");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS deleted_at timestamptz");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS deactivation_reason text");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS inactivity_warning_sent_at timestamptz");
+  await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS deletion_warning_sent_at timestamptz");
   await pool.query("CREATE INDEX IF NOT EXISTS members_inactivity_due_idx ON members(last_activity_at) WHERE account_status='active' AND role NOT IN ('admin','super_admin')");
   await pool.query("CREATE INDEX IF NOT EXISTS members_permanent_deletion_due_idx ON members(deletion_due_at) WHERE account_status='inactive' AND deactivation_reason='inactivity'");
   await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS referral_code text");
