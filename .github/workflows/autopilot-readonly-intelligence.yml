@@ -1,0 +1,43 @@
+name: WORKHUB Autopilot — read-only intelligence
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 06:30 UTC daily; intentionally separate from the existing hourly worker.
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: workhub-autopilot-readonly-intelligence
+  cancel-in-progress: false
+
+jobs:
+  repository-intelligence:
+    name: Generate read-only repository report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Generate repository report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: node scripts/autopilot/read-only-report.js
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: workhub-autopilot-read-only-report
+          path: artifacts/workhub-autopilot-report.md
+          if-no-files-found: error
+          retention-days: 14
