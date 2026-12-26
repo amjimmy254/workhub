@@ -82,7 +82,7 @@ test("Academy project checklist restores and saves completion locally per course
  assert.match(source,/localStorage\.getItem\(projectStorageKey\)/);
  assert.match(source,/projectState=\{checks:projectChecks\.map\(item=>item\.checked\),notes:projectNotes\.value\}/);
  assert.match(source,/projectNotes\.addEventListener\("input",saveProjectState\)/);
- assert.match(source,/saved\[index\]===true/);
+ assert.match(source,/projectState\.checks\[index\]===true/);
 });
 
 
