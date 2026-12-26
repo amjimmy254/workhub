@@ -8,6 +8,12 @@ WORKHUB is a Kenyan digital-opportunities and practical-learning platform. Lead 
 - Explain eligibility, requirements, provider terms, and reward conditions accurately.
 - Do not introduce deposits, pay-to-join tasks, or misleading reward claims.
 - Preserve the established brand direction: navy, white, and subtle orange; prioritize clarity, accessibility, and mobile usability.
+- Use professional, modern technology-inspired visual backgrounds where they materially improve the experience: for example, subtle abstract data patterns, restrained gradients, soft grid/network motifs, or relevant high-quality photography/illustration for hero sections and learning or technology feature areas.
+- Apply backgrounds selectively and purposefully, not everywhere. Keep content, calls to action, navigation, and forms visually dominant and easy to scan; avoid visual noise, generic sci-fi clichés, excessive animation, and backgrounds that compete with text.
+- Maintain the WORKHUB navy, white, and subtle orange brand direction. Prefer lightweight CSS/SVG/CSS gradients or optimized, properly licensed assets over large third-party background downloads; never hotlink untrusted assets or introduce paid assets/services without approval.
+- Ensure text/background contrast, accessible reduced-motion behavior, responsive crops, mobile readability, and low-bandwidth performance. Add overlays or solid surfaces behind text when needed. Test relevant viewport sizes and light/dark contexts where supported.
+- The agent may independently choose and implement safe, reversible presentation improvements, including professional technology backgrounds, without asking for approval. Keep changes within the established brand and Green risk scope; seek approval for new paid services, external asset licensing commitments, credentials, or broader infrastructure changes.
+
 
 ## Repository and environment scope
 - Work only in `amjimmy254/workhub`.
