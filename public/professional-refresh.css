@@ -198,3 +198,55 @@ body.wh-authenticated #whShell .wh-header-notifications b:not([hidden]){
 .wh-academy-reader-copy{font-size:16px;line-height:1.8;color:#40566d;white-space:pre-wrap}
 .wh-academy-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid #e3eaf1}
 .wh-academy-reader-actions button{min-height:44px}
+
+
+/* Brand alignment and WCAG AA contrast corrections. */
+:root{
+  --wh-porcelain:#F3F6FA;
+  --wh-blue:#102B50;
+  --wh-blue-deep:#0B1F3A;
+  --wh-teal:#315E7B;
+  --wh-slate:#1F2D3D;
+  --wh-muted:#56697A;
+  --wh-line:#DCE5ED;
+  --wh-soft:#EAF1F7;
+  --wh-orange:#F47735;
+  --wh-orange-ink:#8F3D0C;
+  --wh-accent:var(--wh-blue);
+  --wh-accent-soft:var(--wh-soft);
+  --wh-warm:var(--wh-orange);
+}
+body{background:var(--wh-porcelain)!important;color:var(--wh-slate)!important}
+a{color:var(--wh-blue)!important}
+.eyebrow{color:var(--wh-orange-ink)!important}
+.muted,.lead,.updated,.foot,.partner-support,.step p,.partner-trust-item span,
+.wh-home-proof>span,#learn-workhub>p,.wh-home-feature p,
+#workhub-model>.wh-home-section-heading>p,
+footer,footer .wrap{color:var(--wh-muted)!important}
+footer{border-color:var(--wh-line)!important}
+header nav>a:last-child,.cta{
+  background:var(--wh-blue)!important;
+  color:#fff!important;
+  border:1px solid var(--wh-blue)!important;
+}
+.partner-links a.primary,.primary,.action,.btn.primary{
+  background:var(--wh-orange)!important;
+  color:var(--wh-blue)!important;
+  border:1px solid var(--wh-orange)!important;
+}
+.partner-links a.primary:hover,.primary:hover,.action:hover,.btn.primary:hover{
+  background:#F8894F!important;
+  color:var(--wh-blue)!important;
+  border-color:#F8894F!important;
+}
+.member-link{
+  background:var(--wh-blue)!important;
+  color:#fff!important;
+  border-color:var(--wh-blue)!important;
+}
+.status{color:var(--wh-blue)!important}
+.wh-home-proof>span,#learn-workhub>p,.wh-home-feature p,
+#workhub-model>.wh-home-section-heading>p{color:var(--wh-muted)!important}
+.partner-brand{color:var(--wh-slate)!important}
+.partner-brand span:last-child{color:var(--wh-blue)!important}
+.wh-document .updated{color:var(--wh-muted)!important}
