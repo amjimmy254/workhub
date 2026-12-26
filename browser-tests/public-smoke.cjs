@@ -28,8 +28,8 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
         try {
           const url = new URL(href);
           if (url.origin !== new URL(baseUrl).origin || url.search || url.hash) continue;
-          if (/\\.(pdf|png|jpe?g|gif|svg|webp|zip|docx?|xlsx?|pptx?)$/i.test(url.pathname)) continue;
-          if (/^\\/(api|logout|signout|delete)(\\/|$)/i.test(url.pathname)) continue;
+          if (/\.(pdf|png|jpe?g|gif|svg|webp|zip|docx?|xlsx?|pptx?)$/i.test(url.pathname)) continue;
+          if (/^\/(api|logout|signout|delete)(\/|$)/i.test(url.pathname)) continue;
           if (!seen.has(url.pathname)) { seen.add(url.pathname); queue.push(url.pathname); }
           if (seen.size >= limit) break;
         } catch {}
@@ -53,7 +53,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
     console.log("Testing " + paths.length + " public routes (" + sitemapPaths.length + " sitemap entries plus linked routes) at mobile and desktop viewports.");
     for (const viewport of [
       { name: "mobile", width: 390, height: 844 },
-      { name: "desktop", width: 1365, height: 900 }
+      { name: "desktop", width: 1280, height: 800 }
     ]) {
       const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
       page.setDefaultTimeout(10000);
@@ -88,7 +88,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
           if (details.documentWidth > details.windowWidth + 2) {
             failures.push(viewport.name + " " + path + ": horizontal overflow (" + details.documentWidth + "px content in " + details.windowWidth + "px viewport); widest elements: " + JSON.stringify(details.widest));
           }
-          const safePath = path.replace(/^\\//, "").replace(/[^a-zA-Z0-9_-]+/g, "_") || "homepage";
+          const safePath = path.replace(/^\//, "").replace(/[^a-zA-Z0-9_-]+/g, "_") || "homepage";
           await page.screenshot({ path: pathModule.join(screenshotRoot, viewport.name + "__" + safePath + ".png"), fullPage: true, animations: "disabled" });
           console.log("PASS " + viewport.name + " " + path + " " + JSON.stringify(details));
         } catch (error) {
