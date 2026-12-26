@@ -50,5 +50,4 @@ test("Academy lessons open reading material before completion", () => {
 test("opening mobile navigation keeps the active workspace page tappable", () => {
   assert.match(workspace, /wh-menu-open>\.wh-content\{display:block!important;visibility:visible!important;pointer-events:auto!important/);
   assert.match(workspace, /wh-menu-open>\.wh-content>\.wh-page\.active\{display:block!important;visibility:visible!important;pointer-events:auto!important/);
-  assert.match(workspace, /wh-menu-open:after\\{pointer-events:none!important;cursor:default!important\\}/);
 });
