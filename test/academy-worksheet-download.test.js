@@ -68,3 +68,9 @@ test("Academy practical projects include an interactive deliverables checklist",
  assert.match(source,/projectChecks\.forEach\(input=>input\.addEventListener\("change",updateProjectProgress\)\)/);
  assert.match(source,/wh-academy-project-checklist/);
 });
+
+
+test("Academy worksheet export preserves checked project deliverables",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/projectChecks\[index\]\?\.checked\?"x":" "/);
+});
