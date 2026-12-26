@@ -9,6 +9,7 @@ const {ensureWorkspaceSchema,registerWorkspace}=require("./workspace-routes");
 const {ensureFinanceSchema,registerFinance,isWithdrawalConfigurationReady}=require("./finance-routes");
 const {ensureProviderSchema,registerProviders}=require("./provider-routes");
 const {registerTheoremReach}=require("./theoremreach-routes");
+const {registerAdGem}=require("./adgem-routes");
 const {registerRapidReach}=require("./rapidoreach-routes");
 const {registerRapidReachOffersV2,ensureRapidReachOffersV2Schema}=require("./rapidoreach-offers-v2-routes");
 const {ensureSocialSchema,registerSocial}=require("./social-routes");
@@ -35,7 +36,7 @@ app.use((req,res,next)=>{
 });
 app.disable("x-powered-by");
 app.use(helmet({contentSecurityPolicy:false}));
-app.use("/api/",rateLimit({windowMs:60000,limit:180,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/health"||req.path==="/providers/cpagrip/postback"||req.path==="/providers/theoremreach/callback"||req.path==="/providers/theoremreach/events"||req.path==="/providers/rapidoreach/callback"||req.path==="/providers/rapidoreach/offers-v2/callback"}));
+app.use("/api/",rateLimit({windowMs:60000,limit:180,standardHeaders:true,legacyHeaders:false,skip:req=>req.path==="/health"||req.path==="/providers/cpagrip/postback"||req.path==="/providers/theoremreach/callback"||req.path==="/providers/theoremreach/events"||req.path==="/providers/rapidoreach/callback"||req.path==="/providers/rapidoreach/offers-v2/callback"||req.path==="/webhooks/adgem"}));
 const authLimiters=createAuthRateLimiters();
 
 const JWT_SECRET=process.env.JWT_SECRET||(process.env.NODE_ENV==="production"?"":"local-development-only-change-me");
@@ -124,6 +125,7 @@ const q=await pool.query("SELECT * FROM payment_transactions WHERE reference=$1 
 if(intent.kind==="withdrawal"&&kind==="B2C"&&["SUCCESS","FAILED","CANCELLED","EXPIRED"].includes(status)){await tx(async c=>{const cur=(await c.query("SELECT * FROM payment_transactions WHERE id=$1 FOR UPDATE",[intent.id])).rows[0];if(["succeeded","failed"].includes(cur.status))return;if(status==="SUCCESS"){await c.query("UPDATE payment_transactions SET provider_transaction_id=$1,status='succeeded',updated_at=now() WHERE id=$2",[tid,intent.id]);await c.query("UPDATE wallet_transactions SET status='confirmed' WHERE reference=$1 AND status='pending'",["palpluss:withdrawal:"+intent.id]);await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Withdrawal completed',$2,'withdrawal')",[intent.member_id,"Your M-Pesa withdrawal of KSh "+Number(intent.provider_amount??intent.amount).toLocaleString("en-KE")+" has been confirmed."]);}else{const w=(await c.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE",[intent.member_id])).rows[0],next=Number(w.earnings_balance)+Number(intent.amount);await c.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3",[next,next,w.id]);await c.query("UPDATE payment_transactions SET provider_transaction_id=$1,status='failed',updated_at=now() WHERE id=$2",[tid,intent.id]);await c.query("UPDATE wallet_transactions SET status='reversed' WHERE reference=$1 AND status='pending'",["palpluss:withdrawal:"+intent.id]);await ledger(c,{memberId:intent.member_id,walletId:w.id,bucket:"earnings",type:"withdrawal_refund",amount:intent.amount,balance:next,reference:"palpluss:withdrawal-refund:"+intent.id,description:"Refund for failed M-Pesa withdrawal"});await c.query("INSERT INTO user_notifications(recipient_member_id,title,body,category) VALUES($1,'Withdrawal failed — funds returned',$2,'withdrawal')",[intent.member_id,"Your M-Pesa withdrawal of KSh "+Number(intent.amount).toLocaleString("en-KE")+" could not be completed. The amount has been returned to your approved earnings balance."]);}});}
 else if(["FAILED","CANCELLED","EXPIRED","REVERSED"].includes(status))await pool.query("UPDATE payment_transactions SET status='failed',updated_at=now() WHERE id=$1 AND status IN ('pending','processing')",[intent.id]);return json(res,{received:true,verifiedStatus:status});}catch(e){console.error("WORKHUB_WEBHOOK_ERROR",e);return json(res,{error:"Webhook processing failed; provider may retry."},500);}});
 app.use("/api/providers/theoremreach/events",express.raw({type:"application/json",limit:"150kb"}));
+app.use("/api/webhooks/adgem",express.raw({type:"application/json",limit:"100kb"}));
 app.use(express.json({limit:"150kb"}));
 app.use(express.urlencoded({extended:false,limit:"20kb"}));
 
@@ -194,6 +196,7 @@ registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt,ledger});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 registerTheoremReach(app,{pool,tx,auth,ledger});
+registerAdGem(app,{pool});
 registerRapidReach(app,{pool,tx,auth,admin,ledger});
 registerRapidReachOffersV2(app,{pool,tx,json,auth});
 const {verifyTikTokSubmission}=registerTikTok(app,{pool,auth,json});
