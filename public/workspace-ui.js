@@ -479,7 +479,7 @@ function mount(){
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav button.active .wh-nav-icon{background:#d5e4f5!important;color:#17477e!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-icon{width:30px!important;height:30px!important;flex-basis:30px!important;border-radius:9px!important;background:#1b344e!important;color:#e8c17d!important}
  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-signout{margin-top:4px!important;border:1px solid rgba(232,145,145,.28)!important;color:#ffc2c2!important}
- body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{pointer-events:auto!important;cursor:pointer!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{pointer-events:none!important;cursor:default!important}
  body.wh-authenticated.wh-nav-open{overflow:hidden!important;overscroll-behavior:none!important}
  @media(max-width:760px){body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{width:min(340px,88vw)!important;padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}}
 
