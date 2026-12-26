@@ -37,3 +37,14 @@ test("Member Academy includes a CV and job application writing path with lessons
  assert.match(source,/What is the most important rule when writing a CV\?/);
  assert.match(source,/"cv-writing":\{title:"Targeted CV and application pack"/);
 });
+
+
+test("Academy assessments provide answer-by-answer feedback and correct answers after submission",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/Assessment review/);
+ assert.match(source,/Review your answers before retrying/);
+ assert.match(source,/Your answer:/);
+ assert.match(source,/Correct answer:/);
+ assert.match(source,/Try assessment again/);
+ assert.match(source,/wh-academy-assessment-review/);
+});
