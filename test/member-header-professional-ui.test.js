@@ -33,3 +33,16 @@ test("header styling supports keyboard focus, reduced motion and narrow screens"
   assert.match(styles, /@media\(max-width:380px\)/);
   assert.match(styles, /\.wh-header-profile-label/);
 });
+
+test("mobile member navigation removes the decorative square and keeps the drawer sharp above its backdrop", () => {
+  assert.match(styles, /#whShell>\.wh-head:before\{content:none!important;display:none!important/);
+  assert.match(styles, /#whShell>\.wh-nav\{position:fixed!important;z-index:10020!important/);
+  assert.match(styles, /backdrop-filter:none!important/);
+});
+
+test("Academy lessons open reading material before completion", () => {
+  assert.match(workspace, /data-open-lesson/);
+  assert.match(workspace, /wh-academy-reader-copy/);
+  assert.match(workspace, /Finish reading &amp; complete lesson/);
+  assert.match(workspace, /readConfirmed:true/);
+});
