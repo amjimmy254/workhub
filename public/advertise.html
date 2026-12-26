@@ -40,6 +40,7 @@
 We do not accept requests for fake reviews, artificial likes or follows, spam, misleading endorsements, unauthorised data collection, password or PIN collection, deceptive installs, or activity that violates a platform's rules. Promotional content must be disclosed appropriately. Research and testing must use clear instructions, voluntary participation and proportionate data collection. Third-party campaigns are subject to the relevant provider's own eligibility, traffic and approval rules.
 </section>
 <p class="muted">Already submitted a campaign brief? <a href="/partner-dashboard.html">Link it to your verified WORKHUB account and check its status.</a></p>
+<section class="notice"><strong>Your WORKHUB account</strong><p class="muted">Sign in to your verified WORKHUB account before sending a campaign brief. Your request will be linked to your account automatically, and its contact email is taken from your verified account.</p><a href="/join.html">Create an account or sign in</a> · <a href="/partner-dashboard.html">Partner Dashboard</a></section>
 <form id="campaignForm">
 <h2>Submit a campaign brief</h2>
 <p class="muted">Submitting this form is free. It is a request for review, not a live advertisement, accepted order or payment.</p>
@@ -74,11 +75,14 @@ We do not accept requests for fake reviews, artificial likes or follows, spam, m
 <script>
 const form=document.getElementById("campaignForm"),button=document.getElementById("submitButton"),statusEl=document.getElementById("formStatus");
 form.addEventListener("submit",async event=>{
- event.preventDefault();statusEl.className="status";statusEl.textContent="Sending your campaign brief…";button.disabled=true;
+ event.preventDefault();
+ const token=localStorage.getItem("workhub_token");
+ if(!token){statusEl.className="status error";statusEl.textContent="Please create a WORKHUB account or sign in, verify your email, then return here to submit your campaign brief. Your application will be linked to your verified account.";return;}
+ statusEl.className="status";statusEl.textContent="Sending your campaign brief…";button.disabled=true;
  const data=Object.fromEntries(new FormData(form).entries());data.consent=document.getElementById("consent").checked;
  data.budgetKes=Number(data.budgetKes);
  try{
-  const response=await fetch("/api/advertiser/campaign-requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),credentials:"same-origin"});
+  const response=await fetch("/api/advertiser/campaign-requests",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(data),credentials:"same-origin"});
   const result=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
   if(!response.ok)throw new Error(result.error||"Your request could not be sent.");
   statusEl.className="status success";statusEl.textContent=result.message+(result.reference?"\nReference: "+result.reference:"");form.reset();
