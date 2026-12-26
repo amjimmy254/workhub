@@ -29,7 +29,7 @@ test("account lifecycle deactivates after 60 days without sending warning emails
   const server = fs.readFileSync("server.js", "utf8");
   assert.match(server, /interval '60 days'/);
   assert.match(server, /account_status='inactive'/);
-  assert.match(server, /deletion_due_at=now\\(\\)\\+interval '3 months'/);
+  assert.ok(server.includes("deletion_due_at=now()+interval '3 months'"));
   assert.equal(server.includes("api.resend.com/emails"), false);
   assert.equal(server.includes("warningsSent"), false);
 });
