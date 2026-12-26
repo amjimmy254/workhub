@@ -23,3 +23,9 @@ test("partner workspace and advertiser pages link to the developer guide", () =>
     assert.match(html, /href="\/developer\.html"/);
   }
 });
+
+test("developer guide wraps long inline code references on narrow screens", () => {
+  const html = fs.readFileSync("public/developer.html", "utf8");
+  assert.match(html, /code\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(html, /code\s*\{[^}]*word-break:\s*break-word/);
+});
