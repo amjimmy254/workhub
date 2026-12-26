@@ -25,6 +25,7 @@ const {ensureAttributionSchema,registerAttributionRoutes}=require("./attribution
 const {ensureCampaignLaunchSchema,registerCampaignLaunchRoutes}=require("./campaign-launch-routes");
 const {ensureCampaignFinanceLedgerSchema}=require("./campaign-finance-ledger");
 const {ensureDeveloperSandboxSchema,registerDeveloperSandbox}=require("./developer-routes");
+const {ensureAutopilotSchema,registerAutopilot}=require("./autopilot-routes");
 const {registerCampaignFinanceReconciliation}=require("./campaign-finance-reconciliation");
 const {registerCampaignFinanceLedgerInspector}=require("./campaign-finance-ledger-inspector");
 app.set("trust proxy",1);
@@ -68,6 +69,7 @@ async function sendVerificationCode(memberId,email){
 function admin(req,res,next){if(req.user?.role!=="admin")return json(res,{error:"Admin access required."},403);next();}
 app.post("/api/admin/session",auth,admin,(req,res)=>{const h=String(req.headers.authorization||"");const token=h.startsWith("Bearer ")?h.slice(7):"";if(!token)return json(res,{error:"Please sign in again."},401);res.setHeader("Set-Cookie","workhub_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/owner; Max-Age=3600");return json(res,{ok:true});});
 app.delete("/api/admin/session",auth,admin,(req,res)=>{res.setHeader("Set-Cookie","workhub_admin_session=; HttpOnly; Secure; SameSite=Strict; Path=/owner; Max-Age=0");return json(res,{ok:true});});
+app.get("/owner/autopilot",auth,admin,(req,res,next)=>{const ownerEmail=String(process.env.ADMIN_EMAIL||"").trim().toLowerCase();if(!ownerEmail||String(req.user?.email||"").trim().toLowerCase()!==ownerEmail)return json(res,{error:"Founder-only access."},403);return res.sendFile(path.join(__dirname,"public","owner","autopilot","index.html"));});
 app.use("/owner",auth,admin,express.static(path.join(__dirname,"public","owner"),{index:"index.html",fallthrough:false}));
 app.get(["/privacy","/privacy/"],(req,res)=>res.sendFile(path.join(__dirname,"public","privacy.html")));
 app.get(["/terms","/terms/"],(req,res)=>res.sendFile(path.join(__dirname,"public","terms.html")));
@@ -213,6 +215,7 @@ registerAttributionRoutes(app,{pool,auth,admin,json});
 registerCampaignLaunchRoutes(app,{pool,auth,admin,json});
 registerCampaignFinanceReconciliation(app,{pool,auth,admin,json});
 registerCampaignFinanceLedgerInspector(app,{pool,auth,admin,json});
+registerAutopilot(app,{pool,auth,admin,json});
 app.get("/api/health",async(req,res)=>{try{await pool.query("SELECT 1");return json(res,{ok:true,databaseConnected:true,service:"WORKHUB Kenya",time:new Date().toISOString()});}catch(e){return json(res,{ok:false,databaseConnected:false,service:"WORKHUB Kenya"},503);}});
 const port=Number(process.env.PORT||3000);
-(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz, ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz, ADD COLUMN IF NOT EXISTS inactivity_policy_accepted_at timestamptz");await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await ensureTikTokSchema(pool);await ensureEngagementSchema(pool);await ensureHubIqSchema(pool);await ensureAdvertiserSchema(pool);await ensureDeveloperSandboxSchema(pool);await ensurePublisherSchema(pool);await ensurePublisherPlacementRequestSchema(pool);await ensureCampaignFinanceLedgerSchema(pool);await ensureCampaignLaunchSchema(pool);await ensureAttributionSchema(pool);await ensureRapidReachOffersV2Schema(pool);await seedAdmin();await promoteConfiguredAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();
+(async()=>{try{await pool.query("SELECT 1");await ensureWorkspaceSchema(pool);await pool.query("ALTER TABLE members ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz, ADD COLUMN IF NOT EXISTS privacy_accepted_at timestamptz, ADD COLUMN IF NOT EXISTS inactivity_policy_accepted_at timestamptz");await ensureFinanceSchema(pool);await ensureProviderSchema(pool);await ensureSocialSchema(pool);await ensureTikTokSchema(pool);await ensureEngagementSchema(pool);await ensureHubIqSchema(pool);await ensureAdvertiserSchema(pool);await ensureDeveloperSandboxSchema(pool);await ensurePublisherSchema(pool);await ensurePublisherPlacementRequestSchema(pool);await ensureCampaignFinanceLedgerSchema(pool);await ensureCampaignLaunchSchema(pool);await ensureAttributionSchema(pool);await ensureAutopilotSchema(pool);await ensureRapidReachOffersV2Schema(pool);await seedAdmin();await promoteConfiguredAdmin();app.listen(port,()=>console.log("WORKHUB listening on port "+port+" with Neon PostgreSQL"));}catch(e){console.error("WORKHUB_STARTUP_FAILED",e);process.exit(1);}})();

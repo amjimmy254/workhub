@@ -25,17 +25,13 @@ test("hourly scheduler enforces the account inactivity lifecycle", () => {
   assert.ok(workflow.includes("x-workhub-cron-secret: $WORKHUB_CRON_SECRET"));
 });
 
-test("account lifecycle sends inactivity and deletion warning emails", () => {
+test("account lifecycle deactivates after 60 days without sending warning emails", () => {
   const server = fs.readFileSync("server.js", "utf8");
-  assert.match(server, /inactivity_warning_sent_at IS NULL/);
-  assert.match(server, /interval '50 days'/);
   assert.match(server, /interval '60 days'/);
-  assert.match(server, /deletion_warning_sent_at IS NULL/);
-  assert.match(server, /interval '7 days'/);
-  assert.match(server, /api\.resend\.com\/emails/);
-  assert.match(server, /warningsSent/);
+  assert.match(server, /account_status='inactive'/);
+  assert.ok(server.includes("deletion_due_at=now()+interval '3 months'"));
+  assert.equal(server.includes("warningsSent"), false);
 });
-
 test("account activity resets the inactivity warning cycle", () => {
   const server = fs.readFileSync("server.js", "utf8");
   assert.match(server, /last_activity_at=now\(\),inactivity_warning_sent_at=NULL/);

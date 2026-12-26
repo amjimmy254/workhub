@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#f6faf7">
+<title>WORKHUB AI AUTOPILOT | Founder Workspace</title>
+<link rel="stylesheet" href="/brand-system.css"><link rel="stylesheet" href="/professional-refresh.css">
+<style>
+:root{color-scheme:light;--ink:#18382b;--muted:#687b70;--line:#dce8df;--green:#18764f}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}.bar,main{max-width:1120px;margin:auto;padding:18px 22px}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:900;letter-spacing:.05em}.brand span{color:var(--green)}a{color:var(--green)}main{padding-top:34px;padding-bottom:70px}h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.05em;margin:5px 0}h2{font-size:19px;margin:0 0 8px}.muted{color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--green)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 26px #1f442f08}.metric{font-size:30px;font-weight:850;letter-spacing:-.04em}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}button{border:0;border-radius:10px;background:#18764f;color:white;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer}button:disabled{opacity:.55;cursor:wait}button.secondary{background:#edf4ef;color:#244c37;border:1px solid var(--line)}.status{min-height:24px;color:var(--green);font-weight:650}.notice{border-left:4px solid #d5a84c;background:#fff9e9;padding:13px 15px;border-radius:9px;color:#66532a}.rows{display:grid;gap:8px;margin-top:14px}.item{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.good{color:#18764f;font-weight:750}.bad{color:#b45309;font-weight:750}code{overflow-wrap:anywhere}@media(max-width:700px){.grid{grid-template-columns:1fr}.bar,main{padding-left:15px;padding-right:15px}.item{display:block}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div><div class="brand">WORK<span>HUB</span> / AI AUTOPILOT</div><div class="muted" style="font-size:12px">Private founder workspace</div></div><a href="/owner/">Admin console</a></div></header>
+<main>
+<div class="eyebrow">FOUNDER-ONLY DEVELOPMENT CONTROL</div><h1>WORKHUB AI AUTOPILOT</h1>
+<p class="muted">A controlled workspace for inspecting WORKHUB, recording issues and preparing improvements. Only the configured founder account can use these tools.</p>
+<div class="notice"><strong>Safe first release:</strong> this stage performs read-only checks of public pages listed in the sitemap. It does not access private member records, impersonate accounts, change production data or deploy code. Authenticated role testing and AI-generated code proposals are later stages.</div>
+<div class="grid">
+<section class="card"><div class="muted">Recorded scans</div><div class="metric" id="total">—</div></section>
+<section class="card"><div class="muted">Last scan</div><div class="metric" id="last">—</div></section>
+<section class="card"><div class="muted">Latest result</div><div class="metric" id="result">—</div></section>
+</div>
+<section class="card"><h2>Public website inspection</h2><p class="muted">Reads <code>/sitemap.xml</code>, checks up to 100 same-origin HTTPS pages and records HTTP status and response time. A scan is limited to once every four minutes.</p><div class="actions"><button id="scan">Run website scan</button><button class="secondary" id="refresh">Refresh history</button></div><p class="status" id="status" role="status"></p><div id="details" class="rows"></div></section>
+<section class="card" style="margin-top:16px"><h2>Human-experience observations</h2><p class="muted">Evidence-based signals about clarity, mobile readiness, accessibility, content and visitor confidence. Review findings before making changes.</p><div id="recommendations" class="rows"><p class="muted">Run a scan to collect observations.</p></div></section>
+<section class="card" style="margin-top:16px"><h2>Development roadmap</h2><div class="rows">
+<div class="item"><span>Founder-only dashboard and API gate</span><span class="good">This release</span></div>
+<div class="item"><span>Public sitemap and HTTP checks</span><span class="good">This release</span></div>
+<div class="item"><span>Member, publisher and advertiser test journeys</span><span>Next stage</span></div>
+<div class="item"><span>Repository-wide code and security audit</span><span>Planned</span></div>
+<div class="item"><span>AI-generated exact code patches and test plans</span><span>Planned</span></div>
+<div class="item"><span>Founder approval and GitHub pull-request workflow</span><span>Planned</span></div>
+</div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);let token=localStorage.getItem("workhub_token")||"";
+async function api(path,options={}){const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");return data}
+function showSummary(s){if(!s){$("#last").textContent="None";$("#result").textContent="—";$("#details").innerHTML="";$("#recommendations").innerHTML="<p class=\"muted\">Run a scan to collect observations.</p>";return}$("#last").textContent=new Date(s.created_at||s.checkedAt).toLocaleString();const x=s.summary||s;const items=x.recommendations||[];$("#result").textContent=x.failedPages?x.failedPages+" issues":items.length+" findings";$("#details").innerHTML=(x.results||[]).map(r=>'<div class="item"><span><code>'+escapeHtml(r.path)+'</code><br><small class="muted">'+r.durationMs+' ms</small></span><span class="'+(r.ok?"good":"bad")+'">'+(r.status||r.error||"Failed")+'</span></div>').join("")||'<p class="muted">No page results yet.</p>';$("#recommendations").innerHTML=items.map(r=>'<article class="item" style="display:block"><strong>'+escapeHtml(r.observation)+'</strong> <span class="muted">'+escapeHtml(r.priority.toUpperCase())+'</span><p>'+escapeHtml(r.humanImpact)+'</p><p><strong>Suggested change:</strong> '+escapeHtml(r.recommendation)+'</p><small class="muted">Evidence: '+escapeHtml(r.evidence)+' · '+escapeHtml(r.path)+'</small></article>').join("")||'<p class="muted">No heuristic findings in this scan. Browser-based usability testing is still needed.</p>'}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function refresh(){try{const d=await api("/api/owner/autopilot/overview");$("#total").textContent=d.totalScans;showSummary(d.latestScan)}catch(e){$("#status").textContent=e.message;if(/Founder-only|Authentication|required|sign in/i.test(e.message))$("#status").textContent="Access denied. Sign in using the founder account in the main WORKHUB admin console."}}
+$("#scan").onclick=async()=>{const b=$("#scan");b.disabled=true;$("#status").textContent="Checking public pages…";try{const d=await api("/api/owner/autopilot/scan",{method:"POST",body:"{}"});showSummary({created_at:d.summary.checkedAt,summary:d.summary});$("#total").textContent=String(Number($("#total").textContent||0)+1);$("#status").textContent="Scan completed: "+d.summary.healthyPages+" healthy, "+d.summary.failedPages+" needing attention."}catch(e){$("#status").textContent=e.message}finally{b.disabled=false}};
+$("#refresh").onclick=refresh;refresh();
+</script>
+</body></html>
