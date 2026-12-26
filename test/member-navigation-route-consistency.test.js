@@ -26,3 +26,10 @@ test("member navigation delegates clicks and validates destinations before switc
   assert.match(workspace, /target\.closest\("\[data-wh\]"\)/);
   assert.match(workspace, /if\(!workspacePages\.has\(destination\)\)return;show\(destination\);closeMenu\(\)/);
 });
+test("open mobile navigation remains a vertically scrollable touch region", () => {
+  assert.match(workspace, /wh-final-mobile-drawer-scroll/);
+  assert.match(workspace, /overflow-y:scroll!important/);
+  assert.match(workspace, /-webkit-overflow-scrolling:touch!important/);
+  assert.match(workspace, /touch-action:pan-y!important/);
+  assert.match(workspace, /wh-menu-open:after\{pointer-events:none!important/);
+});
