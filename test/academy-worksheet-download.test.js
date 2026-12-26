@@ -28,3 +28,12 @@ test("Academy worksheet download includes deliverables and a self-review",()=>{
  assert.match(source,/type:"text\/plain;charset=utf-8"/);
  assert.match(source,/\.download="workhub-academy-"/);
 });
+
+
+test("Member Academy includes a CV and job application writing path with lessons, assessment and portfolio project",()=>{
+ const source=fs.readFileSync("workspace-routes.js","utf8");
+ assert.match(source,/"cv-writing":\{key:"cv-writing",title:"CV & Job Application Writing"/);
+ assert.match(source,/cv-purpose/);assert.match(source,/cv-structure/);assert.match(source,/job-application/);
+ assert.match(source,/What is the most important rule when writing a CV\?/);
+ assert.match(source,/"cv-writing":\{title:"Targeted CV and application pack"/);
+});
