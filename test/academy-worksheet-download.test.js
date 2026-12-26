@@ -74,3 +74,12 @@ test("Academy worksheet export preserves checked project deliverables",()=>{
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/projectChecks\[index\]\?\.checked\?"x":" "/);
 });
+
+
+test("Academy project checklist restores and saves completion locally per course",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/workhub-academy-project:\x22\+course\.key/);
+ assert.match(source,/localStorage\.getItem\(projectStorageKey\)/);
+ assert.match(source,/localStorage\.setItem\(projectStorageKey,JSON\.stringify\(projectChecks\.map\(item=>item\.checked\)\)\)/);
+ assert.match(source,/saved\[index\]===true/);
+});
