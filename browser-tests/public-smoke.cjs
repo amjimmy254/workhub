@@ -38,6 +38,9 @@ async function discoverPublicPaths(apiRequest) {
             title: document.title.trim(),
             h1: Boolean(document.querySelector("h1")),
             viewport: Boolean(document.querySelector('meta[name="viewport"]')),
+            imagesMissingAlt: [...document.images].filter(img => !img.hasAttribute("alt")).length,
+            duplicateIds: [...document.querySelectorAll("[id]")].map(el => el.id).filter((id, index, all) => all.indexOf(id) !== index).filter((id, index, all) => all.indexOf(id) === index),
+            brokenFragments: [...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute("href")).filter(href => href.length > 1 && !document.getElementById(decodeURIComponent(href.slice(1)))),
             documentWidth: document.documentElement.scrollWidth,
             windowWidth: window.innerWidth,
             widest: [...document.querySelectorAll("body *")]
@@ -49,6 +52,9 @@ async function discoverPublicPaths(apiRequest) {
           if (!details.title) failures.push(viewport.name + " " + path + ": missing document title");
           if (!details.h1) failures.push(viewport.name + " " + path + ": missing H1");
           if (!details.viewport) failures.push(viewport.name + " " + path + ": missing viewport meta");
+          if (details.imagesMissingAlt) failures.push(viewport.name + " " + path + ": " + details.imagesMissingAlt + " images missing alt attributes");
+          if (details.duplicateIds.length) failures.push(viewport.name + " " + path + ": duplicate IDs " + details.duplicateIds.join(", "));
+          if (details.brokenFragments.length) failures.push(viewport.name + " " + path + ": broken in-page links " + details.brokenFragments.join(", "));
           if (details.documentWidth > details.windowWidth + 2) {
             failures.push(viewport.name + " " + path + ": horizontal overflow (" + details.documentWidth + "px content in " + details.windowWidth + "px viewport); widest elements: " + JSON.stringify(details.widest));
           }
