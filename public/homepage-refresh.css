@@ -165,3 +165,7 @@ body:not(.wh-authenticated) .wh-home .wh-home-final-cta h2{color:#fff!important}
 .wh-home-hero h1 span{color:#B84C17!important}
 .wh-home-opportunity-copy>span{color:#52677F!important}
 .wh-home-footer,.wh-home-footer>p{color:#52677F!important}
+
+/* Ensure every small footer label and link clears WCAG AA contrast on the light page. */
+body:not(.wh-authenticated) .wh-home-footer,
+body:not(.wh-authenticated) .wh-home-footer *{color:#52677F!important}
