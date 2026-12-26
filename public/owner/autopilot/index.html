@@ -10,6 +10,34 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
 header{background:#fff;border-bottom:1px solid var(--line)}.bar,main{max-width:1120px;margin:auto;padding:18px 22px}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:900;letter-spacing:.05em}.brand span{color:var(--green)}a{color:var(--green)}main{padding-top:34px;padding-bottom:70px}h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.05em;margin:5px 0}h2{font-size:19px;margin:0 0 8px}.muted{color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--green)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 26px #1f442f08}.metric{font-size:30px;font-weight:850;letter-spacing:-.04em}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}button{border:0;border-radius:10px;background:#18764f;color:white;padding:12px 17px;font:inherit;font-weight:750;cursor:pointer}button:disabled{opacity:.55;cursor:wait}button.secondary{background:#edf4ef;color:#244c37;border:1px solid var(--line)}.status{min-height:24px;color:var(--green);font-weight:650}.notice{border-left:4px solid #d5a84c;background:#fff9e9;padding:13px 15px;border-radius:9px;color:#66532a}.rows{display:grid;gap:8px;margin-top:14px}.item{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.good{color:#18764f;font-weight:750}.bad{color:#b45309;font-weight:750}code{overflow-wrap:anywhere}@media(max-width:700px){.grid{grid-template-columns:1fr}.bar,main{padding-left:15px;padding-right:15px}.item{display:block}}
 </style>
+
+<style>
+#appearanceAdvisor .palette-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#appearanceAdvisor .palette{min-width:0;border:1px solid #dce5eb;border-radius:13px;padding:10px;background:#fff}
+#appearanceAdvisor .swatch{height:68px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:850;letter-spacing:.12em}
+#appearanceAdvisor .palette strong,#appearanceAdvisor .palette code{display:block;margin-top:8px}
+#appearanceAdvisor .palette code{font-size:12px;color:#526476}
+#appearanceAdvisor .palette p{font-size:12px;color:#607384;margin:7px 0 2px}
+#appearanceAdvisor .appearance-preview{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;padding:18px;border-radius:15px;background:#17324D;color:#fff;margin:18px 0}
+#appearanceAdvisor .preview-copy h3{font-size:clamp(20px,3vw,27px);color:#fff;margin:8px 0}
+#appearanceAdvisor .preview-copy p{color:#e1eaf1;max-width:520px}
+#appearanceAdvisor .preview-label,#appearanceAdvisor .preview-stat>span{font-size:10px;letter-spacing:.12em;font-weight:850;color:#f2ae70}
+#appearanceAdvisor .preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#appearanceAdvisor .preview-actions span{padding:9px 12px;border-radius:9px;font-size:12px;font-weight:800}
+#appearanceAdvisor .preview-primary{background:#e88a3a;color:#17324D}
+#appearanceAdvisor .preview-secondary{background:#fff;color:#17324D}
+#appearanceAdvisor .preview-stat{align-self:center;background:#fff;color:#17324D;border-radius:12px;padding:17px}
+#appearanceAdvisor .preview-stat>span{color:#5e7082}
+#appearanceAdvisor .preview-stat strong{display:block;font-size:34px;margin:8px 0}
+#appearanceAdvisor .progress-track{height:9px;border-radius:9px;background:#e8edf2;overflow:hidden}
+#appearanceAdvisor .progress-track i{display:block;width:72%;height:100%;background:#167a65;border-radius:9px}
+#appearanceAdvisor .preview-stat small{display:block;color:#5e7082;margin-top:9px}
+#appearanceAdvisor .appearance-rules{padding-left:21px;color:#42586b}
+#appearanceAdvisor .appearance-rules li{margin:9px 0}
+@media(max-width:760px){#appearanceAdvisor .palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#appearanceAdvisor .appearance-preview{grid-template-columns:1fr}}
+@media(max-width:420px){#appearanceAdvisor .palette-grid{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <header><div class="bar"><div><div class="brand">WORK<span>HUB</span> / AI AUTOPILOT</div><div class="muted" style="font-size:12px">Private founder workspace</div></div><a href="/owner/">Admin console</a></div></header>
@@ -24,6 +52,41 @@ header{background:#fff;border-bottom:1px solid var(--line)}.bar,main{max-width:1
 </div>
 <section class="card"><h2>Public website inspection</h2><p class="muted">Reads <code>/sitemap.xml</code>, checks up to 100 same-origin HTTPS pages and records HTTP status and response time. A scan is limited to once every four minutes.</p><div class="actions"><button id="scan">Run website scan</button><button class="secondary" id="refresh">Refresh history</button></div><p class="status" id="status" role="status"></p><div id="details" class="rows"></div></section>
 <section class="card" style="margin-top:16px"><h2>Human-experience observations</h2><p class="muted">Evidence-based signals about clarity, mobile readiness, accessibility, content and visitor confidence. Review findings before making changes.</p><div id="recommendations" class="rows"><p class="muted">Run a scan to collect observations.</p></div></section>
+
+<section class="card" style="margin-top:16px" id="appearanceAdvisor">
+ <div class="eyebrow">BRAND &amp; EXPERIENCE ADVISOR</div>
+ <h2>Recommended WORKHUB colour system</h2>
+ <p class="muted">A calm, credible, modern palette for a Kenyan digital opportunities and practical-learning platform. Keep navy as the anchor, white as the main working surface, and orange as a restrained highlight. Use green only for positive states and learning progress.</p>
+ <div class="palette-grid" aria-label="Recommended colour palette">
+  <article class="palette"><div class="swatch" style="background:#17324D;color:#fff">NAVY</div><strong>Deep navy</strong><code>#17324D</code><p>Primary brand, headings, footer and high-confidence navigation.</p></article>
+  <article class="palette"><div class="swatch" style="background:#FFFFFF;color:#17324D;border:1px solid #dbe3eb">WHITE</div><strong>Clean white</strong><code>#FFFFFF</code><p>Cards, forms, learning content and clear reading surfaces.</p></article>
+  <article class="palette"><div class="swatch" style="background:#F4F7FA;color:#17324D;border:1px solid #dbe3eb">CANVAS</div><strong>Soft canvas</strong><code>#F4F7FA</code><p>Page backgrounds and separation without heavy borders.</p></article>
+  <article class="palette"><div class="swatch" style="background:#E88A3A;color:#17324D">ORANGE</div><strong>Warm orange</strong><code>#E88A3A</code><p>Small highlights, progress markers and occasional calls to action. Avoid large orange blocks.</p></article>
+  <article class="palette"><div class="swatch" style="background:#167A65;color:#FFFFFF">TEAL</div><strong>Trust teal</strong><code>#167A65</code><p>Success, verified states and completed learning milestones.</p></article>
+  <article class="palette"><div class="swatch" style="background:#5E7082;color:#FFFFFF">SLATE</div><strong>Muted slate</strong><code>#5E7082</code><p>Supporting text, metadata and secondary information.</p></article>
+ </div>
+ <div class="appearance-preview">
+  <div class="preview-copy"><span class="preview-label">WORKHUB · LEARN · DISCOVER · GROW</span><h3>Build practical digital skills.</h3><p>Discover useful learning and genuine opportunities, with clear requirements and transparent next steps.</p><div class="preview-actions"><span class="preview-primary">Explore opportunities</span><span class="preview-secondary">Start learning</span></div></div>
+  <div class="preview-stat"><span>LEARNING PROGRESS</span><strong>72%</strong><div class="progress-track"><i></i></div><small>Consistent progress, clearly explained.</small></div>
+ </div>
+ <h3>Professional usage rules</h3>
+ <ul class="appearance-rules">
+  <li><strong>Colour balance:</strong> roughly 70% white/light canvas, 20% navy/slate structure, and up to 10% orange/teal accents.</li>
+  <li><strong>One main action:</strong> use navy for primary buttons, white or pale surfaces for secondary actions, and orange sparingly for emphasis.</li>
+  <li><strong>Readable text:</strong> use dark navy on light surfaces and white on navy. Never place small white text on orange.</li>
+  <li><strong>Meaning stays consistent:</strong> teal means success/verified; orange means attention/highlight; red is reserved for destructive or urgent states.</li>
+  <li><strong>Layout:</strong> use consistent spacing, aligned cards, clear page titles, short descriptions, and generous whitespace. Avoid crowded dashboards and decorative gradients behind long text.</li>
+  <li><strong>Mobile first:</strong> single-column cards on phones, touch targets at least 44px, no horizontal page scrolling, and visible focus states.</li>
+  <li><strong>Spacing system:</strong> use an intentional 8px rhythm (8, 12, 16, 24, 32, 48px). Keep 8–12px inside compact controls, 16–24px inside cards, 24–32px between related groups, and 40–56px between major sections. Align card edges and headings; avoid random gaps, cramped clusters, and oversized empty bands.</li>
+  <li><strong>Dashboard hierarchy:</strong> show the page title and purpose first, then the few most useful summary metrics, then the primary task/action, then supporting tables, activity and secondary tools. Group related controls; keep labels close to fields; use consistent card widths and grid columns; never let decorative panels compete with the main task.</li>
+  <li><strong>Dashboard density:</strong> make important information scannable in 3–5 second passes. Use clear section headings, restrained metadata, consistent row heights, aligned numeric values, readable table columns, and predictable action placement. Break long forms into logical sections. Remove duplicate headings, redundant cards, excessive borders and repeated explanatory copy.</li>
+  <li><strong>Responsive composition:</strong> desktop grids should use balanced columns and consistent gutters; tablet layouts should reduce columns deliberately; phones should become one clear reading column with no clipped controls, tiny text, sideways scrolling or awkward empty space. Keep primary actions easy to reach.</li>
+  <li><strong>Screenshot-led design review:</strong> inspect full-page and viewport screenshots at desktop, tablet and phone widths. Check visual balance, whitespace, alignment, content density, typography scale, contrast, focus visibility, navigation and the first-screen experience. Compare before/after captures and correct regressions before calling a design complete.</li>
+  <li><strong>Autonomous design authority:</strong> invent and implement the strongest professional presentation solution when evidence shows a page is cluttered, poorly spaced, visually inconsistent, hard to scan or badly organised. Do not wait for founder approval for routine reversible CSS, layout, typography, component and responsive refinements. Preserve behaviour and content meaning, isolate changes, test affected journeys, and roll back or revise if screenshots or checks reveal regressions.</li>
+  <li><strong>Learning-first identity:</strong> lead with resources, practical learning and genuine opportunities. Do not make reward balances or offerwalls the visual centre of the public experience.</li>
+ </ul>
+ <p class="muted">Recommendation status: proposed shared direction. Apply consistently across public pages, member dashboard, partner areas and admin tools; keep existing page-specific layouts unless a tested change improves clarity or accessibility.</p>
+</section>
 <section class="card" style="margin-top:16px"><h2>Development roadmap</h2><div class="rows">
 <div class="item"><span>Founder-only dashboard and API gate</span><span class="good">This release</span></div>
 <div class="item"><span>Public sitemap and HTTP checks</span><span class="good">This release</span></div>
