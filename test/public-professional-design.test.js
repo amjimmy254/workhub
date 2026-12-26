@@ -38,3 +38,11 @@ test("homepage refresh uses the approved WORKHUB navy and orange brand palette",
   assert.match(css, /prefers-reduced-motion/);
   assert.ok(css.includes(".wh-home-final-cta"), "homepage final CTA styling must be present");
 });
+
+
+test("public footer contact links and publisher CTA meet strong text contrast", () => {
+  const shared = fs.readFileSync(path.join(__dirname, "..", "public", "professional-refresh.css"), "utf8");
+  const partner = fs.readFileSync(path.join(__dirname, "..", "public", "partner-experience.css"), "utf8");
+  assert.ok(shared.includes('footer a[href$="contact.html"]{display:inline-block;color:#102B50!important;background:#FFFFFF!important;'), "footer contact links must use a high-contrast navy-on-white treatment");
+  assert.ok(partner.includes(".partner-hero-actions .primary{background:#F47735;color:#102B50!important;"), "publisher CTA must use a high-contrast navy label on orange");
+});
