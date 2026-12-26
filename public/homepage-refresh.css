@@ -120,3 +120,39 @@ body:not(.wh-authenticated) .wh-home{width:min(1160px,100%);max-width:1160px!imp
 }
 @media(max-width:420px){.wh-home-process-grid,.wh-home-trust-grid,.wh-home-partner-links{grid-template-columns:1fr}.wh-home-opportunity-grid article{grid-template-columns:86px 1fr}.wh-home-opportunity-art{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.wh-home *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+/* 2026-12-26 brand alignment: navy, white, cool neutrals and restrained orange. */
+:root{--home-ink:#102B50;--home-text:#334B66;--home-muted:#5F7186;--home-line:#DFE6EE;--home-green:#102B50;--home-soft:#F3F6FA;--home-orange:#F47735}
+body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important}
+.wh-home-header{border-color:#DFE6EE!important;box-shadow:0 4px 18px rgba(16,43,80,.06)!important}
+.wh-home-header .nav-links a{color:#435A74!important}
+.wh-home-header .nav-links a:hover{background:#F3F6FA!important;color:#102B50!important}
+.wh-home-header button,.wh-home-header .btn,.wh-home-actions button,.wh-home-button{background:#102B50!important;border-color:#102B50!important;color:#fff!important;box-shadow:0 7px 18px rgba(16,43,80,.14)!important}
+.wh-home-header button:hover,.wh-home-header .btn:hover,.wh-home-actions button:hover,.wh-home-button:hover{background:#193D69!important;border-color:#193D69!important}
+.wh-home-header button.secondary,.wh-home-actions .secondary{background:#fff!important;color:#102B50!important;border-color:#D5DEE8!important;box-shadow:none!important}
+.wh-home-kicker,.wh-home-eyebrow{color:#102B50!important}
+.wh-home-kicker-dot{background:#F47735!important;box-shadow:0 0 0 4px #FCEDE5!important}
+.wh-home-hero h1,.wh-home-intro h2,.wh-home-section-heading h2,.wh-home-partners h2,.wh-home-final-cta h2{color:#102B50!important}
+.wh-home-hero h1 span{color:#F47735!important}
+.wh-home-lead{color:#52677F!important}
+.wh-home-proof{color:#5F7186!important}
+.wh-home-hero-panel{border-color:#DFE6EE!important;background:linear-gradient(150deg,#fff,#F3F6FA)!important;box-shadow:0 18px 45px rgba(16,43,80,.07)!important}
+.wh-home-panel-label{border-color:#E6EBF1!important;color:#64758A!important}
+.wh-home-step{border-color:#E8EDF2!important}
+.wh-home-step>span,.wh-home-icon,.wh-home-process-grid article>span{background:#FCEDE5!important;color:#B84C17!important}
+.wh-home-step b,.wh-home-feature h3,.wh-home-process-grid b,.wh-home-opportunity-copy h3,.wh-home-trust-grid b,.wh-home-partner-links a,.wh-home-faq-grid summary{color:#18385F!important}
+.wh-home-step small,.wh-home-feature p,.wh-home-process-grid p,.wh-home-opportunity-copy p,.wh-home-trust-grid p,.wh-home-faq-grid details p{color:#5F7186!important}
+.wh-home-feature,.wh-home-process-grid article,.wh-home-opportunity-grid article,.wh-home-trust-grid article,.wh-home-partner-links a{border-color:#DFE6EE!important;background:#fff!important;box-shadow:0 7px 22px rgba(16,43,80,.045)!important}
+.wh-home-feature a,.wh-home-opportunity-copy a,.wh-home-faq-grid a,.wh-home-text-link,.wh-home-footer-links a{color:#B84C17!important}
+.wh-home-opportunity-art,.wh-art-research,.wh-art-work,.wh-art-career{background:linear-gradient(135deg,#F3F6FA,#E7EDF5)!important;color:#102B50!important}
+.wh-home-small-note{border-left-color:#F47735!important;background:#FFF5EF!important;color:#71452F!important}
+.wh-home-warning{border-color:#E9D9CB!important;background:#FFF7F1!important;color:#71452F!important}
+.wh-home-partners{border-color:#DFE6EE!important;background:#F3F6FA!important}
+.wh-home-partner-links span{color:#5F7186!important}
+.wh-home-final-cta{background:#102B50!important}
+.wh-home-final-cta .wh-home-eyebrow{color:#FFD0B8!important}
+.wh-home-final-cta .wh-home-button{background:#F47735!important;border-color:#F47735!important;color:#102B50!important}
+.wh-home-final-cta .secondary{background:transparent!important;color:#fff!important;border-color:#A9B9CC!important}
+.wh-home-footer{color:#64758A!important;border-color:#DFE6EE!important}
+@media(max-width:760px){.wh-home-header .nav-links{border-color:#DFE6EE!important;box-shadow:0 18px 40px rgba(16,43,80,.16)!important}.wh-home-header .nav-links a{color:#334B66!important}}
