@@ -101,7 +101,7 @@ async function ensureAdvertiserSchema(pool) {
 }
 
 function registerAdvertisers(app, deps) {
-  const {pool,admin,auth,json} = deps;
+  const {pool,admin,auth,partnerAuth=auth,json} = deps;
   const submitLimit = rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Too many campaign requests. Please try again later."}});
   app.post("/api/advertiser/campaign-requests",submitLimit,async(req,res)=>{
     try {
@@ -148,7 +148,7 @@ function registerAdvertisers(app, deps) {
   });
 
 
-  app.post("/api/my/advertiser-request/link",auth,async(req,res)=>{
+  app.post("/api/my/advertiser-request/link",partnerAuth,async(req,res)=>{
     try {
       const email=String(req.user?.email||"").trim().toLowerCase();
       if(!email)return json(res,{error:"A verified email is required to link your advertiser request."},403);
@@ -171,7 +171,7 @@ function registerAdvertisers(app, deps) {
       return json(res,{error:"Your advertiser request could not be linked right now."},503);
     }
   });
-  app.get("/api/my/advertiser-request",auth,async(req,res)=>{
+  app.get("/api/my/advertiser-request",partnerAuth,async(req,res)=>{
     try {
       const r=await pool.query("SELECT request_reference,status,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
       return json(res,{request:r.rows[0]||null});
@@ -283,7 +283,7 @@ function registerAdvertisers(app, deps) {
   // and provider-confirmed funded campaign-only invoice. Initial self-service is
   // non-incentivized publisher traffic; incentivized/member traffic requires separate
   // written permission evidence and admin review.
-  app.post("/api/my/advertiser-campaigns",auth,async(req,res)=>{
+  app.post("/api/my/advertiser-campaigns",partnerAuth,async(req,res)=>{
     try{
       const b=req.body||{},paymentId=String(b.paymentId||"").trim();
       const name=String(b.campaignName||"").trim(),model=String(b.campaignModel||"").trim();
@@ -396,7 +396,7 @@ function registerAdvertisers(app, deps) {
 
 
   // A linked advertiser can see only their own request, invoice state and campaign review records.
-  app.get("/api/my/advertiser-workspace",auth,async(req,res)=>{
+  app.get("/api/my/advertiser-workspace",partnerAuth,async(req,res)=>{
     try{
       const request=(await pool.query("SELECT id,request_reference,business_name,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date,status,admin_notes,created_at,updated_at FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id])).rows[0];
       if(!request)return json(res,{request:null,payments:[],campaigns:[]});
@@ -408,7 +408,7 @@ function registerAdvertisers(app, deps) {
     }catch(e){console.error("WORKHUB_ADVERTISER_WORKSPACE_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Advertiser workspace details are temporarily unavailable."},503);}
   });
 
-  app.get("/api/my/advertiser-analytics",auth,async(req,res)=>{
+  app.get("/api/my/advertiser-analytics",partnerAuth,async(req,res)=>{
     try{
       const request=await pool.query("SELECT id,request_reference,business_name,status FROM advertiser_campaign_requests WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[req.user.id]);
       if(!request.rowCount)return json(res,{error:"No advertiser request is linked to this account."},404);
