@@ -62,7 +62,7 @@ test("partner status workspace links applications only to verified signed-in mem
  assert.match(advertiser,/ADD COLUMN IF NOT EXISTS member_id uuid REFERENCES members\(id\)/);
  assert.match(publisher,/lower\(contact_email\)=lower\(\$2\)/);
  assert.match(advertiser,/lower\(contact_email\)=lower\(\$2\)/);
- assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",auth,/);
+ assert.match(publisher,/app\.post\("\/api\/my\/publisher-application\/link",partnerAuth,/);
  assert.match(advertiser,/app\.post\("\/api\/my\/advertiser-request\/link",auth,/);
 });
 
