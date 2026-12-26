@@ -26,9 +26,11 @@ test("member navigation delegates clicks and validates destinations before switc
   assert.match(workspace, /target\.closest\("\[data-wh\]"\)/);
   assert.match(workspace, /if\(!workspacePages\.has\(destination\)\)return;show\(destination\);closeMenu\(\)/);
 });
-test("open mobile navigation remains a vertically scrollable touch region", () => {
-  assert.match(workspace, /wh-final-mobile-drawer-scroll/);
-  assert.match(workspace, /overflow-y:scroll!important/);
+test("mobile drawer scroll override outranks the original shell navigation rules", () => {
+  assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
+  assert.match(workspace, /body\.wh-authenticated main\.wrap>#memberArea>#whShell\.wh-menu-open>nav#whNavigation\.wh-nav/);
+  assert.match(workspace, /overflow-y:auto!important/);
+  assert.match(workspace, /max-height:calc\(100dvh - 68px/);
   assert.match(workspace, /-webkit-overflow-scrolling:touch!important/);
   assert.match(workspace, /touch-action:pan-y!important/);
   assert.match(workspace, /wh-menu-open:after\{pointer-events:none!important/);
