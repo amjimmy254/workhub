@@ -59,7 +59,7 @@ function publisherPlacementIssueCodes(row,today=new Date().toISOString().slice(0
 }
 function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,resolveTxt=dns.resolveTxt}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
- app.post("/api/publisher/applications",submitLimit,async(req,res)=>{
+ app.post("/api/publisher/applications",submitLimit,partnerAuth,async(req,res)=>{
   try{
    const origin=req.get("origin");
    if(origin){
@@ -67,6 +67,7 @@ function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,reso
     try{parsed=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}
     if(parsed.host!==req.get("host")||parsed.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);
    }
+   if(!req.user?.id||!req.user?.email)return json(res,{error:"Sign in with a verified WORKHUB account before submitting a publisher application."},401);
    const b=req.body||{};
    if(String(b.faxNumber||"").trim())return json(res,{message:"Thank you. Your application has been received for review."},202);
    const clean=(v,max)=>String(v||"").trim().replace(/\s+/g," ").slice(0,max);
@@ -81,6 +82,7 @@ function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,reso
    const validHttps=value=>{if(!value)return true;try{const u=new URL(value);return u.protocol==="https:"&&u.hostname.includes(".");}catch{return false;}};
    if(publisherName.length<2||contactName.length<2)return json(res,{error:"Enter the publisher name and contact person's name."},400);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,{error:"Enter a valid contact email."},400);
+   if(email!==String(req.user.email).trim().toLowerCase())return json(res,{error:"The application contact email must match your signed-in WORKHUB account email."},403);
    if(phone&&!/^\+?[0-9 ()-]{8,22}$/.test(phone))return json(res,{error:"Enter a valid phone number or leave it blank."},400);
    if(!["website","mobile_app","website_and_app","other"].includes(propertyType))return json(res,{error:"Choose the type of publisher property."},400);
    if(!validHttps(website)||!validHttps(appStore)||!validHttps(privacy))return json(res,{error:"Website, app-store and privacy-policy links must use HTTPS."},400);
@@ -90,14 +92,14 @@ function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,reso
    if(traffic.length<10||countries.length<2||!["under_1k","1k_10k","10k_50k","50k_250k","250k_plus","unknown"].includes(visits)||audience.length<20||placement.length<20)return json(res,{error:"Complete the traffic sources, countries, audience and placement details."},400);
    if(!["no","yes","not_sure"].includes(incentive))return json(res,{error:"Tell us whether your traffic is incentivized."},400);
    if(!ownership||!consent)return json(res,{error:"Confirm property ownership and consent to application review."},400);
-   const recent=await pool.query("SELECT 1 FROM publisher_applications WHERE lower(contact_email)=lower($1) AND created_at>now()-interval '24 hours' LIMIT 1",[email]);
-   if(recent.rowCount)return json(res,{error:"An application from this email was already received in the last 24 hours."},409);
+   const recent=await pool.query("SELECT 1 FROM publisher_applications WHERE member_id=$1 OR (lower(contact_email)=lower($2) AND created_at>now()-interval '24 hours') LIMIT 1",[req.user.id,email]);
+   if(recent.rowCount)return json(res,{error:"A publisher application already exists for this account or this email was used in an application during the last 24 hours."},409);
    const reference="WH-PUB-"+crypto.randomBytes(5).toString("hex").toUpperCase();
    await pool.query(
-    "INSERT INTO publisher_applications(application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,true)",
-    [reference,publisherName,contactName,email,phone||null,propertyType,website||null,appStore||null,platformDetails,integrationMethod||null,traffic,countries,visits,audience,placement,incentive,privacy||null]
+    "INSERT INTO publisher_applications(member_id,application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,true)",
+    [req.user.id,reference,publisherName,contactName,email,phone||null,propertyType,website||null,appStore||null,platformDetails,integrationMethod||null,traffic,countries,visits,audience,placement,incentive,privacy||null]
    );
-   return json(res,{reference,message:"Your publisher application has been received for manual review. This does not create a publisher account or authorize campaign traffic."},201);
+   return json(res,{reference,message:"Your publisher application has been linked to your WORKHUB account and received for manual review. This does not authorize campaign traffic."},201);
   }catch(e){
    console.error("WORKHUB_PUBLISHER_APPLICATION_FAILED",{code:e?.code||"UNKNOWN"});
    return json(res,{error:"We could not receive your application right now. Please try again later."},503);
