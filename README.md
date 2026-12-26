@@ -1,6 +1,14 @@
 # WORKHUB Kenya
 
-WORKHUB is an online opportunities and rewards platform currently open to eligible adults in Kenya. It separates optional, member-selected third-party partner experiences from separately reviewed and funded WORKHUB-created assignments.
+WORKHUB is a Kenyan digital opportunities and practical-learning platform. It helps people build useful digital skills, learn to navigate online work safely, and discover legitimate opportunities. Learning resources and practical guidance lead the experience; optional partner offers and separately reviewed WORKHUB-created assignments are supporting features, not guaranteed sources of income.
+
+## Product principles
+
+- Put practical learning, digital literacy, online safety and genuine opportunity discovery ahead of reward-led messaging.
+- Make learning resources useful without requiring a paid membership, deposit or offer completion.
+- Explain eligibility, requirements, provider terms and reward conditions before a member chooses to participate.
+- Never promise guaranteed earnings or imply that every listed opportunity is available to every person.
+- Keep publisher and advertiser onboarding international; member registration and member-only activities are Kenya-focused.
 
 ## Important financial separation
 
