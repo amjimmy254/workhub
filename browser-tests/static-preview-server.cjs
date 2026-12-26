@@ -29,7 +29,7 @@ http.createServer((req, res) => {
     res.writeHead(400).end("Bad request");
     return;
   }
-  const relative = pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, "");
+  const relative = pathname === "/" ? "index.html" : pathname.slice(1);
   let target = path.resolve(root, relative);
   if (target !== root && !target.startsWith(root + path.sep)) {
     res.writeHead(403).end("Forbidden");
@@ -51,5 +51,5 @@ http.createServer((req, res) => {
     });
   });
 }).listen(port, "127.0.0.1", () => {
-  process.stdout.write("WORKHUB public preview listening on 127.0.0.1:" + port + "\\n");
+  process.stdout.write("WORKHUB public preview listening on 127.0.0.1:" + port + "\n");
 });
