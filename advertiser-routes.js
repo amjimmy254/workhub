@@ -103,7 +103,7 @@ async function ensureAdvertiserSchema(pool) {
 function registerAdvertisers(app, deps) {
   const {pool,admin,auth,json} = deps;
   const submitLimit = rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Too many campaign requests. Please try again later."}});
-  app.post("/api/advertiser/campaign-requests",submitLimit,async(req,res)=>{
+  app.post("/api/advertiser/campaign-requests",auth,submitLimit,async(req,res)=>{
     try {
       const origin=req.get("origin");
       if(origin) {
@@ -116,7 +116,7 @@ function registerAdvertisers(app, deps) {
       if(String(b.faxNumber||"").trim()) return json(res,{message:"Thank you. Your enquiry has been received for review."},202);
       const businessName=String(b.businessName||"").trim().replace(/\s+/g," ");
       const contactName=String(b.contactName||"").trim().replace(/\s+/g," ");
-      const email=String(b.email||"").trim().toLowerCase();
+      const email=String(req.user.email||"").trim().toLowerCase();
       const phone=String(b.phone||"").trim();
       const website=String(b.businessWebsite||"").trim();
       const type=String(b.campaignType||"").trim();
@@ -135,10 +135,12 @@ function registerAdvertisers(app, deps) {
       if(!Number.isSafeInteger(budget)||budget<1000||budget>10000000) return json(res,{error:"Enter a proposed budget between KSh 1,000 and KSh 10,000,000."},400);
       if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || Number.isNaN(Date.parse(start+"T00:00:00Z")) || new Date(start+"T00:00:00Z").toISOString().slice(0,10)!==start)) return json(res,{error:"Enter a valid proposed start date."},400);
       if(!consent) return json(res,{error:"Please confirm that WORKHUB may contact you about this campaign request."},400);
+      const already=await pool.query("SELECT 1 FROM advertiser_campaign_requests WHERE member_id=$1 LIMIT 1",[req.user.id]);
+      if(already.rowCount)return json(res,{error:"An advertiser request is already linked to this account. Open your Partner Dashboard to review it."},409);
       const reference="WH-AD-"+crypto.randomBytes(5).toString("hex").toUpperCase();
       await pool.query(
-        "INSERT INTO advertiser_campaign_requests(request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
-        [reference,businessName,contactName,email,phone||null,website||null,type,objective,audience,brief,budget,start||null]
+        "INSERT INTO advertiser_campaign_requests(member_id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+        [req.user.id,reference,businessName,contactName,email,phone||null,website||null,type,objective,audience,brief,budget,start||null]
       );
       return json(res,{message:"Your campaign request has been received. WORKHUB will review the brief and contact you about feasibility, pricing and next steps. No payment has been taken and no campaign is live.",reference},201);
     } catch(e) {
