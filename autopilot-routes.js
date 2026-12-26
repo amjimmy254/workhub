@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { inspectPageHtml } = require("./autopilot-observer");
 
 function founderOnly(req, res, next) {
   const ownerEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
@@ -36,8 +37,8 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
         ok: true,
         product: "WORKHUB AI AUTOPILOT",
         access: "founder_only",
-        capabilities: ["public_sitemap_scan", "http_status_checks", "scan_history"],
-        limitations: ["Member, publisher, advertiser and admin authenticated journeys are not yet browser-tested.", "AI code proposals and GitHub patch generation are not yet enabled."],
+        capabilities: ["public_sitemap_scan", "http_status_checks", "page_content_observation", "human_experience_signals", "prioritized_recommendations", "scan_history"],
+        limitations: ["These are evidence-based heuristic signals, not a substitute for human review or real browser-based usability testing.", "Authenticated member, publisher and advertiser journeys are not yet tested.", "AI code proposals and GitHub patch generation are not yet enabled."],
         totalScans: count.rows[0].total,
         latestScan: last.rows[0] || null
       });
@@ -84,13 +85,23 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
       const results = await Promise.all(unique.map(async url => {
         const began = Date.now();
         try {
-          const response = await fetch(url, { method: "GET", headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.5", "User-Agent": "WORKHUB-Autopilot-HealthCheck/1.0" }, signal: AbortSignal.timeout(10000), redirect: "manual" });
-          return { path: url.pathname, status: response.status, ok: response.status >= 200 && response.status < 400, durationMs: Date.now() - began };
+          const response = await fetch(url, { method: "GET", headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.5", "User-Agent": "WORKHUB-Autopilot-Observer/1.0" }, signal: AbortSignal.timeout(10000), redirect: "manual" });
+          const contentType = response.headers.get("content-type") || "";
+          let observation = null;
+          if (response.ok && /text\\/html|application\\/xhtml\\+xml/i.test(contentType)) {
+            const html = (await response.text()).slice(0, 500000);
+            observation = inspectPageHtml(html, url.pathname);
+          }
+          return { path: url.pathname, status: response.status, ok: response.status >= 200 && response.status < 400, durationMs: Date.now() - began, ...(observation ? { observation } : {}) };
         } catch (error) {
           return { path: url.pathname, status: null, ok: false, durationMs: Date.now() - began, error: error?.name === "TimeoutError" ? "timeout" : "request_failed" };
         }
       }));
       const failures = results.filter(item => !item.ok);
+      const observations = results.flatMap(item => item.observation?.findings || []);
+      const priorityRank = { high: 0, medium: 1, low: 2 };
+      observations.sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]);
+      const uniqueRecommendations = [...new Map(observations.map(item => [item.code + ":" + item.path, item])).values()];
       const summary = {
         checkedAt: new Date().toISOString(),
         origin: origin.origin,
@@ -99,6 +110,9 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
         checkedPages: results.length,
         healthyPages: results.length - failures.length,
         failedPages: failures.length,
+        pagesObserved: results.filter(item => item.observation).length,
+        totalFindings: uniqueRecommendations.length,
+        recommendations: uniqueRecommendations.slice(0, 150),
         durationMs: Date.now() - started,
         results
       };
