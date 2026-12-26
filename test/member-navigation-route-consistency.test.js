@@ -17,7 +17,7 @@ test("every member navigation destination is registered and can be selected", ()
   assert.ok(destinations.length > 0, "member navigation should expose destinations");
   for (const destination of destinations) {
     assert.ok(allowed.has(destination), `navigation destination "${destination}" must be in workspacePages`);
-    assert.match(workspace, new RegExp(`id="wh-${destination.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}"`), `navigation destination "${destination}" must have a matching page section`);
+    assert.ok(workspace.includes(`id="wh-${destination}"`), `navigation destination "${destination}" must have a matching page section`);
   }
 });
 
