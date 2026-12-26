@@ -84,3 +84,20 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run isolated HUBSTAR PostgreSQL tests
         run: npm test
+
+  public-browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test runner
+        run: npm install --no-save --no-audit --no-fund playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check public WORKHUB experience on mobile and desktop
+        env:
+          WORKHUB_BROWSER_BASE_URL: https://workhub.co.ke
+        run: node browser-tests/public-smoke.cjs
