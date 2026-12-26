@@ -15,7 +15,7 @@ function validateTrackerInput(input = {}) {
   if (title.length < 3 || organisation.length < 2) throw new Error("Enter the opportunity title and organisation.");
   if (!ALLOWED_STATUSES.has(status)) throw new Error("Choose a valid application status.");
   if (!sourceUrl || (input.applicationUrl && !applicationUrl)) throw new Error("Use valid HTTP or HTTPS source and application links.");
-  if (deadline && !/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline)) throw new Error("Enter a valid deadline date.");
+  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) throw new Error("Enter a valid deadline date.");
   return { title, organisation, status, sourceUrl, applicationUrl, notes, deadline };
 }
 async function ensureOpportunityTrackerSchema(pool) {
