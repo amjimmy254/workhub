@@ -103,7 +103,7 @@ async function ensureAdvertiserSchema(pool) {
 function registerAdvertisers(app, deps) {
   const {pool,admin,auth,partnerAuth=auth,json} = deps;
   const submitLimit = rateLimit({windowMs:60*60*1000,limit:5,standardHeaders:true,legacyHeaders:false,message:{error:"Too many campaign requests. Please try again later."}});
-  app.post("/api/advertiser/campaign-requests",submitLimit,async(req,res)=>{
+  app.post("/api/advertiser/campaign-requests",submitLimit,partnerAuth,async(req,res)=>{
     try {
       const origin=req.get("origin");
       if(origin) {
@@ -111,6 +111,7 @@ function registerAdvertisers(app, deps) {
         try { parsed=new URL(origin); } catch { return json(res,{error:"Request origin could not be verified."},403); }
         if(parsed.host!==req.get("host") || parsed.protocol!=="https:") return json(res,{error:"Request origin could not be verified."},403);
       }
+      if(!req.user?.id||!req.user?.email)return json(res,{error:"Sign in with a verified WORKHUB account before submitting an advertiser request."},401);
       const b=req.body||{};
       // Quietly accept bot submissions into a non-actionable response; never create a campaign.
       if(String(b.faxNumber||"").trim()) return json(res,{message:"Thank you. Your enquiry has been received for review."},202);
@@ -128,6 +129,7 @@ function registerAdvertisers(app, deps) {
       const consent=b.consent===true || b.consent==="true";
       if(businessName.length<2||businessName.length>140||contactName.length<2||contactName.length>120) return json(res,{error:"Enter your business name and contact person's name."},400);
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254) return json(res,{error:"Enter a valid business contact email."},400);
+      if(email!==String(req.user.email).trim().toLowerCase())return json(res,{error:"The campaign contact email must match your signed-in WORKHUB account email."},403);
       if(phone && !/^\+?[0-9 ()-]{8,22}$/.test(phone)) return json(res,{error:"Enter a valid contact phone number or leave it blank."},400);
       if(website) { try { const u=new URL(website); if(u.protocol!=="https:"||!u.hostname.includes(".")) throw Error(); } catch { return json(res,{error:"Business website must be a valid HTTPS address."},400); } }
       if(!campaignTypes.has(type)) return json(res,{error:"Choose a campaign type."},400);
@@ -135,12 +137,14 @@ function registerAdvertisers(app, deps) {
       if(!Number.isSafeInteger(budget)||budget<1000||budget>10000000) return json(res,{error:"Enter a proposed budget between KSh 1,000 and KSh 10,000,000."},400);
       if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || Number.isNaN(Date.parse(start+"T00:00:00Z")) || new Date(start+"T00:00:00Z").toISOString().slice(0,10)!==start)) return json(res,{error:"Enter a valid proposed start date."},400);
       if(!consent) return json(res,{error:"Please confirm that WORKHUB may contact you about this campaign request."},400);
+      const duplicate=await pool.query("SELECT 1 FROM advertiser_campaign_requests WHERE member_id=$1 OR (lower(contact_email)=lower($2) AND created_at>now()-interval '24 hours') LIMIT 1",[req.user.id,email]);
+      if(duplicate.rowCount)return json(res,{error:"An advertiser request already exists for this account or this email was used in a request during the last 24 hours."},409);
       const reference="WH-AD-"+crypto.randomBytes(5).toString("hex").toUpperCase();
       await pool.query(
-        "INSERT INTO advertiser_campaign_requests(request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
-        [reference,businessName,contactName,email,phone||null,website||null,type,objective,audience,brief,budget,start||null]
+        "INSERT INTO advertiser_campaign_requests(member_id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+        [req.user.id,reference,businessName,contactName,email,phone||null,website||null,type,objective,audience,brief,budget,start||null]
       );
-      return json(res,{message:"Your campaign request has been received. WORKHUB will review the brief and contact you about feasibility, pricing and next steps. No payment has been taken and no campaign is live.",reference},201);
+      return json(res,{message:"Your campaign request has been linked to your WORKHUB account. WORKHUB will review the brief and contact you about feasibility, pricing and next steps. No payment has been taken and no campaign is live.",reference},201);
     } catch(e) {
       console.error("WORKHUB_ADVERTISER_REQUEST_FAILED",{code:e?.code||"UNKNOWN"});
       return json(res,{error:"We could not receive your campaign request right now. Please try again later."},503);
