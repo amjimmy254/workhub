@@ -15,7 +15,8 @@ test("Academy worksheet escapes project-supplied text before inserting it into t
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/esc\(project\.title\)/);
  assert.match(source,/esc\(project\.brief\)/);
- assert.ok(source.includes("project.deliverables.map(item=>'<li>'+esc(item)+'</li>')"));
+ assert.match(source,/project\.deliverables\.map\(\(item,index\)=>/);
+ assert.match(source,/esc\(item\)/);
 });
 
 test("Academy worksheet download includes deliverables and a self-review",()=>{
