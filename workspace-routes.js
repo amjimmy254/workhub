@@ -153,6 +153,7 @@ function registerWorkspace(app, deps) {
     const course=academyCourses[String(req.params.courseKey||"")];
     const lesson=course?.lessons.find(x=>x.id===req.params.id);
     if(!lesson)return json(res,{error:"Academy lesson not found."},404);
+    if(req.body?.readConfirmed!==true)return json(res,{error:"Open and read the lesson before marking it complete."},400);
     await pool.query("INSERT INTO academy_lesson_progress(member_id,lesson_id) VALUES($1,$2) ON CONFLICT(member_id,lesson_id) DO NOTHING",[req.user.id,course.key+":"+lesson.id]);
     return json(res,{message:"Lesson marked complete."});
   });
