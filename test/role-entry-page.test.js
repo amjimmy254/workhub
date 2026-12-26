@@ -98,6 +98,7 @@ test("publisher and advertiser pages offer international self-onboarding without
  const publisher=fs.readFileSync("public/publishers.html","utf8");
  const advertiser=fs.readFileSync("public/advertise.html","utf8");
  const server=fs.readFileSync("server.js","utf8");
+ const home=fs.readFileSync("public/index.html","utf8");
  const onboarding=fs.readFileSync("partner-onboarding-routes.js","utf8");
  for(const page of [publisher,advertiser]){
   assert.match(page,/accountCountryCode/);
