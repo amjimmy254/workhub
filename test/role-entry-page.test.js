@@ -113,3 +113,15 @@ test("publisher and advertiser pages offer international self-onboarding without
  assert.match(server,/member\.partner_only&&!allowPartner/);
  assert.match(home,/d\.user\?\.role==="partner"/);
 });
+
+test("WORKHUB Academy has practical learning paths, progress tracking and transparent completion records",()=>{
+ const page=fs.readFileSync("public/academy.html","utf8");
+ const resources=fs.readFileSync("public/resources.html","utf8");
+ const home=fs.readFileSync("public/index.html","utf8");
+ const sitemap=fs.readFileSync("public/sitemap.xml","utf8");
+ for(const id of ["digital-marketing","freelancing","graphic-design","ai-tools","communication","online-business","cv-writing","social-media"])assert.match(page,new RegExp('id:"'+id+'"'));
+ assert.match(page,/data-lesson/);assert.match(page,/data-quiz/);assert.match(page,/data-assignment/);
+ assert.match(page,/workhub-academy-progress-v1/);assert.match(page,/Certificate of Completion/);
+ assert.match(page,/Not an accredited qualification/);
+ assert.match(resources,/href="\/academy\.html"/);assert.match(home,/href="\/academy\.html"/);assert.match(sitemap,/https:\/\/workhub\.co\.ke\/academy\.html/);
+});
