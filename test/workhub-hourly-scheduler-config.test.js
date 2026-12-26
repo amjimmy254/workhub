@@ -21,6 +21,6 @@ test("hourly scheduler continues to require the cron secret", () => {
 });
 
 test("hourly scheduler enforces the account inactivity lifecycle", () => {
-  assert.match(workflow, /api\\/internal\\/account-lifecycle\\/run/);
-  assert.match(workflow, /x-workhub-cron-secret: \\$WORKHUB_CRON_SECRET/);
+  assert.ok(workflow.includes("/api/internal/account-lifecycle/run"));
+  assert.ok(workflow.includes("x-workhub-cron-secret: $WORKHUB_CRON_SECRET"));
 });
