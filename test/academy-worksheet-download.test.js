@@ -113,3 +113,12 @@ test("Academy project notes persist locally and are included in the exported wor
  assert.match(source,/projectNotes\.value\.trim\(\)\|\|"\(No notes added yet\.\)"/);
  assert.match(source,/Avoid confidential or sensitive information/);
 });
+
+
+test("Academy project notes show whether local saving succeeded",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/data-project-save-status/);
+ assert.match(source,/Saved on this device\./);
+ assert.match(source,/Unable to save on this device\. Download your worksheet to keep a copy\./);
+ assert.match(source,/projectSaveStatus\.textContent="Saved on this device\."/);
+});
