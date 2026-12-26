@@ -35,7 +35,8 @@ const paths = [
             h1: Boolean(document.querySelector("h1")),
             viewport: Boolean(document.querySelector('meta[name="viewport"]')),
             documentWidth: document.documentElement.scrollWidth,
-            windowWidth: window.innerWidth
+            windowWidth: window.innerWidth,
+            widest: [...document.querySelectorAll("body *")].map(el => ({tag:el.tagName,id:el.id,cls:typeof el.className==="string"?el.className:"",right:Math.round(el.getBoundingClientRect().right),width:Math.round(el.getBoundingClientRect().width)})).filter(el=>el.right>window.innerWidth+2).sort((a,b)=>b.right-a.right).slice(0,5)
           }));
           if (!details.title) failures.push(viewport.name + " " + path + ": missing document title");
           if (!details.h1) failures.push(viewport.name + " " + path + ": missing H1");
