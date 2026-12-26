@@ -1,5 +1,7 @@
 "use strict";
 
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium, request } = require("playwright");
 const baseUrl = (process.env.WORKHUB_BROWSER_BASE_URL || "https://workhub.co.ke").replace(/\/$/, "");
 
@@ -14,13 +16,41 @@ async function discoverPublicPaths(apiRequest) {
   return paths;
 }
 
+async function discoverLinkedPaths(page, initialPaths, limit = 250) {
+  const seen = new Set(initialPaths);
+  const queue = [...initialPaths];
+  while (queue.length && seen.size < limit) {
+    const current = queue.shift();
+    try {
+      await page.goto(baseUrl + current, { waitUntil: "domcontentloaded", timeout: 15000 });
+      const links = await page.locator("a[href]").evaluateAll(anchors => anchors.map(a => a.href));
+      for (const href of links) {
+        try {
+          const url = new URL(href);
+          if (url.origin !== new URL(baseUrl).origin || url.search || url.hash) continue;
+          if (/\\.(pdf|png|jpe?g|gif|svg|webp|zip|docx?|xlsx?|pptx?)$/i.test(url.pathname)) continue;
+          if (/^\\/(api|logout|signout|delete)(\\/|$)/i.test(url.pathname)) continue;
+          if (!seen.has(url.pathname)) { seen.add(url.pathname); queue.push(url.pathname); }
+          if (seen.size >= limit) break;
+        } catch {}
+      }
+    } catch {}
+  }
+  return [...seen].sort();
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const apiRequest = await request.newContext();
   const failures = [];
   try {
-    const paths = await discoverPublicPaths(apiRequest);
-    console.log("Testing " + paths.length + " sitemap pages at mobile and desktop viewports.");
+    const sitemapPaths = await discoverPublicPaths(apiRequest);
+    const discoveryPage = await browser.newPage();
+    const paths = await discoverLinkedPaths(discoveryPage, sitemapPaths);
+    await discoveryPage.close();
+    const screenshotRoot = path.join(process.cwd(), "workhub-browser-evidence");
+    fs.mkdirSync(screenshotRoot, { recursive: true });
+    console.log("Testing " + paths.length + " public routes (" + sitemapPaths.length + " sitemap entries plus linked routes) at mobile and desktop viewports.");
     for (const viewport of [
       { name: "mobile", width: 390, height: 844 },
       { name: "desktop", width: 1365, height: 900 }
@@ -58,6 +88,8 @@ async function discoverPublicPaths(apiRequest) {
           if (details.documentWidth > details.windowWidth + 2) {
             failures.push(viewport.name + " " + path + ": horizontal overflow (" + details.documentWidth + "px content in " + details.windowWidth + "px viewport); widest elements: " + JSON.stringify(details.widest));
           }
+          const safePath = path.replace(/^\\//, "").replace(/[^a-zA-Z0-9_-]+/g, "_") || "homepage";
+          await page.screenshot({ path: path.join(screenshotRoot, viewport.name + "__" + safePath + ".png"), fullPage: true, animations: "disabled" });
           console.log("PASS " + viewport.name + " " + path + " " + JSON.stringify(details));
         } catch (error) {
           failures.push(viewport.name + " " + path + ": " + (error.message || "browser check failed"));
@@ -73,6 +105,6 @@ async function discoverPublicPaths(apiRequest) {
     console.error("\nWORKHUB browser smoke failures:\n- " + failures.join("\n- "));
     process.exitCode = 1;
   } else {
-    console.log("\nWORKHUB public browser smoke checks passed.");
+    console.log("\nWORKHUB browser checks passed. Full-page mobile and desktop screenshots saved in workhub-browser-evidence/.");
   }
 })();
