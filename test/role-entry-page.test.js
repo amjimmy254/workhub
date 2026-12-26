@@ -111,5 +111,5 @@ test("publisher and advertiser pages offer international self-onboarding without
  assert.match(onboarding,/partner_only/);
  assert.match(server,/country!=="Kenya"/);
  assert.match(server,/member\.partner_only&&!allowPartner/);
- assert.match(server,/d\.user\?\.role==="partner"/);
+ assert.match(home,/d\.user\?\.role==="partner"/);
 });
