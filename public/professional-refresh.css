@@ -253,4 +253,4 @@ header nav>a:last-child,.cta{
 
 
 /* WCAG AA: contact links appear on dark footer callouts across learning pages. */
-footer a[href$="contact.html"]{color:#FFFFFF!important;text-decoration:underline;text-underline-offset:3px}
+footer a[href$="contact.html"]{display:inline-block;color:#102B50!important;background:#FFFFFF!important;border:1px solid #102B50!important;border-radius:5px;padding:2px 7px;text-decoration:underline;text-underline-offset:3px}
