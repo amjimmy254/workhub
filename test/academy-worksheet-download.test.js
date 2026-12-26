@@ -65,7 +65,7 @@ test("Academy practical projects include an interactive deliverables checklist",
  assert.match(source,/data-project-check/);
  assert.match(source,/data-project-progress/);
  assert.match(source,/updateProjectProgress/);
- assert.match(source,/projectChecks\.forEach\(input=>input\.addEventListener\("change",updateProjectProgress\)\)/);
+ assert.match(source,/projectChecks\.forEach\(input=>input\.addEventListener\("change",\(\)=>\{/);
  assert.match(source,/wh-academy-project-checklist/);
 });
 
