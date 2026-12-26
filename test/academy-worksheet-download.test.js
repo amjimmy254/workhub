@@ -93,3 +93,12 @@ test("Academy project checklist exposes accessible visual completion progress",(
  assert.match(source,/aria-valuenow/);
  assert.match(source,/projectProgressFill\.style\.width=percent\+"%"/);
 });
+
+
+test("Academy remembers the last selected course and announces selection state accessibly",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/workhub-academy-last-course/);
+ assert.match(source,/localStorage\.getItem\("workhub-academy-last-course"\)/);
+ assert.match(source,/localStorage\.setItem\("workhub-academy-last-course",selectedAcademyCourseKey\)/);
+ assert.match(source,/aria-pressed="\x27\+\(c\.key===selectedAcademyCourseKey\?\x27true\x27:\x27false\)\+\x27"/);
+});
