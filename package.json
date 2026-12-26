@@ -2,7 +2,7 @@
   "name": "workhub-kenya",
   "version": "1.0.0",
   "private": true,
-  "description": "WORKHUB online rewards and opportunities platform",
+  "description": "Kenyan digital learning, online safety and opportunities platform",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
