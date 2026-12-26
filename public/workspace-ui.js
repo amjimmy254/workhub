@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cash=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
 let current="overview";
-const workspacePages=new Set(["overview","wallet","tasks","work","membership","academy","updates","profile","settings","support","hub-iq","growth","social","providers","watch","cv-builder","partner-opportunities"]);
+const workspacePages=new Set(["overview","wallet","tasks","work","membership","academy","updates","profile","settings","support","hub-iq","growth","social","providers","watch","cv-builder","partner-opportunities","interview-practice","cover-letter"]);
 function workspaceRouteFromUrl(){const route=new URLSearchParams(window.location.search).get("workspace");return workspacePages.has(route)?route:"overview";}
 function saveWorkspaceRoute(name,replace=false){if(!workspacePages.has(name))return;const url=new URL(window.location.href);if(url.searchParams.get("workspace")===name)return;url.searchParams.set("workspace",name);const method=replace?"replaceState":"pushState";history[method]({...history.state,workhubWorkspace:name},"",url.pathname+url.search+url.hash);}
 const css=`
