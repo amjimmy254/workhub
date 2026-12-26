@@ -1,0 +1,25 @@
+name: WORKHUB Autopilot task intake triage
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  triage:
+    if: startsWith(github.event.issue.title, '[Agent task]:')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out WORKHUB
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Evaluate submitted task without executing it
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: node scripts/autopilot/triage-issue.js
