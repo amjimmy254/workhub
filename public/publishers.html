@@ -128,7 +128,8 @@ form.addEventListener("submit",async event=>{
  data.ownershipConfirmed=form.elements.ownershipConfirmed.checked;
  data.consent=form.elements.consent.checked;
  try{
-  const token=localStorage.getItem("workhub_token");\n  const account={name:data.contactName,username:data.accountUsername,country:data.accountCountry,countryCode:data.accountCountryCode,phone:data.accountPhone,email:data.email,password:data.accountPassword,confirmPassword:data.accountConfirmPassword,termsAccepted:document.getElementById("accountTerms").checked,privacyAccepted:document.getElementById("accountTerms").checked};\n  const response=await fetch(token?"/api/publisher/applications":"/api/partner/onboarding/register",{method:"POST",headers:{"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:JSON.stringify(token?data:{applicationType:"publisher",account,application:data})});
+  const token=localStorage.getItem("workhub_token");
+  const account={name:data.contactName,username:data.accountUsername,country:data.accountCountry,countryCode:data.accountCountryCode,phone:data.accountPhone,email:data.email,password:data.accountPassword,confirmPassword:data.accountConfirmPassword,termsAccepted:document.getElementById("accountTerms").checked,privacyAccepted:document.getElementById("accountTerms").checked};\n  const response=await fetch(token?"/api/publisher/applications":"/api/partner/onboarding/register",{method:"POST",headers:{"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:JSON.stringify(token?data:{applicationType:"publisher",account,application:data})});
   const result=await response.json().catch(()=>({error:"Unexpected server response."}));
   if(!response.ok)throw new Error(result.error||"We could not submit your application.");
   statusEl.className="status success";statusEl.textContent=result.message+"\nReference: "+(result.reference||"Received");
