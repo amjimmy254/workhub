@@ -3048,3 +3048,28 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+/* FINAL MOBILE DRAWER SCROLL AUTHORITY
+   Keep the open navigation as its own native, vertically scrollable touch region.
+   The page stays locked behind it, while the backdrop never intercepts drawer gestures. */
+(()=>{
+ const style=document.createElement("style");
+ style.id="wh-final-mobile-drawer-scroll";
+ style.textContent=`
+  body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav{
+   position:fixed!important;
+   top:calc(env(safe-area-inset-top) + 68px)!important;
+   right:auto!important;bottom:env(safe-area-inset-bottom)!important;left:0!important;
+   height:auto!important;min-height:0!important;
+   max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+   overflow-x:hidden!important;overflow-y:scroll!important;
+   overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+   touch-action:pan-y!important;pointer-events:auto!important;visibility:visible!important;
+   z-index:5000!important;transform:translateX(0)!important;contain:layout paint;
+  }
+  body.wh-authenticated #memberArea #whShell.wh-menu-open>.wh-nav *{touch-action:pan-y!important;}
+  body.wh-authenticated #memberArea #whShell.wh-menu-open:after{pointer-events:none!important;z-index:3000!important;}
+  body.wh-authenticated.wh-nav-open{overflow:hidden!important;overscroll-behavior:none!important;}
+ `;
+ document.head.appendChild(style);
+})();
