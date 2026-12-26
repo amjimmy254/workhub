@@ -80,7 +80,8 @@ test("Academy project checklist restores and saves completion locally per course
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/workhub-academy-project:\x22\+course\.key/);
  assert.match(source,/localStorage\.getItem\(projectStorageKey\)/);
- assert.match(source,/localStorage\.setItem\(projectStorageKey,JSON\.stringify\(projectChecks\.map\(item=>item\.checked\)\)\)/);
+ assert.match(source,/projectState=\{checks:projectChecks\.map\(item=>item\.checked\),notes:projectNotes\.value\}/);
+ assert.match(source,/projectNotes\.addEventListener\("input",saveProjectState\)/);
  assert.match(source,/saved\[index\]===true/);
 });
 
@@ -101,4 +102,14 @@ test("Academy remembers the last selected course and announces selection state a
  assert.match(source,/localStorage\.getItem\("workhub-academy-last-course"\)/);
  assert.match(source,/localStorage\.setItem\("workhub-academy-last-course",selectedAcademyCourseKey\)/);
  assert.match(source,/aria-pressed=/);
+});
+
+
+test("Academy project notes persist locally and are included in the exported worksheet",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/data-project-notes/);
+ assert.match(source,/maxlength="5000"/);
+ assert.match(source,/projectState\.notes=typeof saved\.notes==="string"\?saved\.notes:""/);
+ assert.match(source,/projectNotes\.value\.trim\(\)\|\|"\(No notes added yet\.\)"/);
+ assert.match(source,/Avoid confidential or sensitive information/);
 });
