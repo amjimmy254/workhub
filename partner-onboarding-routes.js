@@ -20,6 +20,7 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendVeri
    const origin=req.get?.("origin");
    if(origin){let parsed;try{parsed=new URL(origin);}catch{return json(res,{error:"Request origin could not be verified."},403);}if(parsed.host!==req.get("host")||parsed.protocol!=="https:")return json(res,{error:"Request origin could not be verified."},403);}
    const b=req.body||{},a=b.application||{},identity=b.account||{};
+   if(String(b.faxNumber||a.faxNumber||"").trim())return json(res,{message:"Thank you. Your application has been received for review."},202);
    const name=clean(identity.name,120),username=clean(identity.username,20).toLowerCase(),country=clean(identity.country,80),email=clean(identity.email,254).toLowerCase(),password=String(identity.password||""),confirm=String(identity.confirmPassword||""),kind=clean(b.applicationType,20);
    if(name.length<5||name.split(" ").length<2||!/^[A-Za-zÀ-ž .'-]+$/.test(name))return json(res,{error:"Enter your full name."},400);
    if(!/^[a-z0-9_]{3,20}$/.test(username))return json(res,{error:"Username must contain 3–20 letters, numbers or underscores."},400);
