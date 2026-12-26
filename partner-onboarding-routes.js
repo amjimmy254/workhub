@@ -9,7 +9,7 @@ function internationalPhone(countryCode,phone){
  let n=String(phone||"").replace(/[^0-9]/g,"");
  if(cc.length<1||cc.length>4)throw Error("Enter a valid international phone country code.");
  if(cc==="254"&&n.startsWith("0"))n=n.slice(1);
- if(n.length<5||n.length>14||cc+n.length<8||cc.length+n.length>15)throw Error("Enter a valid international phone number (8–15 digits including country code).");
+ if(n.length<5||n.length>14||cc.length+n.length<8||cc.length+n.length>15)throw Error("Enter a valid international phone number (8–15 digits including country code).");
  if(cc==="254"&&(n.length!==9||!["7","1"].includes(n[0])))throw Error("Enter a valid Kenyan mobile number after +254.");
  return {phone:cc+n,countryCode:"+"+cc};
 }
