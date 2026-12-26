@@ -122,6 +122,42 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
       }));
       const failures = results.filter(item => !item.ok);
       const observations = results.flatMap(item => item.observation?.findings || []);
+      const observedPaths = new Set(results.filter(item => item.observation).map(item => item.path));
+      const incomingPaths = new Set();
+      const failedPaths = new Set(results.filter(item => !item.ok).map(item => item.path));
+      const journeyFindings = [];
+      for (const page of results) {
+        for (const href of page.observation?.linkHrefs || []) {
+          try {
+            if (/^(mailto:|tel:|javascript:|data:)/i.test(href) || href.startsWith("#")) continue;
+            const target = new URL(href, origin.origin);
+            if (target.origin !== origin.origin) continue;
+            const targetPath = target.pathname;
+            if (observedPaths.has(targetPath)) incomingPaths.add(targetPath);
+            if (failedPaths.has(targetPath)) journeyFindings.push({
+              code: "internal_link_to_unavailable_page", priority: "high",
+              observation: "A page links to another WORKHUB page that did not load successfully.",
+              humanImpact: "Visitors may follow the link and reach an error or unavailable page.",
+              recommendation: "Check the destination route and update or remove the link until the destination is working.",
+              evidence: page.path + " links to " + targetPath + ", which returned an unsuccessful response.",
+              path: page.path
+            });
+          } catch { /* Ignore malformed links; they are not reliable evidence. */ }
+        }
+      }
+      for (const page of results) {
+        if (page.path !== "/" && observedPaths.has(page.path) && !incomingPaths.has(page.path)) {
+          journeyFindings.push({
+            code: "possible_orphan_page", priority: "medium",
+            observation: "This page appears in the sitemap but no other observed page links to it.",
+            humanImpact: "Visitors may have difficulty discovering this page through normal navigation.",
+            recommendation: "If this page is important, add a relevant contextual link from a page visitors are likely to reach first.",
+            evidence: "No incoming same-origin links to " + page.path + " were found among the successfully observed pages.",
+            path: page.path
+          });
+        }
+      }
+      observations.push(...journeyFindings);
       const priorityRank = { high: 0, medium: 1, low: 2 };
       observations.sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority]);
       const uniqueRecommendations = [...new Map(observations.map(item => [item.code + ":" + item.path, item])).values()];
