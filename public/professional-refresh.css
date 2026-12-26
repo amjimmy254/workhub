@@ -178,3 +178,22 @@ body.wh-authenticated #whShell .wh-header-notifications b:not([hidden]){
 @media(prefers-reduced-motion:reduce){
  body.wh-authenticated #whShell .wh-header-action{transition:none!important;}
 }
+
+/* Mobile member navigation: use the menu control as the first header item and keep the drawer crisp on every workspace page. */
+@media(max-width:760px){
+ body.wh-authenticated #whShell>.wh-head:before{content:none!important;display:none!important;flex:0 0 0!important;width:0!important;height:0!important;min-width:0!important}
+ body.wh-authenticated #whShell>.wh-nav{position:fixed!important;z-index:10020!important;isolation:isolate!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:translateZ(0)!important}
+ body.wh-authenticated #whShell.wh-menu-open:before,
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+ body.wh-authenticated #whShell.wh-menu-open:before{z-index:10010!important;pointer-events:none!important}
+ body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{z-index:10000!important;pointer-events:auto!important}
+ body.wh-authenticated #whShell>.wh-head .wh-menu-toggle{order:-1!important;position:relative!important;z-index:10021!important}
+}
+/* Academy reading panel */
+.wh-academy-reader{width:min(680px,calc(100vw - 28px));max-width:680px;max-height:min(82dvh,760px);padding:0;border:1px solid #d8e3ee;border-radius:18px;color:#172b45;background:#fff;box-shadow:0 24px 80px rgba(17,38,62,.28)}
+.wh-academy-reader::backdrop{background:rgba(15,31,49,.58)}
+.wh-academy-reader-inner{padding:clamp(18px,4vw,28px);overflow:auto;max-height:82dvh}
+.wh-academy-reader h2{margin:8px 0 12px;color:#172b45}
+.wh-academy-reader-copy{font-size:16px;line-height:1.8;color:#40566d;white-space:pre-wrap}
+.wh-academy-reader-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid #e3eaf1}
+.wh-academy-reader-actions button{min-height:44px}
