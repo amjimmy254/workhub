@@ -1,0 +1,92 @@
+name: WORKHUB production health monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: workhub-production-health
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public site and database-backed health endpoint
+        id: health
+        env:
+          WORKHUB_PUBLIC_URL: https://workhub.co.ke
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          homepage_status="$(curl --silent --show-error --location --retry 2 --retry-delay 3 --max-time 25 --output /tmp/workhub-home.html --write-out '%{http_code}' "$WORKHUB_PUBLIC_URL/")"
+          if [ "$homepage_status" != "200" ]; then
+            echo "Homepage returned HTTP $homepage_status" >&2
+            exit 1
+          fi
+
+          health_status="$(curl --silent --show-error --location --retry 2 --retry-delay 3 --max-time 25 --header 'Accept: application/json' --output /tmp/workhub-health.json --write-out '%{http_code}' "$WORKHUB_PUBLIC_URL/api/health")"
+          if [ "$health_status" != "200" ]; then
+            echo "Health endpoint returned HTTP $health_status" >&2
+            exit 1
+          fi
+
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("/tmp/workhub-health.json", "utf8"));
+            if (data.ok !== true || data.databaseConnected !== true) {
+              console.error("Health endpoint did not confirm application and database readiness.");
+              process.exit(1);
+            }
+            console.log("WORKHUB health check passed:", data.service, data.time);
+          '
+
+      - name: Open or update an incident issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "Production health check failed";
+            const { owner, repo } = context.repo;
+            const open = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", per_page: 100
+            });
+            const existing = open.data.find(issue =>
+              !issue.pull_request && issue.title === title
+            );
+            const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = [
+              "The scheduled public production health check failed.",
+              "",
+              `- Workflow run: ${runUrl}`,
+              `- Commit: ${context.sha}`,
+              "- Target: https://workhub.co.ke/ and /api/health",
+              "",
+              "Review the workflow logs. This automation is read-only and does not restart services, change configuration, or access production data.",
+              "",
+              "When production health is restored and a later check passes, close this incident issue."
+            ].join("\n");
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: existing.number, body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner, repo, title, body,
+                labels: ["bug"]
+              }).catch(async error => {
+                if (error.status !== 422) throw error;
+                await github.rest.issues.create({ owner, repo, title, body });
+              });
+            }
+
+      - name: Report healthy status
+        if: success()
+        run: echo "WORKHUB homepage and database-backed health endpoint are responding correctly."
