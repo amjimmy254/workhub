@@ -101,3 +101,11 @@ jobs:
         env:
           WORKHUB_BROWSER_BASE_URL: https://workhub.co.ke
         run: node browser-tests/public-smoke.cjs
+      - name: Upload full-page browser screenshots and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workhub-browser-evidence-${{ github.run_number }}
+          path: workhub-browser-evidence/
+          if-no-files-found: warn
+          retention-days: 14
