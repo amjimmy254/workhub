@@ -29,3 +29,12 @@ test("professional design system defines the approved light corporate palette", 
   }
   assert.match(css, /prefers-reduced-motion/);
 });
+
+test("homepage refresh uses the approved WORKHUB navy and orange brand palette", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "public", "homepage-refresh.css"), "utf8");
+  for (const token of ["#102B50", "#FFFFFF", "#F3F6FA", "#F47735"]) {
+    assert.ok(css.includes(token), `homepage refresh is missing brand token ${token}`);
+  }
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(css, /\\.wh-home-final-cta/);
+});
