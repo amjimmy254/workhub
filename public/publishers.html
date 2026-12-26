@@ -71,7 +71,7 @@
 <strong>Before applying</strong>
 <p class="muted">We review ownership, audience quality, platform type, technical compatibility, traffic sources, countries, placements and privacy practices. Applications are not automatic approval. Submitting this form does not create a publisher account, provide tracking links, authorize campaign traffic or create a payment entitlement. Incentivized traffic is allowed only when the specific advertiser and campaign terms expressly permit it. WORKHUB does not guarantee campaign availability, integration support, traffic volume, conversions or earnings.</p>
 </div>
-<section class="card"><h2>Your publisher account and dashboard</h2><p class="muted">Create your WORKHUB account and verify your email before submitting this application. Use the same verified email address in the form. Once submitted, your application will be linked to your signed-in account and you can follow its status in the Partner Dashboard. If you have already applied, sign in using the same verified email.</p><p><a href="/join.html">Create your WORKHUB account</a> · <a href="/partner-dashboard.html">Open Partner Dashboard</a></p><p class="muted">Already submitted an application? <a href="/partner-dashboard.html">Link it to your verified WORKHUB account and check its status.</a></p></section>
+<section class="card"><h2>Your publisher account and dashboard</h2><p class="muted">Sign in to your verified WORKHUB account before submitting. Your application is automatically linked to that account, and its contact email is taken from your verified account rather than an editable form field.</p><p><a href="/join.html">Create your WORKHUB account</a> · <a href="/partner-dashboard.html">Open Partner Dashboard</a></p><p class="muted">Already submitted an application? <a href="/partner-dashboard.html">Link it to your verified WORKHUB account and check its status.</a></p></section>
 <form id="publisherForm">
 <h2>Tell us about your digital property</h2>
 <p class="muted">All fields marked * are required.</p>
@@ -126,7 +126,8 @@ form.addEventListener("submit",async event=>{
  data.ownershipConfirmed=form.elements.ownershipConfirmed.checked;
  data.consent=form.elements.consent.checked;
  try{
-  const response=await fetch("/api/publisher/applications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const token=localStorage.getItem("workhub_token");
+  const response=await fetch("/api/publisher/applications",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(data)});
   const result=await response.json().catch(()=>({error:"Unexpected server response."}));
   if(!response.ok)throw new Error(result.error||"We could not submit your application.");
   statusEl.className="status success";statusEl.textContent=result.message+"\nReference: "+(result.reference||"Received");
