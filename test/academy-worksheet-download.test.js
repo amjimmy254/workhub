@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 
-test("Academy project worksheet is rendered as an accessible, explicit download action",()=>{
+test("Academy project worksheet is rendered as an explicit download action",()=>{
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/if\(course\.project\)\s*\{/);
  assert.match(source,/panel\.className="wh-card"/);
@@ -15,11 +15,10 @@ test("Academy worksheet escapes project-supplied text before inserting it into t
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/esc\(project\.title\)/);
  assert.match(source,/esc\(project\.brief\)/);
- assert.match(source,/project\.deliverables\.map\(item=>' <li>'/); // replaced below by exact structural assertion
  assert.match(source,/project\.deliverables\.map\(item=>'<li>'\+esc\(item\)\+'<\\/li>'\)/);
 });
 
-test("Academy worksheet download includes deliverables and a self-review without claiming credentials",()=>{
+test("Academy worksheet download includes deliverables and a self-review",()=>{
  const source=fs.readFileSync("public/workspace-ui.js","utf8");
  assert.match(source,/WORKHUB ACADEMY — PORTFOLIO PROJECT/);
  assert.match(source,/MY WORK \/ NOTES/);
