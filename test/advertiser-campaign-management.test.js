@@ -179,3 +179,11 @@ test("advertiser analytics return no request for an account without a linked adv
  await handler({user:{id:"other-member"}},res);
  assert.equal(res.statusCode,404);
 });
+
+test("advertiser request route requires an authenticated account before creating a request",async()=>{
+ const calls=[];const pool={query:async(sql,params)=>{calls.push({sql,params});return{rowCount:0,rows:[]};}};
+ const handler=harness(pool)["POST /api/advertiser/campaign-requests"].at(-1),res=response();
+ await handler({body:{},get:()=>undefined},res);
+ assert.equal(res.statusCode,401);
+ assert.equal(calls.length,0);
+});
