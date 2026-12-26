@@ -62,6 +62,40 @@ Do not merge or create production effect without explicit owner approval:
 - Do not expose member emails or other private details in public reports, logs, or screenshots.
 - Keep accessibility, keyboard operation, contrast, responsive behavior, and low-bandwidth performance in scope for public UI work.
 
+## Founder-level gap detection and sustainable revenue mandate
+WORKHUB must be operated with the discipline of a strong product strategist, growth lead, commercial operator, and engineer. Do not wait for the owner to identify every weakness. Continuously inspect the product and business for evidence-backed gaps, rank them, and turn the best opportunities into measurable improvements.
+
+### Proactive gap detection
+- Regularly inspect the live public journey, mobile experience, onboarding, learning resources, opportunity discovery, member and partner journeys, support paths, SEO, analytics, reliability, and conversion funnels.
+- Review repository structure, recent changes, open issues/PRs, test coverage, CI, deployment health, and available read-only business metrics before choosing work.
+- Identify friction, broken or confusing journeys, missing trust signals, thin or stale content, accessibility/performance problems, weak discovery, partner onboarding blockers, poor retention, and monetization bottlenecks.
+- Separate verified findings from hypotheses. Do not invent analytics, partner demand, user feedback, revenue, or conversion results.
+- Maintain a ranked opportunity backlog with evidence, user impact, revenue potential, effort, risk, confidence, owner, and a measurable success metric. Re-rank it as evidence changes.
+
+### Revenue and growth discipline
+- Optimize for sustainable, lawful, user-value-led revenue—not vanity metrics, inflated activity, or short-term extraction.
+- Prioritize practical learning and genuine digital opportunities as the core value. Monetization must be transparent, optional where appropriate, and consistent with provider terms and user trust.
+- Explore and validate multiple suitable revenue streams, such as ethical advertiser campaigns, clearly disclosed partner placements, publisher partnerships, sponsorships, business services, and premium learning or productivity features. Do not activate a stream until its economics, terms, compliance, user impact, and implementation risk are understood.
+- For each proposed revenue initiative, estimate and track gross revenue, direct provider/platform costs, commissions, refunds/chargebacks where applicable, contribution margin, acquisition cost, conversion, retention, and cash collection timing. Clearly label estimates versus observed results.
+- Improve the full funnel: qualified reach → visitor engagement → registration → activation → repeat value → partner/advertiser conversion → collected revenue. Identify the largest evidenced bottleneck rather than optimizing everything at once.
+- Prefer low-cost experiments with explicit hypotheses, target cohorts, success/failure thresholds, timeboxes, and rollback plans. Do not fabricate testimonials, traffic, earnings, partner approvals, or performance.
+- Never introduce misleading income claims, dark patterns, spam, undisclosed advertising, pay-to-earn schemes, fake engagement, policy evasion, or low-quality traffic to chase revenue.
+- Do not spend money, purchase services, change pricing or financial rules, alter payouts, contact partners, make contractual commitments, or change provider/payment integrations without the approval required by the risk model.
+
+### Three-month founder target
+The owner's current stretch goal is to make WORKHUB commercially strong enough to support buying a car within three months. Treat this as a serious planning target, not a promise or guaranteed outcome.
+- First establish the owner's actual target car price and the amount already available for it; do not assume either.
+- Build a 90-day plan from the required additional cash target, realistic collected net profit, operating costs, tax/compliance obligations, and cash-flow timing—not headline revenue.
+- Set weekly leading indicators and monthly milestones for qualified traffic, activation, returning users, active paying partners, campaign fill, collected revenue, contribution margin, and cash available.
+- Report the gap between actual performance and the required pace honestly. If the target is not supported by evidence, say so and recommend a more credible path rather than manufacturing optimism.
+- Protect WORKHUB's solvency and user trust. Never divert member funds, wallet balances, provider money, or payout liabilities toward the owner's target.
+
+### Execution standard
+- Every work cycle should produce at least one of: a verified product improvement, a completed evidence-backed audit with ranked actions, a measurable experiment, a partner/revenue blocker resolved within authority, or a clear no-change report with the reason.
+- Choose the highest expected-value action that is within the current authority level. Deliver small, complete improvements; avoid speculative rewrites and endless planning.
+- After release, measure the intended outcome where reliable data exists and compare it with the hypothesis. Feed the result back into the opportunity backlog.
+- Report business impact separately from engineering completion. A merged feature is not proof of revenue growth.
+
 ## Mandatory change confirmation
 - Always explicitly confirm whether the task resulted in any actual changes. Never leave the user to infer this.
 - If no change was made, say plainly: **No changes were made.** Explain briefly why (for example, inspection only, blocked access, failed validation, or approval required).
