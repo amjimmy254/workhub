@@ -507,27 +507,31 @@ setInterval(refreshActiveView,30000);
 const observe=()=>{const a=$("#admin");if(!a)return;const ob=new MutationObserver(()=>{if(!a.hidden){mount();ob.disconnect();}});ob.observe(a,{attributes:true,attributeFilter:["hidden"]});if(!a.hidden)mount();};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",observe);else observe();
 })();
-/* Admin workspace responsive navigation, tables and controls. */
-#admin{min-width:0;max-width:100%;overflow-x:clip}
-#admin .aw-nav{max-width:100%;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-#admin .aw-nav button{flex:0 0 auto;min-height:40px;white-space:nowrap}
-#admin .aw-nav button:focus-visible,#admin :where(button,input,select,textarea,a):focus-visible{outline:3px solid #d48a42;outline-offset:2px}
-#admin .aw-panel{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-#admin .aw-panel .aw-table{min-width:620px}
-#admin .aw-panel :where(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0}
-#admin .aw-tools{align-items:center}
-#admin .aw-tools input,#admin .aw-tools select{min-width:0}
-#admin .aw-kpi{min-width:0;overflow-wrap:anywhere}
-#admin .aw-kpi strong{font-size:clamp(18px,3vw,23px);overflow-wrap:anywhere}
-#admin .aw-chart{max-width:100%}
-#admin .aw-nav{scroll-snap-type:x proximity}
-#admin .aw-nav button{scroll-snap-align:start}
-@media(max-width:700px){
- #admin .aw-nav{gap:6px;padding:10px}
- #admin .aw-nav button{padding:9px 10px;font-size:12px}
- #admin .aw-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
- #admin .aw-panel{padding-left:0;padding-right:0}
- #admin .aw-tools{display:grid;grid-template-columns:minmax(0,1fr)}
- #admin .aw-tools input,#admin .aw-tools select{width:100%;max-width:none}
-}
-@media(max-width:380px){#admin .aw-kpis{grid-template-columns:1fr}}
+
+(function(){
+ const responsive=document.createElement("style");
+ responsive.textContent=`
+ #admin{min-width:0;max-width:100%;overflow-x:clip}
+ #admin .aw-nav{max-width:100%;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-snap-type:x proximity}
+ #admin .aw-nav button{flex:0 0 auto;min-height:40px;white-space:nowrap;scroll-snap-align:start}
+ #admin .aw-nav button:focus-visible,#admin :where(button,input,select,textarea,a):focus-visible{outline:3px solid #d48a42;outline-offset:2px}
+ #admin .aw-panel{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ #admin .aw-panel .aw-table{min-width:620px}
+ #admin .aw-panel :where(input,select,textarea){box-sizing:border-box;max-width:100%;min-width:0}
+ #admin .aw-tools{align-items:center}
+ #admin .aw-tools input,#admin .aw-tools select{min-width:0}
+ #admin .aw-kpi{min-width:0;overflow-wrap:anywhere}
+ #admin .aw-kpi strong{font-size:clamp(18px,3vw,23px);overflow-wrap:anywhere}
+ #admin .aw-chart{max-width:100%}
+ @media(max-width:700px){
+  #admin .aw-nav{gap:6px;padding:10px}
+  #admin .aw-nav button{padding:9px 10px;font-size:12px}
+  #admin .aw-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #admin .aw-panel{padding-left:0;padding-right:0}
+  #admin .aw-tools{display:grid;grid-template-columns:minmax(0,1fr)}
+  #admin .aw-tools input,#admin .aw-tools select{width:100%;max-width:none}
+ }
+ @media(max-width:380px){#admin .aw-kpis{grid-template-columns:1fr}}
+ `;
+ document.head.appendChild(responsive);
+})();
