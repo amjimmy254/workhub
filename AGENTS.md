@@ -62,6 +62,15 @@ Do not merge or create production effect without explicit owner approval:
 - Do not expose member emails or other private details in public reports, logs, or screenshots.
 - Keep accessibility, keyboard operation, contrast, responsive behavior, and low-bandwidth performance in scope for public UI work.
 
+## Mandatory change confirmation
+- Always explicitly confirm whether the task resulted in any actual changes. Never leave the user to infer this.
+- If no change was made, say plainly: **No changes were made.** Explain briefly why (for example, inspection only, blocked access, failed validation, or approval required).
+- If changes were made, identify the exact files/components or external resources changed and summarize the effect.
+- State the evidence-backed lifecycle status for every change: local/uncommitted, committed (include commit), PR opened (include PR), merged (include merge commit), deployed (include deployment identifier/status), or production-verified (include the exact deployed commit and what was checked).
+- Distinguish completed changes from attempted or pending work. Never describe a planned, queued, failed, or unverified action as completed.
+- If only part of the request was completed, separate completed work from outstanding work and state the blocker or approval required.
+- Do not claim tests, CI, deployment, or production behavior were verified unless the corresponding result was actually observed.
+
 ## Completion report
 For each work cycle, report:
 1. Evidence inspected and base commit.
