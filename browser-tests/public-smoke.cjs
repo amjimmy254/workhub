@@ -53,7 +53,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
     console.log("Testing " + paths.length + " public routes (" + sitemapPaths.length + " sitemap entries plus linked routes) at mobile and desktop viewports.");
     for (const viewport of [
       { name: "mobile", width: 390, height: 844 },
-      { name: "desktop", width: 1365, height: 900 }
+      { name: "desktop", width: 1280, height: 800 }
     ]) {
       const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
       page.setDefaultTimeout(10000);
