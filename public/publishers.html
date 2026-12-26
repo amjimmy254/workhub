@@ -119,6 +119,7 @@
 </main>
 <script>
 const form=document.getElementById("publisherForm"),button=document.getElementById("submitButton"),statusEl=document.getElementById("formStatus");
+const accountSection=form.querySelector("[aria-labelledby=partnerAccountHeading]");if(localStorage.getItem("workhub_token")&&accountSection){accountSection.hidden=true;accountSection.querySelectorAll("input").forEach(input=>input.disabled=true);}
 form.addEventListener("submit",async event=>{
  event.preventDefault();
  
