@@ -1,7 +1,7 @@
 "use strict";
 
 const fs = require("node:fs");
-const path = require("node:path");
+const pathModule = require("node:path");
 const { chromium, request } = require("playwright");
 const baseUrl = (process.env.WORKHUB_BROWSER_BASE_URL || "https://workhub.co.ke").replace(/\/$/, "");
 
@@ -48,7 +48,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
     const discoveryPage = await browser.newPage();
     const paths = await discoverLinkedPaths(discoveryPage, sitemapPaths);
     await discoveryPage.close();
-    const screenshotRoot = path.join(process.cwd(), "workhub-browser-evidence");
+    const screenshotRoot = pathModule.join(process.cwd(), "workhub-browser-evidence");
     fs.mkdirSync(screenshotRoot, { recursive: true });
     console.log("Testing " + paths.length + " public routes (" + sitemapPaths.length + " sitemap entries plus linked routes) at mobile and desktop viewports.");
     for (const viewport of [
@@ -89,7 +89,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
             failures.push(viewport.name + " " + path + ": horizontal overflow (" + details.documentWidth + "px content in " + details.windowWidth + "px viewport); widest elements: " + JSON.stringify(details.widest));
           }
           const safePath = path.replace(/^\\//, "").replace(/[^a-zA-Z0-9_-]+/g, "_") || "homepage";
-          await page.screenshot({ path: path.join(screenshotRoot, viewport.name + "__" + safePath + ".png"), fullPage: true, animations: "disabled" });
+          await page.screenshot({ path: pathModule.join(screenshotRoot, viewport.name + "__" + safePath + ".png"), fullPage: true, animations: "disabled" });
           console.log("PASS " + viewport.name + " " + path + " " + JSON.stringify(details));
         } catch (error) {
           failures.push(viewport.name + " " + path + ": " + (error.message || "browser check failed"));
