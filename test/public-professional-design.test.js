@@ -36,5 +36,5 @@ test("homepage refresh uses the approved WORKHUB navy and orange brand palette",
     assert.ok(css.includes(token), `homepage refresh is missing brand token ${token}`);
   }
   assert.match(css, /prefers-reduced-motion/);
-  assert.match(css, /\\.wh-home-final-cta/);
+  assert.ok(css.includes(".wh-home-final-cta"), "homepage final CTA styling must be present");
 });
