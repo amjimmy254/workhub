@@ -57,3 +57,13 @@ test("Academy displays accessible visual progress for completed lessons",()=>{
  assert.match(source,/aria-valuenow/);
  assert.match(source,/lessonPercent=course\.lessons\.length\?Math\.round\(done\.size\/course\.lessons\.length\*100\):0/);
 });
+
+
+test("Academy practical projects include an interactive deliverables checklist",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/data-project-check/);
+ assert.match(source,/data-project-progress/);
+ assert.match(source,/updateProjectProgress/);
+ assert.match(source,/projectChecks\.forEach\(input=>input\.addEventListener\("change",updateProjectProgress\)\)/);
+ assert.match(source,/wh-academy-project-checklist/);
+});
