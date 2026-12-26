@@ -1,0 +1,65 @@
+name: WORKHUB agent task
+description: Propose a bounded engineering task for WORKHUB automation or a coding agent.
+title: "[Agent task]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for WORKHUB repository tasks only. Do not include secrets, member personal data, production credentials, or payment information. See `.github/copilot-instructions.md` and `docs/AUTOPILOT.md`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: Describe the current issue and why it matters.
+      placeholder: What is happening, and what should improve?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome
+      description: Describe observable acceptance criteria.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk category
+      description: Choose the highest applicable category. The repository instructions take precedence.
+      options:
+        - Green — docs, accessibility, non-sensitive UI, tests, read-only observability
+        - Amber — auth, privacy, database, providers, rewards, wallet, payments, withdrawals, legal or production configuration
+        - Red — financial transactions, secret exposure, security bypass, unapproved production data changes
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: List relevant files or areas and what must not change.
+      placeholder: Keep the task limited to WORKHUB. Explicitly list sensitive areas to avoid.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation required
+      description: State tests, checks, accessibility checks, or evidence needed.
+      placeholder: npm test; syntax checks; manual verification steps...
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: This task does not require secrets, real member data, or production database access.
+          required: true
+        - label: I understand Amber work needs owner approval before merge or production effect.
+          required: true
+        - label: This task is only for the WORKHUB repository.
+          required: true
