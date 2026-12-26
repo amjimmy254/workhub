@@ -159,3 +159,9 @@ body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important
 
 /* Keep the final CTA heading legible against its navy panel. */
 body:not(.wh-authenticated) .wh-home .wh-home-final-cta h2{color:#fff!important}
+
+
+/* Accessibility refinements from the full public-route browser audit. */
+.wh-home-hero h1 span{color:#B84C17!important}
+.wh-home-opportunity-copy>span{color:#52677F!important}
+.wh-home-footer,.wh-home-footer>p{color:#52677F!important}
