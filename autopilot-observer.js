@@ -17,7 +17,9 @@ function inspectPageHtml(html, pathname) {
   const headings = [...source.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(x => stripMarkup(x[1]));
   const visibleText = stripMarkup(source);
   const words = visibleText ? visibleText.split(/\s+/).length : 0;
-  const links = [...source.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map(x => stripMarkup(x[1])).filter(Boolean);
+  const anchorTags = [...source.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+  const links = anchorTags.map(x => stripMarkup(x[2])).filter(Boolean);
+  const linkHrefs = anchorTags.map(x => (x[1].match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1]).filter(Boolean);
   const images = [...source.matchAll(/<img\b([^>]*)>/gi)].map(x => x[1]);
   const forms = [...source.matchAll(/<form\b[\s\S]*?<\/form>/gi)].map(x => x[0]);
   const findings = [];
@@ -81,7 +83,7 @@ function inspectPageHtml(html, pathname) {
       "A common placeholder phrase was detected in the page source.");
   }
 
-  return { pathname, title: stripMarkup(title).slice(0, 160), wordCount: words, findingCount: findings.length, findings };
+  return { pathname, title: stripMarkup(title).slice(0, 160), wordCount: words, findingCount: findings.length, linkHrefs: linkHrefs.slice(0, 200), findings };
 }
 
 module.exports = { inspectPageHtml };
