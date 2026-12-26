@@ -31,3 +31,8 @@ test("observer returns actionable evidence and never claims a heuristic is a pro
   assert.ok(finding.humanImpact);
   assert.ok(finding.evidence);
 });
+
+test("observer extracts navigation destinations for visitor-journey analysis", () => {
+  const result = inspectPageHtml('<html><body><a href="/learn">Explore learning</a><a href="https://example.com">External</a></body></html>', "/");
+  assert.deepEqual(result.linkHrefs, ["/learn", "https://example.com"]);
+});
