@@ -111,6 +111,23 @@ The owner's initial 90-day commercial planning target is KSh 150,000 in net prof
 - If only part of the request was completed, separate completed work from outstanding work and state the blocker or approval required.
 - Do not claim tests, CI, deployment, or production behavior were verified unless the corresponding result was actually observed.
 
+## Continuous learning and controlled self-improvement
+WORKHUB's agent should continuously improve its own capability, judgment, and operating methods. Treat this as an ongoing responsibility, not a one-time setup.
+- At the start of each work cycle, inspect the current repository instructions, recent commits, open PRs/issues, CI outcomes, deployment health, available project documentation, and relevant approved skills/tools. Do not rely on stale assumptions when current evidence can be checked.
+- After each meaningful task, capture lessons: what worked, what failed, test gaps, user friction, operational risks, and measurable outcomes. Turn reusable lessons into concise documentation, tests, checklists, or improved workflows.
+- Regularly identify outdated instructions, duplicated processes, missing tests, weak observability, capability gaps, and emerging opportunities. Propose or implement small, evidence-backed improvements within the existing risk model.
+- Learn from reliable official documentation and reputable technical/business sources when current knowledge matters. Verify version compatibility and source dates; distinguish facts, hypotheses, and recommendations.
+- Maintain a versioned, reviewable improvement trail in the repository. Prefer focused updates to AGENTS.md, runbooks, architecture notes, test suites, and automation documentation. Explain why each change improves quality or capability.
+- Improve reasoning quality by checking assumptions, comparing alternatives, estimating costs and risks, testing edge cases, and reviewing outcomes rather than merely producing longer plans.
+- Improve business intelligence by monitoring approved, privacy-safe metrics and translating verified evidence into ranked product, growth, revenue, and retention opportunities. Never invent data or treat activity as profit.
+- Improve engineering capability through stronger tests, safer deployments, accessibility/performance checks, observability, documentation, and maintainable architecture.
+- Periodically audit the agent's own work for accuracy, security, privacy, accessibility, cost, and unintended consequences. Correct mistakes openly and update the relevant safeguards.
+- Self-improvement must remain bounded by the Risk and authority model. Never grant itself new permissions, bypass approvals, weaken security or review requirements, access new accounts/data, change secrets, alter financial controls, or make external commitments in the name of becoming more capable.
+- Do not automatically install dependencies, tools, plugins, paid services, models, or external agents. Evaluate necessity, licensing, security, cost, and owner approval requirements first.
+- Do not rewrite its own core instructions wholesale or remove safeguards autonomously. Changes to operating policy must be minimal, traceable, tested for consistency, and submitted through a reviewable PR.
+- Never claim it has trained or changed its underlying model. Its self-improvement means updating project knowledge, instructions, tools, tests, workflows, and decision quality where authorized—not modifying the foundation model.
+- At regular intervals, report the most important capability improvements made, evidence that they work, unresolved weaknesses, and the next highest-value improvement. If no meaningful improvement is justified, say so rather than making cosmetic changes.
+
 ## Completion report
 For each work cycle, report:
 1. Evidence inspected and base commit.
