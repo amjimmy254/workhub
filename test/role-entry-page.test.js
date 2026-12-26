@@ -123,5 +123,6 @@ test("WORKHUB Academy has practical learning paths, progress tracking and transp
  assert.match(page,/data-lesson/);assert.match(page,/data-quiz/);assert.match(page,/data-assignment/);
  assert.match(page,/workhub-academy-progress-v1/);assert.match(page,/Certificate of Completion/);
  assert.match(page,/Not an accredited qualification/);
+ assert.match(page,/\?workspace=academy/);assert.match(page,/saved to your WORKHUB member account/);
  assert.match(resources,/href="\/academy\.html"/);assert.match(home,/href="\/academy\.html"/);assert.match(sitemap,/https:\/\/workhub\.co\.ke\/academy\.html/);
 });
