@@ -30,7 +30,7 @@ test("account lifecycle deactivates after 60 days without sending warning emails
   assert.match(server, /interval '60 days'/);
   assert.match(server, /account_status='inactive'/);
   assert.match(server, /deletion_due_at=now\\(\\)\\+interval '3 months'/);
-  assert.doesNotMatch(server, /api\\.resend\\.com\\/emails/);
+  assert.equal(server.includes("api.resend.com/emails"), false);
   assert.equal(server.includes("warningsSent"), false);
 });
 test("account activity resets the inactivity warning cycle", () => {
