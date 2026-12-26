@@ -16,12 +16,12 @@ test('public information pages expose complete, unique social sharing metadata',
   for (const [file, canonical] of pages) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
     for (const property of ['og:type', 'og:site_name', 'og:title', 'og:description', 'og:url']) {
-      const matches = html.match(new RegExp('property=["\\']' + property.replace(':', '\\\\:') + '["\\']', 'g')) || [];
-      assert.equal(matches.length, 1, file + ' should define exactly one ' + property);
+      const count = html.split('property="' + property + '"').length - 1;
+      assert.equal(count, 1, file + ' should define exactly one ' + property);
     }
-    assert.match(html, /<meta name=["']twitter:card["']/i, file + ' should define a Twitter card');
-    assert.match(html, /<meta name=["']twitter:title["']/i, file + ' should define a Twitter title');
-    assert.match(html, /<meta name=["']twitter:description["']/i, file + ' should define a Twitter description');
+    for (const name of ['twitter:card', 'twitter:title', 'twitter:description']) {
+      assert.equal(html.split('name="' + name + '"').length - 1, 1, file + ' should define exactly one ' + name);
+    }
     assert.ok(html.includes('<meta property="og:url" content="' + canonical + '">'), file + ' should use its canonical URL');
   }
 });
