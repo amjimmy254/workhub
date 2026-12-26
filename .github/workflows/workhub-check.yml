@@ -97,9 +97,28 @@ jobs:
         run: npm install --no-save --no-audit --no-fund playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Check public WORKHUB experience on mobile and desktop
+      - name: Capture live Render baseline on mobile and desktop
+        continue-on-error: true
         env:
           WORKHUB_BROWSER_BASE_URL: https://workhub.co.ke
+          WORKHUB_SCREENSHOT_DIR: workhub-browser-evidence/before
+        run: node browser-tests/public-smoke.cjs
+      - name: Start isolated local public preview of the checked-out revision
+        run: |
+          node browser-tests/static-preview-server.cjs > /tmp/workhub-preview.log 2>&1 &
+          echo $! > /tmp/workhub-preview.pid
+      - name: Wait for local public preview
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/workhub-preview.log
+          exit 1
+      - name: Capture checked-out revision on mobile and desktop
+        env:
+          WORKHUB_BROWSER_BASE_URL: http://127.0.0.1:4173
+          WORKHUB_SCREENSHOT_DIR: workhub-browser-evidence/after
         run: node browser-tests/public-smoke.cjs
       - name: Upload full-page browser screenshots and audit evidence
         if: always()
