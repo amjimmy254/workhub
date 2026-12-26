@@ -43,7 +43,7 @@ test("public publisher and advertiser forms only submit review requests, not rol
  const publisher=fs.readFileSync("publisher-routes.js","utf8");
  const advertiser=fs.readFileSync("advertiser-routes.js","utf8");
  assert.match(publisher,/app\.post\("\/api\/publisher\/applications",submitLimit,partnerAuth,async/);
- assert.match(publisher,/does not create a publisher account or authorize campaign traffic/);
+ assert.match(publisher,/linked to your WORKHUB account and received for manual review/);
  assert.match(advertiser,/app\.post\("\/api\/advertiser\/campaign-requests",submitLimit,partnerAuth,async/);
  assert.match(advertiser,/No payment has been taken and no campaign is live/);
  assert.doesNotMatch(publisher,/INSERT INTO members/);
