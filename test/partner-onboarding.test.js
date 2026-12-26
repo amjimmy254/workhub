@@ -43,3 +43,11 @@ test("invalid publisher details are rejected before account creation",async()=>{
  const h=setup(),res=response();await h.handler({body},res);
  assert.equal(res.statusCode,400);assert.equal(h.calls.filter(x=>x.sql.includes("INSERT INTO")).length,0);
 });
+
+test("partner onboarding silently rejects submissions that fill the hidden honeypot",async()=>{
+ const h=setup(),res=response(),body=publisherBody();body.application.faxNumber="bot-filled";
+ await h.handler({body},res);
+ assert.equal(res.statusCode,202);
+ assert.equal(h.calls.filter(x=>x.sql.includes("INSERT INTO")).length,0);
+ assert.equal(h.sent.length,0);
+});
