@@ -30,8 +30,10 @@ test("founder-only guard rejects missing or non-founder identities", () => {
     set(name, value) { responses.push([name, value]); return this; },
     json(body) { responses.push(body); return body; }
   };
-  assert.equal(founderOnly({ user: { email: "admin@workhub.co.ke" } }, res, () => "next"), undefined);
+  const denied = founderOnly({ user: { email: "admin@workhub.co.ke" } }, res, () => "next");
+  assert.deepEqual(denied, { error: "Founder-only access." });
   assert.deepEqual(responses[0], 403);
+  assert.deepEqual(responses[1], ["Cache-Control", "no-store"]);
   assert.equal(founderOnly({ user: { email: "FOUNDER@workhub.co.ke" } }, { status(){return this;}, set(){return this;}, json(){return null;} }, () => "next"), "next");
   if (old === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = old;
 });
