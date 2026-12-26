@@ -48,7 +48,7 @@ async function discoverLinkedPaths(page, initialPaths, limit = 250) {
     const discoveryPage = await browser.newPage();
     const paths = await discoverLinkedPaths(discoveryPage, sitemapPaths);
     await discoveryPage.close();
-    const screenshotRoot = pathModule.join(process.cwd(), "workhub-browser-evidence");
+    const screenshotRoot = pathModule.resolve(process.env.WORKHUB_SCREENSHOT_DIR || "workhub-browser-evidence");
     fs.mkdirSync(screenshotRoot, { recursive: true });
     console.log("Testing " + paths.length + " public routes (" + sitemapPaths.length + " sitemap entries plus linked routes) at mobile and desktop viewports.");
     for (const viewport of [
