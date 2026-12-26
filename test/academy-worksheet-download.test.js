@@ -48,3 +48,12 @@ test("Academy assessments provide answer-by-answer feedback and correct answers 
  assert.match(source,/Try assessment again/);
  assert.match(source,/wh-academy-assessment-review/);
 });
+
+
+test("Academy displays accessible visual progress for completed lessons",()=>{
+ const source=fs.readFileSync("public/workspace-ui.js","utf8");
+ assert.match(source,/wh-academy-progress-summary/);
+ assert.match(source,/role=\\?"progressbar/);
+ assert.match(source,/aria-valuenow/);
+ assert.match(source,/lessonPercent=course\.lessons\.length\?Math\.round\(done\.size\/course\.lessons\.length\*100\):0/);
+});
