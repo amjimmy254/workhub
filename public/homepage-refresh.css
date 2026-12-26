@@ -156,3 +156,6 @@ body:not(.wh-authenticated){background:#F3F6FA!important;color:#102B50!important
 .wh-home-final-cta h2{color:#fff!important}
 .wh-home-footer{color:#64758A!important;border-color:#DFE6EE!important}
 @media(max-width:760px){.wh-home-header .nav-links{border-color:#DFE6EE!important;box-shadow:0 18px 40px rgba(16,43,80,.16)!important}.wh-home-header .nav-links a{color:#334B66!important}}
+
+/* Keep the final CTA heading legible against its navy panel. */
+body:not(.wh-authenticated) .wh-home .wh-home-final-cta h2{color:#fff!important}
