@@ -42,7 +42,7 @@ test("validates and normalizes a source-backed founder email draft", () => {
 test("requires a verified source URL and public HTTPS organization website", () => {
   assert.throws(() => validateOutreachDraft({ ...validDraft, sourceUrl: "" }), /sourceUrl is required/);
   assert.throws(() => validateOutreachDraft({ ...validDraft, organizationWebsite: "http://example.org" }), /public HTTPS URL/);
-  assert.throws(() => validateOutreachDraft({ ...validDraft, sourceUrl: "javascript:alert(1)" }), /valid HTTPS URL/);
+  assert.throws(() => validateOutreachDraft({ ...validDraft, sourceUrl: "javascript:alert(1)" }), /public HTTPS URL/);
 });
 
 test("rejects malformed contact email and oversized draft content", () => {
