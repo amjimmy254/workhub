@@ -250,3 +250,7 @@ header nav>a:last-child,.cta{
 .partner-brand{color:var(--wh-slate)!important}
 .partner-brand span:last-child{color:var(--wh-blue)!important}
 .wh-document .updated{color:var(--wh-muted)!important}
+
+
+/* WCAG AA: contact links appear on dark footer callouts across learning pages. */
+footer a[href$="contact.html"]{color:#FFFFFF!important;text-decoration:underline;text-underline-offset:3px}
