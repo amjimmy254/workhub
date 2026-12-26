@@ -1,6 +1,29 @@
 const crypto = require("crypto");
 const { inspectPageHtml } = require("./autopilot-observer");
 
+async function readTextLimited(response, maxBytes) {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let output = "";
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Error("Page response exceeded the observation size limit.");
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    return output + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function founderOnly(req, res, next) {
   const ownerEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const signedInEmail = String(req.user?.email || "").trim().toLowerCase();
@@ -89,7 +112,7 @@ function registerAutopilot(app, { pool, auth, admin, json }) {
           const contentType = response.headers.get("content-type") || "";
           let observation = null;
           if (response.ok && /text\\/html|application\\/xhtml\\+xml/i.test(contentType)) {
-            const html = (await response.text()).slice(0, 500000);
+            const html = await readTextLimited(response, 500000);
             observation = inspectPageHtml(html, url.pathname);
           }
           return { path: url.pathname, status: response.status, ok: response.status >= 200 && response.status < 400, durationMs: Date.now() - began, ...(observation ? { observation } : {}) };
