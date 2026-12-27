@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(__dirname, "..", "public", file),
 
 test("dedicated advertiser portal has advertiser-only navigation and workspace sections", () => {
   const html = read("advertiser-dashboard.html");
-  for (const label of ["Overview", "My request", "Campaigns &amp; funding", "Performance", "Developer integration", "Help &amp; support"]) {
+  for (const label of ["Overview", "My request", "Campaigns & funding", "Performance", "Developer integration", "Help & support"]) {
     assert.ok(html.includes(label), "missing advertiser portal item " + label);
   }
   assert.match(html, /id="advertiserWorkspace"/);
