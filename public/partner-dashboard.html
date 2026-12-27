@@ -154,7 +154,9 @@ footer{padding-bottom:16px}
 <div id="partnerAccessBadge" class="secure-note" aria-label="Secure partner access">● Secure partner access</div>
 </section>
 <nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
-<a href="#cards" data-nav-role="overview" aria-current="page">Overview</a>\n<a href="#publisherCard" data-nav-role="publisher-application">Publisher</a>\n<a href="#advertiserCard" data-nav-role="advertiser-application">Advertiser</a>
+<a href="#cards" data-nav-role="overview" aria-current="page">Overview</a>
+<a href="#publisherCard" data-nav-role="publisher-application">Publisher</a>
+<a href="#advertiserCard" data-nav-role="advertiser-application">Advertiser</a>\n<a href="#propertyPanel" data-nav-role="publisher-property">Properties</a>\n<a href="#partnerProcess" data-nav-role="activation">Activation steps</a>\n<a href="#partnerSupport" data-nav-role="help">Help</a>
 <a href="#partnerAnalytics" data-nav-role="analytics">Performance</a>
 <a href="#propertyPanel" data-nav-role="publisher">Properties</a>
 <a href="#publisherIntegrationPanel" data-nav-role="publisher-integration">Integrations</a>
@@ -556,7 +558,8 @@ function exportPublisherReport(){
  if(!publisherDetailedReport)return;
  const cols=[["campaign_name","Campaign"],["placement_name","Placement"],["placement_status","Placement status"],["clicks","Clicks"],["conversions_received","Conversions received"],["confirmed_conversions","Confirmed"],["pending_conversions","Pending"],["rejected_conversions","Rejected"],["reversed_conversions","Reversed"],["confirmed_value_kes","Confirmed value KES"]];
  const lines=[cols.map(x=>publisherCsvCell(x[1])).join(","),...(publisherDetailedReport.placements||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
- const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob(["\uFEFF"+lines.join("\r
+")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-publisher-placement-report-"+publisherDetailedReport.period.from+"-to-"+publisherDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $("exportPublisherDetailedReport").addEventListener("click",exportPublisherReport);
@@ -580,7 +583,8 @@ function exportAdvertiserDetailedReport(){
  if(!advertiserDetailedReport)return;
  const cols=[["campaign_name","Campaign"],["campaign_status","Campaign status"],["launch_status","Launch status"],["clicks","Clicks"],["conversions_received","Conversions received"],["conversions_pending","Pending"],["conversions_confirmed","Confirmed"],["conversions_rejected","Rejected"],["conversions_reversed","Reversed"],["confirmed_conversion_value_kes","Confirmed value KES"]];
  const lines=[["WORKHUB advertiser report",advertiserDetailedReport.period.from+" to "+advertiserDetailedReport.period.to].map(publisherCsvCell).join(","),cols.map(x=>publisherCsvCell(x[1])).join(","),...(advertiserDetailedReport.campaigns||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
- const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob(["\uFEFF"+lines.join("\r
+")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-advertiser-report-"+advertiserDetailedReport.period.from+"-to-"+advertiserDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 $("exportAdvertiserDetailedReport").addEventListener("click",exportAdvertiserDetailedReport);
@@ -608,7 +612,8 @@ async function loadPublisher(){
    d=await api("/api/my/publisher-application");
    history.replaceState(null,"",location.pathname);
   }
-  publisherApplicationFound=!!d.application;syncPartnerDashboardView();\n  setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");
+  publisherApplicationFound=!!d.application;syncPartnerDashboardView();
+  setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");
   $("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";
   $("propertyPanel").classList.toggle("hidden",!d.application);
   $("publisherAccessPanel").classList.toggle("hidden",!d.application);
@@ -627,7 +632,8 @@ async function loadPublisherWorkspace(){
   description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
   renderPublisherReadiness(d.application,status,d.properties||[]);
   $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
-  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}\n  syncPartnerDashboardView();
+  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}
+  syncPartnerDashboardView();
   list.replaceChildren();
   for(const p of (d.properties||[])){
    const item=document.createElement("div");item.className="property-item";
@@ -866,7 +872,8 @@ $("issueAdvertiserCredential").addEventListener("click",async()=>{
 async function loadAdvertiser(){
  try{
   const d=await api("/api/my/advertiser-workspace");
-  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}\n  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
+  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}
+  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
   setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
   $("advertiserRef").textContent="Reference: "+d.request.request_reference;
   $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
