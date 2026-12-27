@@ -139,7 +139,7 @@ async function sendPartnerVerificationLink(memberId,email,kind){
  if(!key)throw Error("Partner email verification is temporarily unavailable.");
  const raw=crypto.randomBytes(32).toString("hex"),hash=crypto.createHash("sha256").update(raw).digest("hex");
  await pool.query("INSERT INTO partner_email_link_tokens(member_id,token_hash,expires_at,used_at,created_at) VALUES($1,$2,now()+interval '20 minutes',NULL,now()) ON CONFLICT(member_id) DO UPDATE SET token_hash=EXCLUDED.token_hash,expires_at=EXCLUDED.expires_at,used_at=NULL,created_at=now()",[memberId,hash]);
- const base=String(process.env.WORKHUB_PUBLIC_URL||"https://workhub.co.ke").replace(/\\/+$/,"");
+ const base=String(process.env.WORKHUB_PUBLIC_URL||"https://workhub.co.ke").replace(/\/+$/,"");
  const link=base+"/partner-verify.html?token="+encodeURIComponent(raw);
  const label=kind==="publisher"?"publisher":"advertiser";
  const html="<div style=\"font-family:Arial,sans-serif;max-width:540px;margin:auto;color:#102B50\"><h2>Verify your WORKHUB "+label+" account</h2><p>Your "+label+" application has been received. Verify your email address to securely access the Partner Centre.</p><p><a href=\""+link+"\" style=\"display:inline-block;background:#F47735;color:#fff;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:700\">Verify email and open Partner Centre</a></p><p>This single-use link expires in 20 minutes. If you did not submit this application, you can ignore this email.</p><p>Application approval is subject to WORKHUB review.</p><p>— WORKHUB</p></div>";
