@@ -24,10 +24,10 @@ test("every member navigation destination is registered and can be selected", ()
 test("member navigation delegates clicks, validates destinations and keeps Daily Login distinct", () => {
   assert.match(workspace, /navigation\\?\\.addEventListener\\("click"/);
   assert.match(workspace, /target\\.closest\\("\\[data-wh\\]"/);
-  assert.match(workspace, /activeNavigationTarget=target/);
+  assert.match(workspace, /if\\(!workspacePages\\.has\\(destination\\)\\)return;activeNavigationTarget=target/);
   assert.match(workspace, /data-wh-daily-login="true"/);
   assert.match(workspace, /focusDailyLoginOnLoad=true/);
-  assert.match(workspace, /if\\(!workspacePages\\.has\\(destination\\)\\)return;show\\(destination\\);closeMenu\\(\\)/);
+  assert.match(workspace, /show\\(destination\\);closeMenu\\(\\)/);
 });
 test("mobile member drawer uses a compact two-column layout without vertical scrolling", () => {
   assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
