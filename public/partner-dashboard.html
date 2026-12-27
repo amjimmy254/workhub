@@ -866,7 +866,7 @@ $("issueAdvertiserCredential").addEventListener("click",async()=>{
 async function loadAdvertiser(){
  try{
   const d=await api("/api/my/advertiser-workspace");
-  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();$("advertiserCard").classList.add("hidden");setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}\n  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
+  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}\n  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
   setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
   $("advertiserRef").textContent="Reference: "+d.request.request_reference;
   $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
