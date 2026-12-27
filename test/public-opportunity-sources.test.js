@@ -43,5 +43,5 @@ test('opportunity centre presents Inuka accurately as a free digital-ready work 
 
 test('Smart Academy card links members to partner training and distinguishes course types', () => {
   assert.match(page, /href="https:\/\/www\.smartacademy\.go\.ke\/partner-training\/"[^>]*>Browse partner-backed training/);
-  assert.match(page, /free partner-backed training/i);
+  assert.match(page, /free partner-backed, subsidised and paid training/i);
 });
