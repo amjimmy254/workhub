@@ -25,12 +25,13 @@
 <h2 id="goal-heading" style="margin-top:0">What would you like to work towards?</h2>
 <p class="muted">Choose a goal to highlight the most relevant learning path. This selection stays in this page and is not sent to WORKHUB.</p>
 <div class="choices" role="group" aria-label="Choose a learning goal">
-<button type="button" data-goal="all" aria-pressed="true">Show all paths</button>
-<button type="button" data-goal="freelance" aria-pressed="false">Start freelancing</button>
-<button type="button" data-goal="business" aria-pressed="false">Grow a business</button>
-<button type="button" data-goal="creative" aria-pressed="false">Build creative skills</button>
-<button type="button" data-goal="career" aria-pressed="false">Prepare for work</button>
+<button type="button" data-goal="all" aria-pressed="true" aria-controls="paths">Show all paths</button>
+<button type="button" data-goal="freelance" aria-pressed="false" aria-controls="paths">Start freelancing</button>
+<button type="button" data-goal="business" aria-pressed="false" aria-controls="paths">Grow a business</button>
+<button type="button" data-goal="creative" aria-pressed="false" aria-controls="paths">Build creative skills</button>
+<button type="button" data-goal="career" aria-pressed="false" aria-controls="paths">Prepare for work</button>
 </div>
+<p class="muted" id="pathFilterStatus" role="status" aria-live="polite" aria-atomic="true">Showing all 6 learning paths.</p>
 </section>
 <div class="grid" id="paths">
 <article class="path" data-tags="freelance career"><div class="tag">Digital services</div><h3>Freelancing foundations</h3><p>Learn how to define a service, communicate with clients and prepare to deliver small projects professionally.</p><ul><li>Freelancing fundamentals</li><li>Communication and client briefs</li><li>Build one sample service project</li></ul><a class="cta" href="/?workspace=academy&amp;course=freelancing">Start this path</a></article>
@@ -46,10 +47,26 @@
 </main>
 <footer><div class="wrap">WORKHUB · Practical learning and digital opportunities for Kenya · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></div></footer>
 <script>
-document.querySelectorAll("[data-goal]").forEach(button=>button.addEventListener("click",()=>{
- const goal=button.dataset.goal;
- document.querySelectorAll("[data-goal]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
- document.querySelectorAll("#paths .path").forEach(card=>{card.classList.toggle("hidden",goal!=="all"&&!card.dataset.tags.split(" ").includes(goal));});
-}));
+(()=>{
+ const buttons=Array.from(document.querySelectorAll("[data-goal]"));
+ const cards=Array.from(document.querySelectorAll("#paths .path"));
+ const status=document.getElementById("pathFilterStatus");
+ if(!buttons.length||!cards.length||!status)return;
+ const labels={all:"all learning paths",freelance:"freelancing paths",business:"business paths",creative:"creative-skills paths",career:"career-preparation paths"};
+ function applyGoal(button){
+  const goal=button.dataset.goal||"all";
+  buttons.forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
+  let visible=0;
+  cards.forEach(card=>{
+   const matches=goal==="all"||card.dataset.tags.split(/\\s+/).includes(goal);
+   card.classList.toggle("hidden",!matches);
+   if(matches)visible++;
+  });
+  status.textContent=goal==="all"
+   ?"Showing all "+visible+" learning paths."
+   :"Showing "+visible+" "+(labels[goal]||"matching learning paths")+".";
+ }
+ buttons.forEach(button=>button.addEventListener("click",()=>applyGoal(button)));
+})();
 </script>
 </body></html>
