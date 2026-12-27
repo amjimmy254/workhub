@@ -17,6 +17,23 @@ function publisherBody(){
 }
 function response(){return{statusCode:200,body:null};}
 
+test("partner verification accepts an active signed-in member with a linked publisher application",async()=>{
+ const routes={},calls=[];
+ const app={post:(path,...handlers)=>routes[path]=handlers};
+ const pool={query:async(sql,params)=>{calls.push({sql,params});return{rowCount:0,rows:[]};}};
+ const tx=async fn=>fn({query:async(sql,params)=>{
+  calls.push({sql,params});
+  if(sql.includes("SELECT member_id FROM partner_email_link_tokens"))return{rowCount:1,rows:[{member_id:"member-1"}]};
+  if(sql.includes("FROM members m WHERE m.id=$1"))return{rowCount:1,rows:[{id:"member-1",partner_only:false,account_status:"active",has_partner_access:true}]};
+  return{rowCount:1,rows:[]};
+ }});
+ const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
+ registerPartnerOnboarding(app,{pool,tx,sendPartnerVerificationLink:async()=>{},authLimit:(req,res,next)=>next(),json,userById:async id=>({id}),tokenFor:()=>"fresh-session"});
+ const handler=routes["/api/partner/onboarding/verify-link"].at(-1),res=response();
+ await handler({body:{token:"a".repeat(64)}},res);
+ assert.equal(res.statusCode,200);assert.equal(res.body.token,"fresh-session");
+ assert.ok(calls.some(x=>x.sql.includes("EXISTS(SELECT 1 FROM publisher_applications")));
+});
 test("international phone validation accepts a non-Kenyan country code",()=>{
  assert.deepEqual(internationalPhone("+44","07700900123"),{phone:"447700900123",countryCode:"+44"});
 });
