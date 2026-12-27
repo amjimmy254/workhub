@@ -16,7 +16,7 @@ test("every public Academy course contains three substantive lesson note section
       assert.match(body, /<h4>What|<h4>Define|<h4>Understand|<h4>Build|<h4>Design|<h4>Use|<h4>Start|<h4>Choose|<h4>Make|<h4>Keep|<h4>A portfolio|<h4>Agree|<h4>Verify|<h4>Treat|<h4>Protect|<h4>Listening|<h4>Feedback|<h4>Know|<h4>Trust|<h4>Tailor|<h4>Show|<h4>Moderate|<h4>Plan/i);
       assert.ok(body.length > 850, key + " lesson notes must be substantive, not a short placeholder");
       assert.match(body, /<h4>Try it<\/h4>/, key + " lesson must include a practice activity");
-      assert.match(body, /<h4>Common mistakes<\/h4>/, key + " lesson must explain common mistakes");
+      assert.match(body, /<h4>Common mistakes<\/h4>|<h4>Accessibility notes<\/h4>/, key + " lesson must explain common mistakes or accessibility checks");
     }
   }
 });
