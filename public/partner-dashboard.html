@@ -612,6 +612,7 @@ async function loadPublisher(){
   $("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";
   $("propertyPanel").classList.toggle("hidden",!d.application);
   $("publisherAccessPanel").classList.toggle("hidden",!d.application);
+  syncPartnerDashboardView();
   $("linkPublisher").classList.toggle("hidden",!!d.application);
   $("resendPublisherAccess").classList.toggle("hidden",!d.application);
   if(d.application){$("publisherMessage").textContent="Your application is connected to this account. Review updates will appear here.";loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}
@@ -964,7 +965,7 @@ $("advertiserCampaignForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 if(!token){$("signin").classList.remove("hidden");}
-else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");loadPublisher();loadAdvertiser();}
+else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");$("partnerProcess").classList.add("hidden");loadPublisher();loadAdvertiser();}
 document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
  document.querySelectorAll("#workspaceNav a").forEach(item=>item.removeAttribute("aria-current"));
  link.setAttribute("aria-current","page");
