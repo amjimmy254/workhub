@@ -14,7 +14,17 @@ function internationalPhone(countryCode,phone){
  return {phone:cc+n,countryCode:"+"+cc};
 }
 function validHttps(value){if(!value)return true;try{return new URL(value).protocol==="https:"&&new URL(value).hostname.includes(".");}catch{return false;}}
-function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendVerificationCode,authLimit,json}){
+async function ensurePartnerEmailLinkSchema(pool){
+ await pool.query(`CREATE TABLE IF NOT EXISTS partner_email_link_tokens (
+  member_id uuid PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+  token_hash text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+ )`);
+ await pool.query("CREATE INDEX IF NOT EXISTS partner_email_link_tokens_expiry_idx ON partner_email_link_tokens(expires_at)");
+}
+function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendPartnerVerificationLink,authLimit,json,userById,tokenFor}){
  app.post("/api/partner/onboarding/register",authLimit,async(req,res)=>{
   try{
    const origin=req.get?.("origin");
@@ -48,13 +58,35 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendVeri
      await db.query("INSERT INTO advertiser_campaign_requests(member_id,request_reference,business_name,contact_name,contact_email,contact_phone,business_website,campaign_type,campaign_objective,target_audience,campaign_brief,proposed_budget_kes,target_start_date) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",[memberId,reference,clean(a.businessName,140),contactName,email,contactPhone,clean(a.businessWebsite,500)||null,clean(a.campaignType,40),String(a.objective).trim(),String(a.audience).trim(),String(a.brief).trim(),Number(a.budgetKes),clean(a.startDate,10)||null]);
     }
    });
-   try{await sendVerificationCode(memberId,email);}catch(e){console.error("WORKHUB_PARTNER_VERIFICATION_SEND_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{verificationRequired:true,accountCreated:true,email,applicationType:kind,reference,message:"Your account and application were saved, but the verification email could not be sent right now. Sign in on the WORKHUB home page to request another code."},503);}
-   return json(res,{verificationRequired:true,email,applicationType:kind,reference,message:"Your account and application have been received. Verify your email to access the Partner Dashboard. Application approval remains subject to manual review."},201);
+   try{await sendPartnerVerificationLink(memberId,email,kind);}catch(e){console.error("WORKHUB_PARTNER_VERIFICATION_SEND_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{verificationRequired:true,accountCreated:true,email,applicationType:kind,reference,message:"Your account and application were saved, but the secure verification link could not be sent. Please contact WORKHUB support for assistance."},503);}
+   return json(res,{verificationRequired:true,email,applicationType:kind,reference,message:"Your application has been received. Check your email for a secure link to verify your address and access the Partner Centre. Application approval remains subject to manual review."},201);
   }catch(e){
    if(e.code==="23505")return json(res,{error:"An account or application already exists with these details. Sign in to your existing account or contact WORKHUB support."},409);
    console.error("WORKHUB_PARTNER_ONBOARDING_FAILED",{code:e?.code||"UNKNOWN"});
    return json(res,{error:e.message||"Partner onboarding could not be completed. Please try again."},400);
   }
  });
+ app.post("/api/partner/onboarding/verify-link",authLimit,async(req,res)=>{
+  try{
+   const raw=String(req.body?.token||"").trim();
+   if(!/^[a-f0-9]{64}$/.test(raw))return json(res,{error:"This verification link is invalid or has expired. Please contact WORKHUB support."},400);
+   const tokenHash=crypto.createHash("sha256").update(raw).digest("hex");
+   const verified=await tx(async db=>{
+    const found=await db.query("SELECT member_id FROM partner_email_link_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() FOR UPDATE",[tokenHash]);
+    if(!found.rowCount)return null;
+    const memberId=found.rows[0].member_id;
+    const member=await db.query("SELECT id,partner_only,account_status FROM members WHERE id=$1 FOR UPDATE",[memberId]);
+    if(!member.rowCount||!member.rows[0].partner_only||member.rows[0].account_status!=="active")return null;
+    await db.query("UPDATE members SET email_verified_at=COALESCE(email_verified_at,now()),updated_at=now() WHERE id=$1",[memberId]);
+    await db.query("UPDATE partner_email_link_tokens SET used_at=now() WHERE member_id=$1",[memberId]);
+    return memberId;
+   });
+   if(!verified)return json(res,{error:"This verification link is invalid, expired or already used. Please contact WORKHUB support if you need help."},400);
+   const user=await userById(verified);
+   if(!user)return json(res,{error:"Your account could not be loaded. Please contact WORKHUB support."},503);
+   return json(res,{token:tokenFor(user),user,message:"Email verified. Your Partner Centre is ready."});
+  }catch(e){console.error("WORKHUB_PARTNER_LINK_VERIFY_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{error:"Email verification could not be completed. Please try again."},500);}
+ });
+
 }
-module.exports={registerPartnerOnboarding,internationalPhone};
+module.exports={registerPartnerOnboarding,ensurePartnerEmailLinkSchema,internationalPhone};
