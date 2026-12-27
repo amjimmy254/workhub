@@ -138,8 +138,7 @@ form.addEventListener("submit",async event=>{
   if(!response.ok)throw new Error(result.error||"We could not submit your application.");
   statusEl.className="status success";statusEl.textContent=result.message+"\nReference: "+(result.reference||"Received");
   form.reset();
-  statusEl.textContent+="\nOpening your Partner Dashboard…";
-  window.setTimeout(()=>{window.location.href="/partner-dashboard.html?publisher=application-submitted";},900);
+  statusEl.textContent+="\nCheck your inbox for a secure verification link. Open it and select “Verify email and continue” to access the Partner Centre.";
  }catch(error){statusEl.className="status error";statusEl.textContent=error.message;}
  finally{button.disabled=false;}
 });
