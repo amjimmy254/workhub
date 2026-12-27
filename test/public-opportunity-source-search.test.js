@@ -20,13 +20,14 @@ test('opportunity source search filters cards without changing source links', ()
   assert.match(page, /id="opportunitySourceGrid"/);
 });
 
-test('all six official source portals remain available in the directory', () => {
+test('all seven official source portals remain available in the directory', () => {
   for (const name of [
     'Public Service Commission',
     'Ajira Digital',
     'National Employment Authority',
     'Kenya Skills Hub',
     'ICT Authority · Smart Academy',
-    'Kenya Vision 2030 · Youth'
+    'Kenya Vision 2030 · Youth',
+    'Inuka by Fuzu'
   ]) assert.ok(page.includes(name), 'missing source portal: ' + name);
 });
