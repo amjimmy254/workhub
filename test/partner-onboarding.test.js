@@ -9,7 +9,7 @@ function setup({duplicate=false}={}){
  const app={post:(path,...handlers)=>routes[path]=handlers};
  const tx=async fn=>fn({query:async(sql,params)=>{calls.push({sql,params});return{rowCount:1,rows:[]};}});
  const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
- registerPartnerOnboarding(app,{pool,tx,sendVerificationCode:async(id,email)=>sent.push({id,email}),authLimit:(req,res,next)=>next(),json});
+ registerPartnerOnboarding(app,{pool,tx,sendPartnerVerificationLink:async(id,email,kind)=>sent.push({id,email,kind}),authLimit:(req,res,next)=>next(),json,userById:async id=>({id}),tokenFor:()=> "test-session"});
  return{handler:routes["/api/partner/onboarding/register"].at(-1),calls,sent};
 }
 function publisherBody(){
@@ -27,7 +27,7 @@ test("publisher onboarding creates a partner-only identity and application toget
  const application=h.calls.find(x=>x.sql.includes("INSERT INTO publisher_applications"));
  assert.ok(member);assert.ok(application);assert.equal(member.params[0],application.params[0]);
  assert.match(member.sql,/partner_only/);assert.equal(h.calls.some(x=>/INSERT INTO wallets/.test(x.sql)),false);
- assert.equal(h.sent.length,1);assert.equal(h.sent[0].email,"alex@example.org");
+ assert.equal(h.sent.length,1);assert.equal(h.sent[0].email,"alex@example.org");assert.equal(h.sent[0].kind,"publisher");
 });
 test("advertiser onboarding creates an international partner account with its campaign request",async()=>{
  const h=setup(),res=response(),body={applicationType:"advertiser",account:{name:"Taylor Example",username:"taylorexample",country:"Canada",countryCode:"+1",phone:"4165550123",email:"taylor@example.ca",password:"StrongPassword123",confirmPassword:"StrongPassword123",termsAccepted:true,privacyAccepted:true},application:{businessName:"Example Research Inc",contactName:"Taylor Example",businessWebsite:"https://example.ca",campaignType:"market_research",objective:"Collect usability feedback on our new service.",audience:"Adults in Canada",brief:"Participants will complete a guided usability test and provide written feedback on the booking journey and accessibility of the service.",budgetKes:5000,startDate:"",consent:true}};
