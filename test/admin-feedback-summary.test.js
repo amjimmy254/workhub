@@ -29,3 +29,16 @@ test("admin settings displays feedback trends and loads them when opened", () =>
   assert.match(dashboard, /if\(n===7\)\{loadTickets\(\);loadFeedbackSummary\(\);loadAudit\(\);loadHealth\(\);\}/);
   assert.match(dashboard, /not a representative survey of all members/);
 });
+
+
+test("founder admin workspace uses WORKHUB brand tokens and responsive dashboard layout", () => {
+  const adminUi = fs.readFileSync("public/owner/admin-workspace.js", "utf8");
+  const adminPage = fs.readFileSync("public/owner/index.html", "utf8");
+  assert.match(adminUi, /Founder workspace visual system/);
+  assert.match(adminUi, /--aw-navy:#102B50/);
+  assert.match(adminUi, /--aw-orange:#F47735/);
+  assert.match(adminUi, /@media\(max-width:760px\)/);
+  assert.match(adminUi, /overflow-x:auto/);
+  assert.match(adminPage, /workhub-admin-login-design/);
+  assert.match(adminPage, /Authorised administrators only/);
+});
