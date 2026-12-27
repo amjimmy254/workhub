@@ -39,5 +39,5 @@ test("publisher portal inline JavaScript parses", () => {
 
 test("publisher verification opens publisher portal without changing advertiser destination", () => {
   const html = read("partner-verify.html");
-  assert.match(html, /publisherData\.application\?"\/publisher-dashboard\.html":"\/partner-dashboard\.html"/);
+  assert.match(html, /publisherData\.application\?"\/publisher-dashboard\.html":advertiserData\.request\?"\/advertiser-dashboard\.html":"\/partner-dashboard\.html"/);
 });
