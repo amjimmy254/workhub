@@ -21,19 +21,21 @@ test("every member navigation destination is registered and can be selected", ()
   }
 });
 
-test("member navigation delegates clicks and validates destinations before switching pages", () => {
-  assert.match(workspace, /navigation\?\.addEventListener\("click"/);
-  assert.match(workspace, /target\.closest\("\[data-wh\]"\)/);
-  assert.match(workspace, /if\(!workspacePages\.has\(destination\)\)return;show\(destination\);closeMenu\(\)/);
+test("member navigation delegates clicks, validates destinations and keeps Daily Login distinct", () => {
+  assert.match(workspace, /navigation\\?\\.addEventListener\\("click"/);
+  assert.match(workspace, /target\\.closest\\("\\[data-wh\\]"/);
+  assert.match(workspace, /activeNavigationTarget=target/);
+  assert.match(workspace, /data-wh-daily-login="true"/);
+  assert.match(workspace, /focusDailyLoginOnLoad=true/);
+  assert.match(workspace, /if\\(!workspacePages\\.has\\(destination\\)\\)return;show\\(destination\\);closeMenu\\(\\)/);
 });
-test("mobile drawer scroll override outranks the original shell navigation rules", () => {
+test("mobile member drawer uses a compact two-column layout without vertical scrolling", () => {
   assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
-  assert.match(workspace, /body\.wh-authenticated main\.wrap>#memberArea>#whShell\.wh-menu-open>nav#whNavigation\.wh-nav/);
-  assert.match(workspace, /overflow-y:auto!important/);
-  assert.match(workspace, /max-height:calc\(100dvh - 68px/);
-  assert.match(workspace, /-webkit-overflow-scrolling:touch!important/);
-  assert.match(workspace, /touch-action:pan-y!important/);
-  assert.match(workspace, /wh-menu-open:after\{pointer-events:none!important/);
+  assert.match(workspace, /body\\.wh-authenticated main\\.wrap>#memberArea>#whShell\\.wh-menu-open>nav#whNavigation\\.wh-nav/);
+  assert.match(workspace, /grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
+  assert.match(workspace, /overflow:hidden!important/);
+  assert.match(workspace, /max-height:calc\\(100dvh - 68px/);
+  assert.match(workspace, /wh-menu-open:after\\{pointer-events:none!important/);
 });
 
 test("professional refresh does not override drawer transform or intercept navigation touches", () => {
