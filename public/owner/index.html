@@ -31,7 +31,20 @@ button{background:#18764f!important;color:#fff!important;box-shadow:0 5px 14px r
 </style>
 <link rel="stylesheet" href="/brand-system.css">
   <link rel="stylesheet" href="/professional-refresh.css">
-</head><body><header class="topbar"><div class="topbar-inner"><div class="brand">WORK<span>HUB</span> <span style="color:#9aabc0;font-size:12px">/ OPERATIONS</span></div><p>Private administration workspace</p></div></header><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
+
+<style id="workhub-admin-login-design">
+:root{color-scheme:light;--aw-navy:#102B50;--aw-orange:#F47735;--aw-ink:#203247;--aw-muted:#5F7183;--aw-line:#DCE5ED}
+body{background:#F3F6FA!important;color:var(--aw-ink)!important}
+.topbar{background:var(--aw-navy)!important;border-color:#27466a!important}
+.topbar .brand,.topbar .brand span{color:#fff!important}.topbar p{color:#d5e0eb!important}
+.wrap{width:min(100%,1240px)}
+.wrap>h1{color:var(--aw-navy)!important}.wrap>h1 span{color:var(--aw-orange)!important}
+#loginSection{border:1px solid var(--aw-line)!important;border-radius:18px!important;background:#fff!important;box-shadow:0 12px 32px rgba(16,43,80,.07)!important}
+#loginSection h2{color:var(--aw-navy)!important}
+#loginSection input{min-height:44px;background:#fff!important;color:var(--aw-ink)!important;border:1px solid #C8D5E1!important}
+#loginSection button{min-height:44px;background:var(--aw-navy)!important;color:#fff!important}
+#loginSection button:focus-visible{outline:3px solid rgba(244,119,53,.3);outline-offset:2px}
+</style></head><body><header class="topbar"><div class="topbar-inner"><div class="brand">WORK<span>HUB</span> <span style="color:#9aabc0;font-size:12px">/ OPERATIONS</span></div><p>Private administration workspace</p></div></header><main class="wrap"><h1>WORKHUB <span style="color:#f4b942">ADMIN</span></h1><p class="muted">Private operations console. Sign in with the configured admin account.</p>
 <section id="loginSection" hidden><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Secure access</div><h2 style="margin-top:8px">Sign in to WORKHUB</h2><p class="muted">Authorised administrators only.</p><form id="login"><label>Email</label><input name="email" type="email" required><label>Password</label><input name="password" type="password" required><button>Sign in</button></form><p id="status" class="muted"></p></section>
 <div id="admin" hidden><div class="aw-admin-actions"><button id="awLogout" type="button" class="aw-logout">Sign out</button></div><section style="grid-column:1/-1"><div class="muted" style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase">Operations overview</div><h2>Administration workspace</h2><p class="muted">Manage verified revenue, task templates and worker submissions. All publishing and review actions remain subject to the existing funding and acceptance rules.</p></section>
 <section id="hubIqAdmin" style="grid-column:1/-1">

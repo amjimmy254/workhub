@@ -51,3 +51,12 @@ test("opening mobile navigation keeps the active workspace page tappable", () =>
   assert.match(workspace, /wh-menu-open>\.wh-content\{display:block!important;visibility:visible!important;pointer-events:auto!important/);
   assert.match(workspace, /wh-menu-open>\.wh-content>\.wh-page\.active\{display:block!important;visibility:visible!important;pointer-events:auto!important/);
 });
+
+
+test("member workspace uses the unified WORKHUB navy and orange visual system", () => {
+  assert.match(workspace, /unified navy, white and restrained orange system/);
+  assert.match(workspace, /--wh-brand-navy:#102B50/);
+  assert.match(workspace, /--wh-brand-orange:#F47735/);
+  assert.match(workspace, /prefers-reduced-motion:reduce/);
+  assert.match(workspace, /focus-visible/);
+});
