@@ -1,5 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
+const vm=require("node:vm");
 const fs=require("node:fs");
 
 test("public role entry page separates member, publisher and advertiser journeys",()=>{
@@ -39,11 +40,20 @@ test("publisher application review and campaign operations remain server-side ad
  assert.match(advertiser,/No payment has been taken and no campaign is live/);
 });
 
+test("publisher application inline script parses before the submit handler can run",()=>{
+ const publisher=fs.readFileSync("public/publishers.html","utf8");
+ const start=publisher.lastIndexOf("<script>");
+ const end=publisher.indexOf("</script>",start);
+ assert.ok(start>=0&&end>start,"publisher form script exists");
+ assert.doesNotThrow(()=>new vm.Script(publisher.slice(start+8,end)));
+});
 test("public publisher and advertiser forms only submit review requests, not role credentials",()=>{
  const publisher=fs.readFileSync("publisher-routes.js","utf8");
  const advertiser=fs.readFileSync("advertiser-routes.js","utf8");
  assert.match(publisher,/app\.post\("\/api\/publisher\/applications",submitLimit,partnerAuth,async/);
- assert.match(publisher,/linked to your WORKHUB account and received for manual review/);
+ assert.match(publisher,/publisher application has been received for manual review/);
+ assert.match(publisher,/sendPartnerVerificationLink\(req\.user\.id,email,"publisher"\)/);
+ assert.match(publisher,/send-access-link/);
  assert.match(advertiser,/app\.post\("\/api\/advertiser\/campaign-requests",submitLimit,partnerAuth,async/);
  assert.match(advertiser,/No payment has been taken and no campaign is live/);
  assert.doesNotMatch(publisher,/INSERT INTO members/);
