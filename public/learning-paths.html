@@ -58,7 +58,7 @@
   buttons.forEach(item=>item.setAttribute("aria-pressed",String(item===button)));
   let visible=0;
   cards.forEach(card=>{
-   const matches=goal==="all"||card.dataset.tags.split(/\\s+/).includes(goal);
+   const matches=goal==="all"||card.dataset.tags.split(/\s+/).includes(goal);
    card.classList.toggle("hidden",!matches);
    if(matches)visible++;
   });
