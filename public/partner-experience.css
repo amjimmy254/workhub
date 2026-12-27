@@ -183,3 +183,47 @@
  .partner-dashboard :where(input,select,textarea){font-size:16px}
  .partner-dashboard :where(table){font-size:12px}
 }
+
+
+/* WORKHUB Publisher Workspace — role-aware, task-first dashboard refresh */
+.partner-dashboard-v2{background:#f3f6fa;color:#203247}
+.partner-dashboard-v2 .partner-shell{max-width:1240px!important;padding:26px 22px 58px}
+.partner-dashboard-v2 .partner-shell>.hero{align-items:center;gap:24px;margin:0 0 18px;padding:18px 0 22px;border-bottom:1px solid #dce5ec}
+.partner-dashboard-v2 .partner-shell>.hero .eyebrow{color:#b65324;letter-spacing:.13em}
+.partner-dashboard-v2 .partner-shell>.hero h1{max-width:760px;margin:8px 0 9px;color:#102b50;font-size:clamp(30px,3.8vw,42px);line-height:1.12;letter-spacing:-.045em}
+.partner-dashboard-v2 .partner-shell>.hero p{max-width:760px;margin:0;color:#586c7e;font-size:14px;line-height:1.65}
+.partner-dashboard-v2 .secure-note{padding:8px 12px;border-color:#cfe2d8;background:#f2f8f4;color:#28664e;font-size:11px;white-space:nowrap}
+.partner-dashboard-v2 .partner-workspace-nav{position:relative;top:auto;z-index:1;display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 22px;padding:7px;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #dce5ec;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 5px 18px rgba(16,43,80,.055);scrollbar-width:thin}
+.partner-dashboard-v2 .partner-workspace-nav a{flex:0 0 auto;min-height:40px;padding:9px 14px;border-radius:9px;color:#52677b;font-size:12px;font-weight:800;transition:background .15s ease,color .15s ease}
+.partner-dashboard-v2 .partner-workspace-nav a:hover,.partner-dashboard-v2 .partner-workspace-nav a:focus-visible{background:#eef3f7;color:#102b50}
+.partner-dashboard-v2 .partner-workspace-nav a[aria-current=page]{background:#102b50;color:#fff;box-shadow:0 3px 9px rgba(16,43,80,.15)}
+.partner-dashboard-v2 #cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.partner-dashboard-v2 .panel,.partner-dashboard-v2 .partner-section.panel{border-color:#dce5ec;border-radius:16px;background:#fff;box-shadow:0 7px 24px rgba(16,43,80,.045)}
+.partner-dashboard-v2 .panel h2,.partner-dashboard-v2 .partner-section h2{color:#102b50;letter-spacing:-.025em}
+.partner-dashboard-v2 .panel>p,.partner-dashboard-v2 .partner-section>p{color:#5d7182;line-height:1.65}
+.partner-dashboard-v2 .partner-section{margin-top:16px}
+.partner-dashboard-v2 .partner-section>.eyebrow{margin-bottom:7px}
+.partner-dashboard-v2 .panel-head h2{font-size:19px}
+.partner-dashboard-v2 .role-icon{border:1px solid #e0e8ef;background:#edf3f7;color:#102b50}
+.partner-dashboard-v2 .status{font-size:11px}
+.partner-dashboard-v2 .actions .btn{min-height:42px;border-radius:9px;background:#102b50;border-color:#102b50;color:#fff}
+.partner-dashboard-v2 .actions .btn.secondary{background:#fff;border-color:#cddae5;color:#244b70}
+.partner-dashboard-v2 .actions .btn:focus-visible,.partner-dashboard-v2 .partner-workspace-nav a:focus-visible{outline:3px solid #f47735;outline-offset:2px}
+.partner-dashboard-v2 .analytics-metric{border-color:#dfe7ed;border-radius:12px;background:#f8fafc}
+.partner-dashboard-v2 .analytics-metric strong{color:#102b50}
+.partner-dashboard-v2 .property-item,.partner-dashboard-v2 .publisher-readiness,.partner-dashboard-v2 .publisher-troubleshooting{border-color:#dfe7ed;border-radius:12px;background:#f8fafc}
+.partner-dashboard-v2 .notice{border-color:#dce5ec;border-left-color:#f47735;border-radius:11px;background:#f8fafc;color:#526a7d}
+.partner-dashboard-v2 .process{margin-top:20px}
+.partner-dashboard-v2 footer{color:#708192}
+@media(max-width:760px){
+ .partner-dashboard-v2 .partner-shell{padding:20px 14px 42px}
+ .partner-dashboard-v2 .partner-shell>.hero{display:block;padding:12px 0 18px}
+ .partner-dashboard-v2 .partner-shell>.hero h1{font-size:clamp(29px,8vw,36px)}
+ .partner-dashboard-v2 .secure-note{display:inline-flex;margin-top:13px}
+ .partner-dashboard-v2 .partner-workspace-nav{margin:0 -2px 17px}
+ .partner-dashboard-v2 .partner-workspace-nav a{min-height:38px;padding:8px 12px}
+ .partner-dashboard-v2 .partner-section{margin-top:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .partner-dashboard-v2 .partner-workspace-nav a{transition:none}
+}

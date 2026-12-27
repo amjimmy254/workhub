@@ -143,26 +143,29 @@ footer{padding-bottom:16px}
 @media(max-width:620px){.campaign-guidance{padding:13px}.campaign-guidance ul{padding-left:17px}}
 </style>
 </head>
-<body>
+<body class="partner-dashboard-v2">
 <header class="partner-header"><div class="partner-header-inner">
 <a class="partner-brand" href="/"><span class="partner-brand-mark" aria-hidden="true">W</span><span>WORKHUB</span></a>
 <nav class="partner-links" aria-label="Main navigation"><a href="/publishers.html">Publisher information</a><a href="/advertise.html">Advertiser information</a><a href="/help.html">Support</a><a href="/developer.html">Developer guide</a><a class="primary" href="/?page=login">Sign in</a></nav>
 </div></header>
 <main class="partner-shell">
 <section class="hero">
-<div><div class="eyebrow">WORKHUB partner centre</div><h1>Your partner workspace, from application to activation.</h1><p>Track publisher and advertiser reviews, verify digital properties, request supported integrations and placements, and review performance when approved activity is available. Your dashboard shows the next requirements without treating an application as approval.</p></div>
-<div class="secure-note" aria-label="Secure account access">● Verified account access</div>
+<div><div class="eyebrow">WORKHUB partner centre</div><h1 id="partnerDashboardTitle">Your partner workspace</h1><p id="partnerDashboardDescription">Manage your WORKHUB partner application and follow the next steps toward activation.</p></div>
+<div id="partnerAccessBadge" class="secure-note" aria-label="Secure partner access">● Secure partner access</div>
 </section>
 <nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Partner workspace navigation">
-<a href="#cards" aria-current="page">Overview</a>
-<a href="#publisherCard">Publisher</a>
-<a href="#partnerAnalytics">Analytics</a>
-<a href="#advertiserCard">Advertiser</a>
-<a href="#propertyPanel">Property verification</a>
-<a href="#publisherIntegrationPanel">Integration review</a>
-<a href="#publisherPlacementPanel">Placement requests</a>
-<a href="#partnerProcess">Activation steps</a>
-<a href="#partnerSupport">Support</a>
+<a href="#cards" data-nav-role="overview" aria-current="page">Overview</a>
+<a href="#publisherCard" data-nav-role="publisher-application">Publisher</a>
+<a href="#advertiserCard" data-nav-role="advertiser-application">Advertiser</a>
+<a href="#propertyPanel" data-nav-role="publisher-property">Properties</a>
+<a href="#partnerProcess" data-nav-role="activation">Next steps</a>
+<a href="#partnerSupport" data-nav-role="help">Help</a>
+<a href="#partnerAnalytics" data-nav-role="analytics">Performance</a>
+<a href="#propertyPanel" data-nav-role="publisher">Properties</a>
+<a href="#publisherIntegrationPanel" data-nav-role="publisher-integration">Integrations</a>
+<a href="#publisherPlacementPanel" data-nav-role="publisher-placements">Placements</a>
+<a href="#advertiserCard" data-nav-role="advertiser">Campaigns</a>
+<a href="#partnerSupport" data-nav-role="help">Help</a>
 </nav>
 <section id="signin" class="panel signin hidden">
 <div class="role-icon" aria-hidden="true">↗</div><h2>Sign in to continue</h2>
@@ -412,7 +415,7 @@ footer{padding-bottom:16px}
  </div>
  <p class="analytics-note">An approved request is not a live tracking link. No traffic, conversion, member reward or payment begins until the separate placement and campaign controls are completed.</p>
 </section>
-<section id="partnerProcess" class="panel process partner-section">
+<section id="partnerProcess" class="panel process partner-section signed-out-only">
 <h2>How partner activation works</h2>
 <div class="steps">
 <div class="step"><div class="step-number">01</div><strong>Create and verify your account</strong><p>Register once and verify the email address used for secure access.</p></div>
@@ -444,6 +447,48 @@ function setStatus(id,value){
  else if(value==="Not approved")el.classList.add("declined");
 }
 let publisherAnalyticsData=null,advertiserAnalyticsData=null,publisherProperties=[];
+let publisherApplicationFound=null,advertiserRequestFound=null;
+function syncPartnerDashboardView(){
+ const pub=publisherApplicationFound===true,adv=advertiserRequestFound===true;
+ const role=pub&&adv?"both":pub&&advertiserRequestFound===false?"publisher":adv&&publisherApplicationFound===false?"advertiser":"choose";
+ document.body.dataset.dashboardRole=role;
+ const publisherCard=$("publisherCard"),advertiserCard=$("advertiserCard");
+ if(pub&&advertiserRequestFound===false)advertiserCard.classList.add("hidden");
+ else if(adv&&publisherApplicationFound===false)publisherCard.classList.add("hidden");
+ else {publisherCard.classList.remove("hidden");advertiserCard.classList.remove("hidden");}
+ const title=$("partnerDashboardTitle"),description=$("partnerDashboardDescription");
+ if(role==="publisher"){
+  title.textContent="Publisher workspace";
+  description.textContent="Manage your digital properties, integration reviews, campaign placements and performance in one place.";
+ }else if(role==="advertiser"){
+  title.textContent="Advertiser workspace";
+  description.textContent="Manage your campaign request, funding reviews, campaign briefs and performance in one place.";
+ }else if(role==="both"){
+  title.textContent="Partner workspace";
+  description.textContent="Switch between your publisher and advertiser work without mixing their approval and reporting workflows.";
+ }else{
+  title.textContent="Your partner workspace";
+  description.textContent="Track your application and follow the next steps toward activation.";
+ }
+ const badge=$("partnerAccessBadge");
+ if(badge){badge.textContent="● Verified account access";badge.setAttribute("aria-label","Verified account access");}
+ document.querySelectorAll("#workspaceNav [data-nav-role]").forEach(link=>{
+  const kind=link.dataset.navRole;
+  const publisherOnly=["publisher","publisher-integration","publisher-placements"].includes(kind);
+  const advertiserOnly=kind==="advertiser";
+  let hide=false;
+  if(role==="publisher"&&advertiserOnly)hide=true;
+  if(role==="advertiser"&&publisherOnly)hide=true;
+  if(role==="choose"&&publisherOnly&&publisherApplicationFound===false)hide=true;
+  if(role==="choose"&&advertiserOnly&&advertiserRequestFound===false)hide=true;
+  if(kind==="publisher-integration"&&$("publisherIntegrationPanel").classList.contains("hidden"))hide=true;
+  if(kind==="publisher-placements"&&$("publisherPlacementPanel").classList.contains("hidden"))hide=true;
+  if(kind==="publisher"&&$("propertyPanel").classList.contains("hidden"))hide=true;
+  if(kind==="analytics"&&!(pub||adv))hide=true;
+  link.classList.toggle("hidden",hide);
+ });
+ $("partnerProcess").classList.add("hidden");
+}
 const money=value=>"KSh "+Number(value||0).toLocaleString("en-KE");
 function cell(tag,value){const el=document.createElement(tag);el.textContent=value==null?"—":String(value);return el;}
 function analyticsTable(rootId,columns,rows){
@@ -568,10 +613,12 @@ async function loadPublisher(){
    d=await api("/api/my/publisher-application");
    history.replaceState(null,"",location.pathname);
   }
+  publisherApplicationFound=!!d.application;syncPartnerDashboardView();
   setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");
   $("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";
   $("propertyPanel").classList.toggle("hidden",!d.application);
   $("publisherAccessPanel").classList.toggle("hidden",!d.application);
+  syncPartnerDashboardView();
   $("linkPublisher").classList.toggle("hidden",!!d.application);
   $("resendPublisherAccess").classList.toggle("hidden",!d.application);
   if(d.application){$("publisherMessage").textContent="Your application is connected to this account. Review updates will appear here.";loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}
@@ -587,6 +634,7 @@ async function loadPublisherWorkspace(){
   renderPublisherReadiness(d.application,status,d.properties||[]);
   $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
   if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}
+  syncPartnerDashboardView();
   list.replaceChildren();
   for(const p of (d.properties||[])){
    const item=document.createElement("div");item.className="property-item";
@@ -825,7 +873,8 @@ $("issueAdvertiserCredential").addEventListener("click",async()=>{
 async function loadAdvertiser(){
  try{
   const d=await api("/api/my/advertiser-workspace");
-  if(!d.request){setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}
+  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}
+  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
   setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
   $("advertiserRef").textContent="Reference: "+d.request.request_reference;
   $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
@@ -924,7 +973,7 @@ $("advertiserCampaignForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;}
 });
 if(!token){$("signin").classList.remove("hidden");}
-else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");loadPublisher();loadAdvertiser();}
+else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");$("partnerProcess").classList.add("hidden");loadPublisher();loadAdvertiser();}
 document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
  document.querySelectorAll("#workspaceNav a").forEach(item=>item.removeAttribute("aria-current"));
  link.setAttribute("aria-current","page");
