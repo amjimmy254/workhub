@@ -59,6 +59,7 @@ function publisherPlacementIssueCodes(row,today=new Date().toISOString().slice(0
 }
 function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,resolveTxt=dns.resolveTxt,sendPartnerVerificationLink=async()=>{}}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
+ const resendAccessLimit=rateLimit({windowMs:60*60*1000,limit:3,standardHeaders:true,legacyHeaders:false,message:{error:"Too many dashboard access emails requested. Please try again later."}});
  app.post("/api/publisher/applications",submitLimit,partnerAuth,async(req,res)=>{
   try{
    const origin=req.get("origin");
@@ -111,7 +112,7 @@ function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,reso
    return json(res,{error:"We could not receive your application right now. Please try again later."},503);
   }
  });
- app.post("/api/my/publisher-application/send-access-link",partnerAuth,async(req,res)=>{
+ app.post("/api/my/publisher-application/send-access-link",resendAccessLimit,partnerAuth,async(req,res)=>{
   try{
    const memberId=req.user?.id,email=String(req.user?.email||"").trim().toLowerCase();
    if(!memberId||!email)return json(res,{error:"Sign in with your verified WORKHUB account to request a dashboard link."},401);
