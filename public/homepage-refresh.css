@@ -326,3 +326,57 @@ body.wh-authenticated #memberArea .wh-tracker-saved{font-size:11px;color:#315E4B
  body.wh-authenticated #memberArea .tabs button{padding:9px 11px!important;font-size:11px!important}
  body.wh-authenticated #memberArea .wh-tracker-card{padding:13px}
 }
+
+/* Approved WORKHUB brand alignment — public homepage only. */
+body:not(.wh-authenticated){
+  --home-ink:#102B50;
+  --home-text:#203247;
+  --home-muted:#607286;
+  --home-line:#DCE4ED;
+  --home-green:#F47735;
+  --home-soft:#F3F6FA;
+  background:#F3F6FA!important;
+  color:#203247!important;
+}
+body:not(.wh-authenticated) .wh-home-header{border-color:#DCE4ED!important}
+body:not(.wh-authenticated) .wh-home-header .nav-links a{color:#40566F!important}
+body:not(.wh-authenticated) .wh-home-header .nav-links a:hover{background:#FFF0E8!important;color:#C6531C!important}
+body:not(.wh-authenticated) .wh-home-header button:not(.secondary),
+body:not(.wh-authenticated) .wh-home-header .btn:not(.secondary),
+body:not(.wh-authenticated) .wh-home-actions button:not(.secondary),
+body:not(.wh-authenticated) .wh-home-button:not(.secondary){
+  background:#F47735!important;border-color:#F47735!important;color:#fff!important;
+  box-shadow:0 7px 18px rgba(244,119,53,.16)!important;
+}
+body:not(.wh-authenticated) .wh-home-hero h1,
+body:not(.wh-authenticated) .wh-home-intro h2,
+body:not(.wh-authenticated) .wh-home-section-heading h2,
+body:not(.wh-authenticated) .wh-home-partners h2{color:#102B50!important}
+body:not(.wh-authenticated) .wh-home-hero h1 span,
+body:not(.wh-authenticated) .wh-home-kicker,
+body:not(.wh-authenticated) .wh-home-eyebrow{color:#F47735!important}
+body:not(.wh-authenticated) .wh-home-kicker-dot{background:#F47735!important;box-shadow:0 0 0 4px #FFF0E8!important}
+body:not(.wh-authenticated) .wh-home-hero-lead,
+body:not(.wh-authenticated) .wh-home-lead{color:#607286!important}
+body:not(.wh-authenticated) .wh-home-step>span,
+body:not(.wh-authenticated) .wh-home-icon,
+body:not(.wh-authenticated) .wh-home-process-grid article>span{
+  background:#FFF0E8!important;color:#C6531C!important;
+}
+body:not(.wh-authenticated) .wh-home-feature h3,
+body:not(.wh-authenticated) .wh-home-process-grid b,
+body:not(.wh-authenticated) .wh-home-trust-grid b,
+body:not(.wh-authenticated) .wh-home-opportunity-copy h3{color:#102B50!important}
+body:not(.wh-authenticated) .wh-home-feature a,
+body:not(.wh-authenticated) .wh-home-opportunity-copy a,
+body:not(.wh-authenticated) .wh-home-faq-grid a,
+body:not(.wh-authenticated) .wh-home-footer-links a{color:#C6531C!important}
+body:not(.wh-authenticated) .wh-home-warning{border-color:#F3D5C4;background:#FFF7F2;color:#75401F}
+body:not(.wh-authenticated) .wh-home-final-cta{background:#102B50!important}
+body:not(.wh-authenticated) .wh-home-final-cta .wh-home-button{background:#F47735!important;color:#fff!important;border-color:#F47735!important}
+body:not(.wh-authenticated) .wh-home-final-cta .secondary{background:transparent!important;color:#fff!important;border-color:#8FA2B8!important}
+@media(max-width:760px){
+  body:not(.wh-authenticated) .wh-home-header .nav-links{background:#fff!important;border-color:#DCE4ED!important}
+  body:not(.wh-authenticated) .wh-home-header .nav-links a{color:#40566F!important}
+  body:not(.wh-authenticated) .wh-home-header .menu-toggle{background:#FFF0E8!important;color:#C6531C!important;border-color:#F3D5C4!important}
+}
