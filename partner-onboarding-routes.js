@@ -47,8 +47,20 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendPart
     if(business.length<2||contactName.length<2||!validHttps(website)||!["social_content","website_testing","app_testing","market_research","digital_research","other"].includes(type)||objective.length<10||objective.length>500||audience.length<5||audience.length>300||brief.length<80||brief.length>5000||!Number.isSafeInteger(budget)||budget<1000||budget>10000000||a.consent!==true)return json(res,{error:"Complete the required advertiser brief, budget and consent details."},400);
     if(start&&(!/^\d{4}-\d{2}-\d{2}$/.test(start)||Number.isNaN(Date.parse(start+"T00:00:00Z"))||new Date(start+"T00:00:00Z").toISOString().slice(0,10)!==start))return json(res,{error:"Enter a valid proposed start date."},400);
    }
-   const duplicate=await pool.query("SELECT id FROM members WHERE lower(email)=lower($1) OR phone=$2 OR lower(username)=lower($3) LIMIT 1",[email,phone.phone,username]);
-   if(duplicate.rowCount)return json(res,{error:"An account already uses this email, phone or username. Sign in to that account to apply for another partner role."},409);
+   const duplicate=await pool.query("SELECT id,email,partner_only FROM members WHERE lower(email)=lower($1) OR phone=$2 OR lower(username)=lower($3) LIMIT 1",[email,phone.phone,username]);
+   if(duplicate.rowCount){
+    const existing=duplicate.rows[0],sameEmail=String(existing.email||"").toLowerCase()===email;
+    if(sameEmail&&existing.partner_only===true){
+     const application=kind==="publisher"
+      ? await pool.query("SELECT id FROM publisher_applications WHERE member_id=$1 LIMIT 1",[existing.id])
+      : await pool.query("SELECT id FROM advertiser_campaign_requests WHERE member_id=$1 LIMIT 1",[existing.id]);
+     if(application.rowCount){
+      try{await sendPartnerVerificationLink(existing.id,email,kind);return json(res,{verificationRequired:true,accountCreated:true,email,applicationType:kind,message:"Your application is already saved. A fresh secure dashboard access link has been sent to your email."},200);}
+      catch(e){console.error("WORKHUB_PARTNER_VERIFICATION_RESEND_FAILED",{code:e?.code||"UNKNOWN"});return json(res,{verificationRequired:true,accountCreated:true,email,applicationType:kind,message:"Your application is already saved, but the secure email could not be sent. Please try again shortly."},503);}
+     }
+    }
+    return json(res,{error:"An account already uses this email, phone or username. Sign in to that account to apply for another partner role."},409);
+   }
    const memberId=crypto.randomUUID(),hash=await passwords.hash(password,12),reference="WH-"+(kind==="publisher"?"PUB":"AD")+"-"+crypto.randomBytes(5).toString("hex").toUpperCase();
    await tx(async db=>{
     await db.query("INSERT INTO members(id,full_name,username,country,email,phone,password_hash,role,phone_country_code,terms_accepted_at,privacy_accepted_at,partner_only) VALUES($1,$2,$3,$4,$5,$6,$7,'worker',$8,now(),now(),true)",[memberId,name,username,country,email,phone.phone,hash,phone.countryCode]);
@@ -75,8 +87,8 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendPart
     const found=await db.query("SELECT member_id FROM partner_email_link_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() FOR UPDATE",[tokenHash]);
     if(!found.rowCount)return null;
     const memberId=found.rows[0].member_id;
-    const member=await db.query("SELECT id,partner_only,account_status FROM members WHERE id=$1 FOR UPDATE",[memberId]);
-    if(!member.rowCount||!member.rows[0].partner_only||member.rows[0].account_status!=="active")return null;
+    const member=await db.query("SELECT m.id,m.partner_only,m.account_status,(m.partner_only OR EXISTS(SELECT 1 FROM publisher_applications pa WHERE pa.member_id=m.id) OR EXISTS(SELECT 1 FROM advertiser_campaign_requests ar WHERE ar.member_id=m.id)) AS has_partner_access FROM members m WHERE m.id=$1 FOR UPDATE",[memberId]);
+    if(!member.rowCount||member.rows[0].has_partner_access!==true||member.rows[0].account_status!=="active")return null;
     await db.query("UPDATE members SET email_verified_at=COALESCE(email_verified_at,now()),updated_at=now() WHERE id=$1",[memberId]);
     await db.query("UPDATE partner_email_link_tokens SET used_at=now() WHERE member_id=$1",[memberId]);
     return memberId;

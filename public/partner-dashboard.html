@@ -175,7 +175,7 @@ footer{padding-bottom:16px}
 <p>For a website, app, game or other digital property you want WORKHUB to assess for eligible campaign distribution.</p>
 <div id="publisherStatus" class="status" aria-live="polite">Checking application…</div>
 <p id="publisherRef" class="reference"></p>
-<div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><a class="btn secondary" href="/publishers.html">Publisher requirements</a></div>
+<div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><button class="btn secondary hidden" id="resendPublisherAccess" type="button">Resend dashboard access email</button><a class="btn secondary" href="/publishers.html">Publisher requirements</a></div>
 <div id="publisherMessage" class="message" aria-live="polite"></div>
 </article>
 <article id="advertiserCard" class="panel partner-section">
@@ -573,6 +573,7 @@ async function loadPublisher(){
   $("propertyPanel").classList.toggle("hidden",!d.application);
   $("publisherAccessPanel").classList.toggle("hidden",!d.application);
   $("linkPublisher").classList.toggle("hidden",!!d.application);
+  $("resendPublisherAccess").classList.toggle("hidden",!d.application);
   if(d.application){$("publisherMessage").textContent="Your application is connected to this account. Review updates will appear here.";loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}
  }catch(e){$("publisherMessage").textContent=e.message;}
 }
@@ -929,6 +930,13 @@ document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener
  link.setAttribute("aria-current","page");
 }));
 $("linkPublisher").addEventListener("click",()=>link("publisher"));
+$("resendPublisherAccess").addEventListener("click",async()=>{
+ const button=$("resendPublisherAccess"),message=$("publisherMessage");
+ button.disabled=true;message.textContent="Sending a fresh dashboard access email…";
+ try{const result=await api("/api/my/publisher-application/send-access-link","POST");message.textContent=result.message;}
+ catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;}
+});
 $("linkAdvertiser").addEventListener("click",()=>link("advertiser"));
 </script>
 </body>

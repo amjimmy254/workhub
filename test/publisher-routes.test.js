@@ -2,7 +2,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {registerPublisherRoutes}=require("../publisher-routes");
 
-function harness(pool,resolveTxt){
+function harness(pool,resolveTxt,sendPartnerVerificationLink){
  const routes={};
  const app={
   post:(path,...handlers)=>routes["POST "+path]=handlers,
@@ -11,7 +11,7 @@ function harness(pool,resolveTxt){
  };
  const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
  const pass=(req,res,next)=>next();
- registerPublisherRoutes(app,{pool,auth:pass,admin:pass,json,resolveTxt});
+ registerPublisherRoutes(app,{pool,auth:pass,admin:pass,json,resolveTxt,sendPartnerVerificationLink});
  return routes;
 }
 function response(){return{statusCode:200,body:null};}
@@ -54,6 +54,26 @@ test("publisher application stores a review request without creating a publisher
 });
 
 
+test("publisher application sends a secure dashboard access email after saving",async()=>{
+ const calls=[],sent=[];
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
+ const handler=harness(pool,undefined,async(id,email,kind)=>sent.push({id,email,kind}))["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody(),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
+ assert.equal(res.statusCode,201);assert.equal(res.body.emailDelivery,"sent");
+ assert.deepEqual(sent,[{id:"member-1",email:"publisher@example.com",kind:"publisher"}]);
+});
+test("publisher application reports saved state when dashboard email delivery fails",async()=>{
+ const pool={query:async(sql)=>sql.startsWith("SELECT 1")?{rowCount:0,rows:[]}:{rowCount:1,rows:[]}};
+ const handler=harness(pool,undefined,async()=>{throw Error("mail unavailable");})["POST /api/publisher/applications"].at(-1),res=response();
+ await handler({body:validBody(),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
+ assert.equal(res.statusCode,503);assert.equal(res.body.applicationSaved,true);assert.equal(res.body.emailDelivery,"failed");
+});
+test("signed-in publisher can request a fresh dashboard access email for their own application",async()=>{
+ const sent=[],pool={query:async()=>({rowCount:1,rows:[{contact_email:"publisher@example.com"}]})};
+ const handler=harness(pool,undefined,async(id,email,kind)=>sent.push({id,email,kind}))["POST /api/my/publisher-application/send-access-link"].at(-1),res=response();
+ await handler({user:{id:"member-1",email:"publisher@example.com"}},res);
+ assert.equal(res.statusCode,200);assert.equal(sent.length,1);assert.equal(sent[0].kind,"publisher");
+});
 test("publisher application accepts a game or software product with a supported integration preference",async()=>{
  const calls=[];
  const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.startsWith("SELECT 1"))return{rowCount:0,rows:[]};return{rowCount:1,rows:[]};}};
