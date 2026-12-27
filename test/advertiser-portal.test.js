@@ -15,6 +15,7 @@ test("dedicated advertiser portal has advertiser-only navigation and workspace s
   assert.match(html, /id="advertiserCampaignForm"/);
   assert.match(html, /id="advertiserAnalyticsPanel"/);
   assert.match(html, /id="advertiserDeveloperPanel"/);
+  assert.match(html, /href="\/advertise\.html#campaignForm">Start advertiser application/);
   assert.match(html, /body\.advertiser-portal #publisherCard/);
 });
 
