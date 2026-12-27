@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertiser Portal | WORKHUB</title>
+<meta name="description" content="Your dedicated WORKHUB advertiser portal for campaign requests, funding, campaign briefs and performance.">
+<link rel="canonical" href="https://workhub.co.ke/advertiser-dashboard.html">
+<meta name="theme-color" content="#f3f7f8">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+<link rel="stylesheet" href="/professional-refresh.css">
+<link rel="stylesheet" href="/partner-experience.css">
+<style>
+:root{color-scheme:light;--ink:#203447;--muted:#647889;--line:#dce6eb;--blue:#315f7d;--teal:#327c70;--wash:#f3f7f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#e5eff2 0,transparent 38%),var(--wash);color:var(--ink);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.bar{max-width:1180px;margin:auto;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-weight:850;letter-spacing:.04em;color:var(--ink);text-decoration:none}.brand span{color:var(--teal)}
+.bar nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.bar nav a{color:var(--blue);font-size:13px;font-weight:700;text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:38px 22px 70px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.eyebrow{color:var(--teal);font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.045em;margin:8px 0 10px;color:#203447}
+.hero p{max-width:690px;margin:0;color:var(--muted);font-size:15px}
+.secure-note{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:9px 12px;border:1px solid #d5e5df;border-radius:999px;background:#f4faf7;color:#397260;font-size:11px;font-weight:750}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:23px;box-shadow:0 12px 32px rgba(34,58,73,.055)}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.role-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#edf4f6;color:var(--blue);font-size:18px;font-weight:850}
+h2{margin:0 0 5px;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
+.panel p{margin:5px 0 12px;color:var(--muted);font-size:13px}
+.status{display:inline-flex;align-items:center;gap:7px;margin:12px 0 8px;padding:6px 11px;border:1px solid #dce5ea;border-radius:999px;background:#f2f5f7;color:#536979;font-size:11px;font-weight:800}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:#8295a2}
+.status.approved{background:#edf7f2;border-color:#cfe7da;color:#28704e}.status.approved:before{background:#2e9566}
+.status.reviewing{background:#f3f6fb;border-color:#d9e4f0;color:#3d668a}.status.reviewing:before{background:#5484b2}
+.status.declined{background:#fbf1ef;border-color:#f0d8d2;color:#9a5143}.status.declined:before{background:#bf6a59}
+.reference{font-size:11px!important;color:#83919b!important;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:41px;padding:9px 14px;border:1px solid var(--blue);border-radius:10px;background:var(--blue);color:#fff;font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--blue);border-color:#d3e0e7}.btn:disabled{opacity:.55;cursor:wait}
+.message{min-height:20px;margin-top:10px;color:var(--muted);font-size:12px}
+.signin{max-width:620px;margin:10px auto 20px;text-align:center}.signin .role-icon{margin:0 auto 13px}
+.process{margin-top:20px}.process h2{margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.step{position:relative;padding:15px;border:1px solid var(--line);border-radius:13px;background:#fbfcfd}
+.step-number{display:grid;place-items:center;width:25px;height:25px;margin-bottom:9px;border-radius:8px;background:#eaf1f4;color:var(--blue);font-size:11px;font-weight:850}
+.step strong{display:block;margin-bottom:4px;color:#31495c;font-size:12px}
+.step p{margin:0;color:#71818d;font-size:11px;line-height:1.55}
+.notice{margin-top:18px;padding:15px 17px;border:1px solid #dbe7eb;border-left:3px solid var(--teal);border-radius:12px;background:#f8fbfb;color:#526a78;font-size:12px}
+.notice strong{color:#304b5a}
+label{display:block;margin:12px 0 4px;color:#526b7a;font-size:12px;font-weight:750}
+input{display:block;width:100%;max-width:620px;padding:12px;border:1px solid #d4e0e7;border-radius:10px;background:#fff;color:#203447;font:inherit}
+input:focus{outline:3px solid #327c7022;border-color:#327c70}
+.property-item{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:13px;background:#fbfcfd}
+.property-item h3{margin:0 0 5px;font-size:14px}.property-item p{overflow-wrap:anywhere}
+.dns-record{display:grid;gap:5px;margin-top:10px;padding:11px;border-radius:9px;background:#eef4f6;font-size:11px;overflow-wrap:anywhere}
+.dns-record strong{color:#36596b}.property-actions{margin-top:10px}
+.property-status{font-size:11px;font-weight:800;color:#397260}
+.hidden{display:none!important}
+footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);color:#7a8b96;font-size:11px}
+footer a{color:var(--blue);text-decoration:none}
+@media(max-width:760px){main{padding:27px 14px 48px}.bar{padding:13px 15px}.hero{display:block}.secure-note{display:inline-flex;margin-top:15px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:19px}}
+@media(max-width:390px){.steps{grid-template-columns:1fr}.bar nav{gap:9px}.bar nav a{font-size:11px}}
+
+.analytics-subpanel{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}
+.analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.analytics-metric{padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8fbfa;min-width:0}
+.analytics-metric small{display:block;color:var(--muted);font-size:12px}
+.analytics-metric strong{display:block;color:var(--ink);font-size:23px;margin-top:6px;overflow-wrap:anywhere}
+.analytics-periods{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.analytics-periods button{border:1px solid var(--line);background:#f4f7f8;color:var(--ink);border-radius:10px;padding:9px 15px;cursor:pointer}
+.analytics-periods button[aria-pressed=true]{background:#315b78;color:#fff;border-color:#315b78}
+.analytics-table-wrap{overflow-x:auto;margin:12px 0 20px}
+.analytics-table{width:100%;border-collapse:collapse;min-width:580px;font-size:13px}
+.analytics-table th,.analytics-table td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.analytics-table th{color:var(--muted);font-weight:650;background:#f8fafb}
+.analytics-note{font-size:12px;color:var(--muted);background:#f7f9fa;border-radius:10px;padding:12px}
+@media(max-width:700px){.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-metric strong{font-size:20px}}
+
+
+/* WORKHUB Partner Centre — refined workspace presentation */
+body{background:radial-gradient(ellipse at 8% 0%,#e8f0f4 0,transparent 34%),#f3f6f8}
+.partner-header{box-shadow:0 5px 22px rgba(31,54,73,.045)}
+.partner-shell{max-width:1240px!important}
+.partner-shell>.hero{align-items:center;padding:clamp(34px,5vw,58px) 0 26px;margin-bottom:8px}
+.partner-shell>.hero h1{font-size:clamp(34px,4.8vw,50px);letter-spacing:-.05em}
+.partner-shell>.hero p{font-size:15px;line-height:1.75}
+.secure-note{background:#f1f8f5;border-color:#d5e8df;color:#34745e;white-space:nowrap}
+.partner-workspace-nav{position:relative;top:auto;z-index:1;gap:5px;padding:7px;border-radius:13px}
+.partner-workspace-nav a{min-height:42px;padding:9px 13px;transition:background .15s ease,color .15s ease}
+.partner-workspace-nav a[aria-current=page]{background:#315f7d;color:#fff;box-shadow:0 3px 9px rgba(49,95,125,.16)}
+.grid>.panel,.partner-section.panel{border-radius:17px;box-shadow:0 8px 26px rgba(34,58,73,.045);transition:box-shadow .18s ease,border-color .18s ease}
+.grid>.panel:hover{border-color:#cbdbe4;box-shadow:0 12px 30px rgba(34,58,73,.075)}
+.panel-head{align-items:center}
+.role-icon{background:#edf4f7;border:1px solid #e0eaf0}
+.status{letter-spacing:.015em}
+.actions .btn{min-height:43px;padding:10px 15px;font-size:12px;transition:transform .15s ease,box-shadow .15s ease}
+.actions .btn:not(.secondary):hover{box-shadow:0 6px 16px rgba(49,95,125,.18);transform:translateY(-1px)}
+.message{line-height:1.6}
+.property-item{background:#fbfcfd;border-color:#e1e9ee}
+.property-item h3{color:#2e485b}
+.dns-record{border:1px solid #e0e9ee;background:#f1f6f8}
+.analytics-metric{background:linear-gradient(145deg,#fff,#f7fafb);border-color:#e1e9ee}
+.analytics-metric strong{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.analytics-table{border:1px solid #e3eaee;border-radius:10px;overflow:hidden}
+.analytics-table th{background:#f2f6f8}
+.notice{line-height:1.7}
+.step{background:#fff;border-color:#e1e9ee;min-height:130px}
+.step-number{background:#eaf2f6}
+footer{padding-bottom:16px}
+@media(max-width:760px){
+ .partner-shell>.hero{padding-top:28px}
+ .partner-workspace-nav{margin-left:-2px;margin-right:-2px}
+ .partner-shell .panel{padding:18px}
+}
+
+
+/* Advertiser campaign brief preparation guidance */
+.campaign-guidance{margin:14px 0 18px;padding:15px 17px;border:1px solid #dce7eb;border-radius:12px;background:#f5f9fa}
+.campaign-guidance h4{margin:0 0 5px;color:#304b5a;font-size:14px}
+.campaign-guidance p,.field-help{margin:4px 0 8px!important;color:#667b88!important;font-size:11px!important;line-height:1.6}
+.campaign-guidance ul{margin:8px 0 0;padding-left:19px;color:#526a78;font-size:12px;line-height:1.65}
+.campaign-guidance li+li{margin-top:5px}
+.campaign-guidance strong{color:#344f60}
+.campaign-budget-check{margin:14px 0;padding:12px 14px;border:1px solid #dce7eb;border-radius:10px;background:#f7fafb;color:#526a78;font-size:12px;line-height:1.6}
+.campaign-budget-check.is-over{border-color:#e9c9c1;background:#fff7f5;color:#914f43}
+.campaign-budget-check.is-valid{border-color:#cfe5d9;background:#f5faf7;color:#356d55}
+.campaign-preview{margin:14px 0;padding:16px;border:1px solid #dce7eb;border-radius:12px;background:#fbfcfd}
+.campaign-preview h4{margin:0 0 8px;color:#304b5a;font-size:14px}
+.campaign-preview dl{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1.8fr);gap:8px 14px;margin:12px 0 0}
+.campaign-preview dt{color:#71818d;font-size:11px;font-weight:750}
+.campaign-preview dd{margin:0;color:#304b5a;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.campaign-preview .preview-disclaimer{margin:12px 0 0;color:#71818d;font-size:11px}
+.campaign-status-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0 15px}
+.campaign-status-stage{min-width:0;padding:9px 10px;border:1px solid #e0e8ed;border-radius:9px;background:#f7f9fa;color:#71818d;font-size:10px;font-weight:750;line-height:1.4}
+.campaign-status-stage.is-complete{border-color:#cfe5d9;background:#f3f9f5;color:#34745e}
+.campaign-status-stage.is-current{border-color:#c9dce7;background:#f0f6f9;color:#315f7d}
+.campaign-status-stage.is-action{border-color:#ead6ce;background:#fff7f4;color:#965844}
+.campaign-status-stage span{display:block;margin-bottom:3px;font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:420px){.campaign-status-track{gap:5px}.campaign-status-stage{padding:8px 6px;font-size:9px}}
+@media(max-width:520px){.campaign-preview dl{grid-template-columns:1fr;gap:3px}.campaign-preview dd{margin-bottom:8px}}
+@media(max-width:620px){.campaign-guidance{padding:13px}.campaign-guidance ul{padding-left:17px}}
+
+/* Dedicated advertiser portal: keep publisher workspace controls out of this role-specific view. */
+body.advertiser-portal #publisherCard,
+body.advertiser-portal #propertyPanel,
+body.advertiser-portal #publisherAccessPanel,
+body.advertiser-portal #publisherIntegrationPanel,
+body.advertiser-portal #publisherPlacementPanel,
+body.advertiser-portal #publisherAnalyticsPanel,
+body.advertiser-portal #publisherCampaignTable,
+body.advertiser-portal #publisherDetailedReportTitle,
+body.advertiser-portal #partnerProcess{display:none!important}
+body.advertiser-portal .partner-shell{max-width:1240px}
+body.advertiser-portal .partner-workspace-nav{display:flex;flex-wrap:wrap}
+body.advertiser-portal .partner-workspace-nav a{white-space:nowrap}
+body.advertiser-portal #cards{grid-template-columns:minmax(0,1fr)}
+body.advertiser-portal #advertiserCard{width:100%}
+body.advertiser-portal #advertiserWorkspace{display:block}
+body.advertiser-portal #advertiserWorkspace.hidden{display:none}
+body.advertiser-portal #partnerAnalytics{display:block}
+body.advertiser-portal #advertiserAnalyticsPanel{display:block}
+body.advertiser-portal #advertiserDeveloperPanel{display:block}
+@media(max-width:760px){body.advertiser-portal .partner-workspace-nav{overflow-x:auto;flex-wrap:nowrap;max-width:100%}body.advertiser-portal .partner-workspace-nav a{flex:0 0 auto}}
+</style>
+</head>
+<body class="partner-dashboard-v2 advertiser-portal">
+<header class="partner-header"><div class="partner-header-inner">
+<a class="partner-brand" href="/"><span class="partner-brand-mark" aria-hidden="true">W</span><span>WORKHUB</span></a>
+<nav class="partner-links" aria-label="Main navigation"><a href="/publishers.html">Publisher information</a><a href="/advertiser-dashboard.html">Advertiser Portal</a><a href="/advertise.html">Advertiser information</a><a href="/help.html">Support</a><a href="/developer.html">Developer guide</a><a class="primary" href="/?page=login">Sign in</a></nav>
+</div></header>
+<main class="partner-shell">
+<section class="hero">
+<div><div class="eyebrow">Dedicated advertiser workspace</div><h1 id="partnerDashboardTitle">Advertiser Portal</h1><p id="partnerDashboardDescription">Manage your campaign request, invoices, campaign briefs, approvals and performance in one place.</p></div>
+<div id="partnerAccessBadge" class="secure-note" aria-label="Secure partner access">● Secure partner access</div>
+</section>
+<nav id="workspaceNav" class="partner-workspace-nav hidden" aria-label="Advertiser portal navigation">
+<a href="#cards" data-nav-role="overview" aria-current="page">Overview</a>
+<a href="#advertiserCard" data-nav-role="advertiser-application">My request</a>
+<a href="#advertiserWorkspace" data-nav-role="advertiser">Campaigns & funding</a>
+<a href="#partnerAnalytics" data-nav-role="analytics">Performance</a>
+<a href="#advertiserDeveloperPanel" data-nav-role="advertiser">Developer integration</a>
+<a href="#partnerSupport" data-nav-role="help">Help & support</a>
+</nav>
+<section id="signin" class="panel signin hidden">
+<div class="role-icon" aria-hidden="true">↗</div><h2>Sign in to continue</h2>
+<p>Use the WORKHUB account with the same verified email address you supplied on your application. Your application remains separate until you link it.</p>
+<div class="actions" style="justify-content:center"><a class="btn" href="/?page=login">Sign in to WORKHUB</a><a class="btn secondary" href="/join.html">Create an account</a></div>
+</section>
+<section id="cards" class="grid hidden" aria-label="Partner applications">
+<article id="publisherCard" class="panel partner-section">
+<div class="panel-head"><div><div class="eyebrow">Digital property network</div><h2>Publisher application</h2></div><div class="role-icon" aria-hidden="true">P</div></div>
+<p>For a website, app, game or other digital property you want WORKHUB to assess for eligible campaign distribution.</p>
+<div id="publisherStatus" class="status" aria-live="polite">Checking application…</div>
+<p id="publisherRef" class="reference"></p>
+<div class="actions"><button class="btn" id="linkPublisher" type="button">Link my application</button><button class="btn secondary hidden" id="resendPublisherAccess" type="button">Resend dashboard access email</button><a class="btn secondary" href="/publishers.html">Publisher requirements</a></div>
+<div id="publisherMessage" class="message" aria-live="polite"></div>
+</article>
+<article id="advertiserCard" class="panel partner-section">
+<div class="panel-head"><div><div class="eyebrow">Campaign services</div><h2>Advertiser request</h2></div><div class="role-icon" aria-hidden="true">A</div></div>
+<p>For a business or organisation seeking a reviewed campaign with a clear objective, audience, deliverables and budget.</p>
+<div id="advertiserStatus" class="status" aria-live="polite">Checking request…</div>
+<p id="advertiserRef" class="reference"></p>
+<div class="actions"><button class="btn" id="linkAdvertiser" type="button">Link my request</button><a class="btn secondary" href="/advertise.html">Campaign requirements</a></div>
+<div id="advertiserMessage" class="message" aria-live="polite"></div>
+<div id="advertiserWorkspace" class="analytics-subpanel hidden">
+ <h3>Your campaign workspace</h3><p id="advertiserWorkspaceStatus" class="message" aria-live="polite"></p>
+ <div id="advertiserRequestDetails" class="property-item"></div>
+ <section class="advertiser-readiness" aria-labelledby="advertiserReadinessTitle">
+  <h4 id="advertiserReadinessTitle">Campaign readiness and next steps</h4>
+  <p>These checks explain the current workflow. They do not approve, fund or launch a campaign.</p>
+  <ol id="advertiserReadinessList" class="advertiser-readiness-list"></ol>
+ </section>
+ <h3>Invoices and funding</h3><div id="advertiserPaymentList"></div>
+ <section id="advertiserCampaignBuilder" class="property-item hidden" aria-labelledby="campaignBuilderTitle">
+  <h3 id="campaignBuilderTitle">Prepare a campaign brief</h3>
+  <p>Available only for an approved advertiser request with a provider-confirmed funded campaign invoice. Initial self-service campaigns are limited to non-incentivized publisher traffic.</p>
+  <form id="advertiserCampaignForm">
+   <section class="campaign-guidance" aria-labelledby="campaignGuidanceTitle">
+    <h4 id="campaignGuidanceTitle">Before you submit</h4>
+    <p>Prepare a specific, measurable campaign. WORKHUB reviews the brief before any campaign can be considered for launch.</p>
+    <ul>
+     <li><strong>Define one measurable outcome.</strong> State exactly what a participant must do and what evidence proves completion.</li>
+     <li><strong>Set clear eligibility.</strong> Specify countries, age limits where relevant, exclusions and duplicate/fraud rules.</li>
+     <li><strong>Keep the budget realistic.</strong> Reward per conversion × maximum conversions is the maximum reward allocation requested. It must fit within the funded reward budget shown on the selected invoice.</li>
+     <li><strong>Provide complete terms.</strong> Explain every step, conditions for approval, privacy/data use and reasons an action may be rejected.</li>
+     <li><strong>Traffic is restricted.</strong> Initial self-service campaigns are for non-incentivized publisher traffic only. Do not promise member rewards, paid clicks or artificial engagement.</li>
+    </ul>
+   </section>
+   <label for="campaignPaymentId">Funded campaign invoice</label><select id="campaignPaymentId" name="paymentId" required><option value="">Choose a funded invoice</option></select>
+   <label for="campaignName">Campaign name</label><p class="field-help">Use a short internal name that identifies the offer and target market.</p><input id="campaignName" name="campaignName" maxlength="140" minlength="4" required placeholder="e.g. Kenya customer registration">
+   <label for="campaignModel">Pricing model</label><p class="field-help">Choose the model that matches the event you will verify. CPA = a defined action; CPL = a qualified lead; CPI = an install; CPE = a defined engagement. Select Survey or Other only when the standard models do not describe the activity.</p><select id="campaignModel" name="campaignModel" required><option value="">Choose a model</option><option value="CPA">CPA — action</option><option value="CPL">CPL — lead</option><option value="CPI">CPI — install</option><option value="CPE">CPE — engagement</option><option value="survey">Survey</option><option value="other">Other</option></select><p id="campaignModelGuidance" class="field-help" aria-live="polite">Choose the model that best describes the event you will verify.</p>
+   <label for="campaignEvent">What counts as a valid conversion?</label><p class="field-help">Describe one observable event, its completion criteria and the evidence WORKHUB should validate. Avoid vague outcomes such as “engagement” without a measurable definition.</p><textarea id="campaignEvent" name="conversionEvent" rows="2" minlength="10" maxlength="500" required placeholder="Describe the exact event that must be completed and verified."></textarea>
+   <label for="campaignCountries">Target countries (two-letter codes, comma separated)</label><p class="field-help">Use ISO two-letter country codes, for example KE for Kenya or UG for Uganda. Only list countries where the offer is legally and operationally available.</p><input id="campaignCountries" name="targetCountries" required maxlength="120" placeholder="KE, UG, TZ">
+   <label for="campaignAudience">Audience and eligibility rules</label><p class="field-help">Explain who qualifies, who is excluded, any age or location restrictions, and how repeat, duplicate or suspicious activity is handled.</p><textarea id="campaignAudience" name="audienceRules" rows="3" minlength="10" maxlength="1500" required placeholder="Who may participate, exclusions, age/geography requirements and other restrictions."></textarea>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="campaignReward">Reward per verified conversion (KSh)</label><input id="campaignReward" name="rewardPerConversionKes" type="number" min="1" step="1" required></div>
+    <div><label for="campaignCap">Maximum conversions</label><input id="campaignCap" name="maxConversions" type="number" min="1" max="1000000" step="1" required></div>
+   </div>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="campaignStart">Proposed start date</label><input id="campaignStart" name="startDate" type="date"></div>
+    <div><label for="campaignEnd">Proposed end date</label><input id="campaignEnd" name="endDate" type="date"></div>
+   </div>
+   <label for="campaignTerms">Campaign terms and participant requirements</label><p class="field-help">Write the participant-facing steps in order. Include required evidence, completion deadlines, privacy/data handling, disqualification conditions and any important limitations.</p><textarea id="campaignTerms" name="campaignTerms" rows="4" minlength="80" maxlength="5000" required placeholder="Include the full steps, eligibility, evidence, privacy, duplicate/fraud rules and conditions for a valid conversion."></textarea>
+   <div id="campaignBudgetCheck" class="campaign-budget-check" aria-live="polite">Choose a funded invoice and enter a reward and conversion cap to see the requested reward allocation.</div>
+   <div class="actions"><button class="btn secondary" id="previewAdvertiserCampaign" type="button">Preview campaign brief</button></div>
+   <section id="advertiserCampaignPreview" class="campaign-preview hidden" aria-labelledby="campaignPreviewTitle" aria-live="polite">
+    <h4 id="campaignPreviewTitle">Campaign brief preview</h4>
+    <p>Review the details below before submitting. You can return to the form to make changes.</p>
+    <dl id="campaignPreviewDetails"></dl>
+    <p class="preview-disclaimer">This preview is for review only. It does not submit, approve, fund, reserve, schedule or launch a campaign.</p>
+    <div class="actions"><button class="btn secondary" id="editAdvertiserCampaign" type="button">Back to edit</button></div>
+   </section>
+   <div class="notice"><strong>Review and activation are separate.</strong> Submitting creates a draft for WORKHUB review. It does not reserve funds, activate traffic, authorize incentivized/member traffic or initiate payouts. Any later launch requires separate WORKHUB approval.</div>
+   <div class="actions"><button class="btn" id="submitAdvertiserCampaign" type="submit">Submit campaign brief for review</button></div>
+   <div id="advertiserCampaignFormMessage" class="message" aria-live="polite"></div>
+  </form>
+ </section>
+ <h3>Campaign review</h3><div id="advertiserCampaignList"></div>
+  <section id="advertiserDeveloperPanel" class="property-item hidden">
+   <h3>Developer integration</h3>
+   <p>Credentials are available only after campaign approval, confirmed funding, launch, full reserve and approved placement. Opening this page never issues a credential.</p>
+   <label for="advertiserCredentialCampaign">Eligible live campaign</label>
+   <select id="advertiserCredentialCampaign"><option value="">No eligible campaign</option></select>
+   <div class="actions"><button class="btn" id="issueAdvertiserCredential" type="button" disabled>Issue production credential</button><a class="btn secondary" href="/developer.html">Integration guide</a></div>
+   <p id="advertiserCredentialStatus" class="message" aria-live="polite"></p>
+   <div id="advertiserCredentialSecret" class="property-item hidden"></div>
+   <h4>Credential status</h4><div id="advertiserCredentialList"></div>
+   <h4>Recent postback deliveries</h4><div id="advertiserDeliveryLogs"></div>
+   <p class="analytics-note">The secret is shown once only. Delivery history contains redacted metadata, not request bodies or signatures.</p>
+  </section>
+</div>
+</article>
+</section>
+<section id="partnerAnalytics" class="panel partner-section hidden">
+ <div class="eyebrow">Performance reporting</div>
+ <h2>Analytics overview</h2>
+ <p>Review recorded clicks and conversion activity for approved placements. WORKHUB does not currently record placement impressions, so no impression totals or click-through rates are estimated.</p>
+ <div id="publisherAnalyticsPanel" class="analytics-subpanel hidden">
+  <h3>Publisher performance</h3>
+  <div id="publisherAnalyticsStatus" class="message" aria-live="polite">Loading publisher analytics…</div>
+  <div id="publisherAnalyticsMetrics" class="analytics-metrics"></div>
+  <div class="analytics-periods" role="group" aria-label="Publisher reporting period">
+   <button type="button" data-analytics-kind="publisher" data-period="daily" aria-pressed="false">Daily</button>
+   <button type="button" data-analytics-kind="publisher" data-period="weekly" aria-pressed="false">Weekly</button>
+   <button type="button" data-analytics-kind="publisher" data-period="monthly" aria-pressed="true">Monthly</button>
+  </div>
+  <div id="publisherAnalyticsTable" class="analytics-table-wrap"></div>
+  <h4>Campaign and placement performance</h4><div id="publisherCampaignTable" class="analytics-table-wrap"></div>
+
+  <section class="property-item" aria-labelledby="publisherPlacementHealthTitle">
+   <h4 id="publisherPlacementHealthTitle">Placement configuration health</h4>
+   <p>Check placement approvals, destination configuration, tracking setup and campaign readiness. This does not send test traffic or probe external websites.</p>
+   <div class="actions"><button class="btn secondary" id="refreshPublisherPlacementHealth" type="button">Run health check</button></div>
+   <div id="publisherPlacementHealthSummary" class="message" aria-live="polite">Run a check to review your placements.</div>
+   <div id="publisherPlacementHealthResults" class="analytics-table-wrap"></div>
+  </section>
+
+  <p class="analytics-note">Impressions are not tracked. Confirmed conversion value is reporting information only—not a payable balance, invoice or proof of settlement. Pending, rejected and reversed events are shown separately.</p>
+  <section class="property-item" aria-labelledby="publisherDetailedReportTitle">
+   <h4 id="publisherDetailedReportTitle">Detailed placement report</h4>
+   <p>Choose a reporting period of up to 90 days. Only approved placements are included.</p>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="publisherReportFrom">From</label><input id="publisherReportFrom" type="date"></div>
+    <div><label for="publisherReportTo">To</label><input id="publisherReportTo" type="date"></div>
+   </div>
+   <div class="actions"><button class="btn secondary" id="loadPublisherDetailedReport" type="button">Load placement report</button><button class="btn secondary" id="exportPublisherDetailedReport" type="button" disabled>Export CSV</button></div>
+   <div id="publisherDetailedReportStatus" class="message" aria-live="polite"></div>
+   <div id="publisherDetailedReportMetrics" class="analytics-metrics"></div>
+   <div id="publisherDetailedReportTable" class="analytics-table-wrap"></div>
+  </section>
+ </div>
+ <div id="advertiserAnalyticsPanel" class="analytics-subpanel hidden">
+  <h3>Advertiser performance</h3>
+  <div id="advertiserAnalyticsStatus" class="message" aria-live="polite">Loading advertiser analytics…</div>
+  <div id="advertiserAnalyticsMetrics" class="analytics-metrics"></div>
+  <div id="advertiserAnalyticsInterpretation" class="analytics-interpretation" role="status" aria-live="polite"></div>
+  <div class="analytics-periods" role="group" aria-label="Advertiser reporting period">
+   <button type="button" data-analytics-kind="advertiser" data-period="daily" aria-pressed="false">Daily</button>
+   <button type="button" data-analytics-kind="advertiser" data-period="weekly" aria-pressed="false">Weekly</button>
+   <button type="button" data-analytics-kind="advertiser" data-period="monthly" aria-pressed="true">Monthly</button>
+  </div>
+  <div id="advertiserAnalyticsTable" class="analytics-table-wrap"></div>
+  <section class="property-item" aria-labelledby="advertiserDetailedReportTitle">
+   <h4 id="advertiserDetailedReportTitle">Detailed campaign report</h4>
+   <p>Choose a reporting period of up to 90 days. These figures are tracking metrics, not invoices or settlement instructions.</p>
+   <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div><label for="advertiserReportFrom">From</label><input id="advertiserReportFrom" type="date"></div>
+    <div><label for="advertiserReportTo">To</label><input id="advertiserReportTo" type="date"></div>
+   </div>
+   <div class="actions"><button class="btn secondary" id="loadAdvertiserDetailedReport" type="button">Load detailed report</button><button class="btn secondary" id="exportAdvertiserDetailedReport" type="button" disabled>Export CSV</button></div>
+   <div id="advertiserDetailedReportStatus" class="message" aria-live="polite"></div>
+   <div id="advertiserDetailedReportMetrics" class="analytics-metrics"></div>
+   <div id="advertiserDetailedReportTable" class="analytics-table-wrap"></div>
+  </section>
+  <p class="analytics-note">Confirmed conversion value is campaign reporting only; it is not a payment collected from or paid to you. Pending conversions are awaiting validation.</p>
+ </div>
+ <div class="notice">Reporting depends on approved tracking and recorded activity. No estimates, unverified conversions or unrecorded traffic are presented as earnings.</div>
+</section>
+
+<section id="publisherAccessPanel" class="panel partner-section hidden">
+ <div class="eyebrow">Publisher workspace access</div>
+ <h2 id="publisherAccessTitle">Access review</h2>
+ <p id="publisherAccessDescription">Your application, verified properties and workspace access are reviewed separately.</p>
+ <div id="publisherAccessStatus" class="status" aria-live="polite">Checking access…</div>
+ <section class="publisher-readiness" aria-labelledby="publisherReadinessTitle">
+  <div class="publisher-readiness-heading"><h3 id="publisherReadinessTitle">Your publisher readiness checklist</h3><span id="publisherReadinessCount" class="readiness-count">Checking progress…</span></div>
+  <p>Complete these checks in order. Each approval is separate; passing this checklist does not automatically activate a campaign.</p>
+  <div id="publisherReadinessSteps" class="readiness-steps" aria-live="polite"></div>
+ </section>
+ <div id="publisherApprovedProperties" class="property-list"></div>
+ <div class="notice">Workspace access does not automatically activate any campaign, offerwall, provider integration, tracking link or settlement. Each requires its own technical and compliance approval.</div>
+</section>
+<section id="propertyPanel" class="panel partner-section hidden">
+ <div class="eyebrow">Publisher property verification</div>
+ <h2>Add a website you control</h2>
+ <p>Add a public HTTPS domain, publish its unique DNS TXT ownership record, then request verification. Domain verification and WORKHUB's quality approval are separate checks.</p>
+ <form id="propertyForm">
+  <label for="propertyName">Property name</label><input id="propertyName" name="propertyName" maxlength="120" required placeholder="My website">
+  <label for="propertyUrl">Website URL</label><input id="propertyUrl" name="propertyUrl" type="url" maxlength="500" required placeholder="https://example.com">
+  <div class="actions"><button class="btn" id="addProperty" type="submit">Add property</button></div>
+ </form>
+ <div id="propertyMessage" class="message" aria-live="polite"></div>
+ <div id="propertyList" class="property-list"></div>
+ <section class="publisher-troubleshooting" aria-labelledby="publisherTroubleshootingTitle">
+  <h3 id="publisherTroubleshootingTitle">Troubleshoot property verification</h3>
+  <div class="troubleshooting-grid">
+   <article><strong>DNS record not found</strong><p>Confirm the record type is TXT, copy the host and value exactly, and check whether your DNS provider expects the full hostname or only the host prefix. Remove extra quotation marks if your provider adds them automatically. DNS changes can take time to propagate; retry later.</p></article>
+   <article><strong>Domain verified, review pending</strong><p>Ownership verification is not final approval. Keep your property accessible over HTTPS, publish a clear privacy policy, describe your audience and traffic sources accurately, and wait for the separate WORKHUB suitability review.</p></article>
+   <article><strong>Property rejected or suspended</strong><p>Read the review note shown on the property card. Correct the stated issue before contacting support. Do not add a different domain to bypass a review decision.</p></article>
+   <article><strong>Integration or placement unavailable</strong><p>Workspace access, integration approval and each campaign placement are separate checks. A missing campaign or disabled request option does not mean your property verification failed.</p></article>
+  </div>
+  <p class="troubleshooting-support">Still stuck? <a href="/help.html">Read the Help Centre</a> or <a href="mailto:support@workhub.co.ke?subject=Publisher%20onboarding%20support">contact publisher support</a>. Include your publisher reference and property hostname, but never send passwords, DNS secrets or embed tokens.</p>
+ </section>
+</section>
+<section id="publisherIntegrationPanel" class="panel partner-section hidden">
+ <div class="eyebrow">Technical onboarding</div><h2>Request an integration review</h2>
+ <p>Tell our team how your approved property should connect. Every request is reviewed separately. Submitting or approving a request does not activate a provider, campaign or traffic.</p>
+ <form id="publisherIntegrationForm">
+  <label for="integrationProperty">Approved property</label><select id="integrationProperty" required><option value="">Choose an approved property</option></select>
+  <label for="integrationMethod">Preferred integration approach</label>
+  <select id="integrationMethod" required><option value="">Choose an approach</option><option value="hosted_wall">Hosted experience / tracked links</option><option value="webview">Embedded web view</option><option value="sdk">Software development kit (SDK)</option><option value="api_postback">API and server-to-server callbacks</option><option value="multiple">More than one approach / guidance needed</option></select>
+  <fieldset style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0"><legend style="font-size:12px;font-weight:750;color:var(--muted)">Opportunity categories</legend>
+   <label><input type="checkbox" name="integrationCategory" value="surveys"> Surveys and research</label><label><input type="checkbox" name="integrationCategory" value="games"> Games</label><label><input type="checkbox" name="integrationCategory" value="apps"> Apps and software</label><label><input type="checkbox" name="integrationCategory" value="education"> Education and learning</label><label><input type="checkbox" name="integrationCategory" value="shopping"> Shopping and discovery</label><label><input type="checkbox" name="integrationCategory" value="research"> Other research activities</label><label><input type="checkbox" name="integrationCategory" value="other"> Other eligible categories</label>
+  </fieldset>
+  <label for="integrationTraffic">Traffic sources and audience</label><textarea id="integrationTraffic" rows="3" maxlength="1200" required placeholder="Describe where visitors come from, audience geography and whether traffic is incentivized."></textarea>
+  <label for="integrationNotes">Technical requirements</label><textarea id="integrationNotes" rows="3" maxlength="1600" required placeholder="Describe your platform, preferred flow, callback/security needs and what you need reviewed."></textarea>
+  <div class="actions"><button class="btn" id="submitIntegrationRequest" type="submit">Submit integration request</button></div>
+ </form>
+ <div id="integrationMessage" class="message" aria-live="polite"></div><div id="integrationRequestList" class="property-list"></div>
+</section>
+<section id="publisherPlacementPanel" class="panel partner-section hidden">
+ <div class="eyebrow">Campaign placements</div><h2>Request a campaign placement</h2>
+ <p>Choose from campaigns currently approved, live and funded for publisher placements. WORKHUB reviews each request and separately creates and approves any tracking placement.</p>
+ <form id="publisherPlacementForm">
+  <label for="placementCampaign">Eligible campaign</label><select id="placementCampaign" required><option value="">Loading eligible campaigns…</option></select>
+  <label for="placementProperty">Verified publisher property</label><select id="placementProperty" required><option value="">Choose an approved property</option></select>
+  <label for="placementName">Placement name</label><input id="placementName" maxlength="120" required placeholder="e.g. Learning resources page">
+  <label for="placementLanding">Destination URL on your verified domain</label><input id="placementLanding" type="url" maxlength="500" required placeholder="https://yourdomain.example/opportunities">
+  <label for="placementDescription">Placement description</label><textarea id="placementDescription" rows="3" maxlength="1600" required minlength="30" placeholder="Explain where this placement appears, how it is labelled and how visitors reach it."></textarea>
+  <div class="actions"><button class="btn" id="submitPlacementRequest" type="submit">Submit placement request</button></div>
+ </form>
+ <div id="placementRequestMessage" class="message" aria-live="polite"></div>
+ <h3>Your placement requests</h3><div id="publisherPlacementRequestList" class="property-list"></div>
+ <div class="placement-embed-manager">
+  <h3>Your approved tracking placements</h3>
+  <p>Generate a fresh embed code for an approved placement. Generating a new code immediately invalidates its previous code.</p>
+  <div id="publisherEmbedPlacementList" class="property-list"></div>
+  <div id="publisherPlacementPreview" class="placement-preview hidden" aria-label="Placement card preview">
+   <div class="placement-preview-topline"><span>PREVIEW ONLY</span><span>No traffic or clicks recorded</span></div>
+   <div class="placement-preview-card">
+    <div class="placement-preview-label">SPONSORED OPPORTUNITY</div>
+    <h4 id="placementPreviewTitle">Your campaign title</h4>
+    <p id="placementPreviewDescription">The campaign summary will appear here when an eligible placement is delivered.</p>
+    <span class="placement-preview-link" aria-disabled="true">View opportunity · preview</span>
+   </div>
+   <p id="placementPreviewContext" class="placement-preview-context">Select a placement above to preview its card layout.</p>
+  </div>
+  <section class="placement-instructions" aria-labelledby="placementInstructionsTitle">
+   <h4 id="placementInstructionsTitle">Install your placement in four steps</h4>
+   <ol>
+    <li>Confirm the page where the card will appear is on the verified domain shown in your publisher account.</li>
+    <li>Generate the embed code for an eligible approved placement. The code is displayed once; WORKHUB does not keep a readable copy.</li>
+    <li>Paste the complete script tag into the page HTML where you want the sponsored card to appear. Your site should allow scripts from <strong>workhub.co.ke</strong>.</li>
+    <li>Open the page and check that the card loads. The placement must remain approved and its campaign live, funded and within its approved dates.</li>
+   </ol>
+   <p><strong>Keep the code private.</strong> Anyone who obtains it may be able to embed the placement on its verified domain. If it is exposed, rotate the code; the previous code is invalidated immediately. Previewing this card does not send a request to the campaign, record an impression or create a click.</p>
+  </section>
+  <div id="publisherEmbedCodeResult" class="message" aria-live="polite"></div>
+ </div>
+ <p class="analytics-note">An approved request is not a live tracking link. No traffic, conversion, member reward or payment begins until the separate placement and campaign controls are completed.</p>
+</section>
+<section id="partnerProcess" class="panel process partner-section signed-out-only">
+<h2>How partner activation works</h2>
+<div class="steps">
+<div class="step"><div class="step-number">01</div><strong>Create and verify your account</strong><p>Register once and verify the email address used for secure access.</p></div>
+<div class="step"><div class="step-number">02</div><strong>Submit your application</strong><p>Provide accurate business, property, audience or campaign information.</p></div>
+<div class="step"><div class="step-number">03</div><strong>Complete review checks</strong><p>WORKHUB may request more information, ownership evidence or changes.</p></div>
+<div class="step"><div class="step-number">04</div><strong>Separate activation approval</strong><p>Approval alone does not launch traffic. Property, placement, campaign, funding and technical checks still apply.</p></div>
+</div>
+</section>
+<div class="notice"><strong>Access and financial safeguards.</strong> Linking an application does not grant Publisher or Advertiser privileges. Live campaign tools, provider integrations, tracking, settlements and payments are not enabled by this status page. They require their own approved workflows and operational controls. No campaign should be represented as live until the required approvals, funding verification, tracking tests and safeguards are complete.</div>
+<footer id="partnerSupport">© WORKHUB · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/contact.html">Contact</a></footer>
+</main>
+<script>
+const token=localStorage.getItem("workhub_token")||"";
+const $=id=>document.getElementById(id);
+async function api(path,method="GET"){
+ const r=await fetch(path,{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},credentials:"same-origin"});
+ const d=await r.json().catch(()=>({error:"Unexpected server response."}));
+ if(!r.ok)throw Error(d.error||"Request failed.");
+ return d;
+}
+function statusText(v,kind){
+ const map={received:"Received · awaiting review",reviewing:"Under review",approved:"Application approved · activation checks remain",declined:"Not approved",quoted:"Quote being prepared"};
+ return map[v]||"No "+(kind==="publisher"?"application":"request")+" linked";
+}
+function setStatus(id,value){
+ const el=$(id);el.textContent=value;el.className="status";
+ if(value.startsWith("Application approved"))el.classList.add("approved");
+ else if(value==="Under review"||value==="Quote being prepared")el.classList.add("reviewing");
+ else if(value==="Not approved")el.classList.add("declined");
+}
+let publisherAnalyticsData=null,advertiserAnalyticsData=null,publisherProperties=[];
+let publisherApplicationFound=null,advertiserRequestFound=null;
+function syncPartnerDashboardView(){
+ const pub=publisherApplicationFound===true,adv=advertiserRequestFound===true;
+ const role=pub&&adv?"both":pub&&advertiserRequestFound===false?"publisher":adv&&publisherApplicationFound===false?"advertiser":"choose";
+ document.body.dataset.dashboardRole=role;
+ const publisherCard=$("publisherCard"),advertiserCard=$("advertiserCard");
+ if(pub&&advertiserRequestFound===false)advertiserCard.classList.add("hidden");
+ else if(adv&&publisherApplicationFound===false)publisherCard.classList.add("hidden");
+ else {publisherCard.classList.remove("hidden");advertiserCard.classList.remove("hidden");}
+ const title=$("partnerDashboardTitle"),description=$("partnerDashboardDescription");
+ if(role==="publisher"){
+  title.textContent="Publisher workspace";
+  description.textContent="Manage your digital properties, integration reviews, campaign placements and performance in one place.";
+ }else if(role==="advertiser"){
+  title.textContent="Advertiser workspace";
+  description.textContent="Manage your campaign request, funding reviews, campaign briefs and performance in one place.";
+ }else if(role==="both"){
+  title.textContent="Advertiser Portal";
+  description.textContent="Manage your advertiser requests, funding and campaign workflow in one dedicated workspace.";
+ }else{
+  title.textContent="Advertiser Portal";
+  description.textContent="Track your application and follow the next steps toward activation.";
+ }
+ const badge=$("partnerAccessBadge");
+ if(badge){badge.textContent="● Verified account access";badge.setAttribute("aria-label","Verified account access");}
+ document.querySelectorAll("#workspaceNav [data-nav-role]").forEach(link=>{
+  const kind=link.dataset.navRole;
+  const publisherOnly=["publisher","publisher-integration","publisher-placements"].includes(kind);
+  const advertiserOnly=kind==="advertiser";
+  let hide=false;
+  if(role==="publisher"&&advertiserOnly)hide=true;
+  if(role==="advertiser"&&publisherOnly)hide=true;
+  if(role==="choose"&&publisherOnly&&publisherApplicationFound===false)hide=true;
+  if(role==="choose"&&advertiserOnly&&advertiserRequestFound===false)hide=true;
+  if(kind==="publisher-integration"&&$("publisherIntegrationPanel").classList.contains("hidden"))hide=true;
+  if(kind==="publisher-placements"&&$("publisherPlacementPanel").classList.contains("hidden"))hide=true;
+  if(kind==="publisher"&&$("propertyPanel").classList.contains("hidden"))hide=true;
+  if(kind==="analytics"&&!(pub||adv))hide=true;
+  link.classList.toggle("hidden",hide);
+ });
+ $("partnerProcess").classList.add("hidden");
+}
+const money=value=>"KSh "+Number(value||0).toLocaleString("en-KE");
+function cell(tag,value){const el=document.createElement(tag);el.textContent=value==null?"—":String(value);return el;}
+function analyticsTable(rootId,columns,rows){
+ const root=$(rootId);root.replaceChildren();
+ if(!rows||!rows.length){root.append(cell("p","No recorded activity in this reporting period yet."));return;}
+ const table=document.createElement("table");table.className="analytics-table";
+ const head=document.createElement("thead"),hr=document.createElement("tr");columns.forEach(c=>hr.append(cell("th",c.label)));head.append(hr);table.append(head);
+ const body=document.createElement("tbody");rows.forEach(row=>{const tr=document.createElement("tr");columns.forEach(c=>tr.append(cell("td",c.format?c.format(row[c.key]):row[c.key])));body.append(tr);});table.append(body);root.append(table);
+}
+function renderAnalytics(kind,period="monthly"){
+ const data=kind==="publisher"?publisherAnalyticsData:advertiserAnalyticsData;if(!data)return;
+ const summary=data.summary||{},prefix=kind==="publisher"?"publisher":"advertiser";
+ const metrics=[["Clicks",summary.clicks],["Conversions",summary.conversions],["Confirmed conversions",summary.confirmed_conversions],["Confirmed conversion value",money(summary.confirmed_conversion_value_kes)],["Pending conversions",summary.pending_conversions],["Conversion rate",Number(summary.conversion_rate_percent||0)+"%"],["Campaigns",summary.campaigns],["Rejected / reversed",Number(summary.rejected_conversions||0)+" / "+Number(summary.reversed_conversions||0)]];
+ const metricRoot=$(prefix+"AnalyticsMetrics");metricRoot.replaceChildren();metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));metricRoot.append(box);});
+ const rows=data.periods?.[period]||[];
+ analyticsTable(prefix+"AnalyticsTable",[{key:"period_start",label:period==="daily"?"Date":period==="weekly"?"Week starting":"Month"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],rows);
+ if(kind==="advertiser"){
+  const explanation=$("advertiserAnalyticsInterpretation");
+  const clicks=Number(summary.clicks||0),conversions=Number(summary.conversions||0),confirmed=Number(summary.confirmed_conversions||0),pending=Number(summary.pending_conversions||0),rejected=Number(summary.rejected_conversions||0),reversed=Number(summary.reversed_conversions||0);
+  explanation.replaceChildren();
+  const heading=document.createElement("strong");heading.textContent=clicks===0?"No tracked click activity recorded yet":"How to read these figures";
+  const body=document.createElement("p");
+  body.textContent=clicks===0?"No tracked clicks have been recorded for the selected account yet. This is not an estimate of audience reach or impressions. Once approved placements record clicks, conversion activity will appear here.":"Clicks are recorded visits through WORKHUB tracking links. Conversions include "+conversions+" recorded events: "+confirmed+" confirmed, "+pending+" pending validation, "+rejected+" rejected and "+reversed+" reversed. Only confirmed conversion value is included in the confirmed-value metric.";
+  const caution=document.createElement("p");caution.textContent="Confirmed conversion value is a campaign reporting measure, not proof of money collected, a refund, publisher settlement or an amount payable to you. WORKHUB does not estimate impressions or click-through rates.";
+  explanation.append(heading,body,caution);
+ }
+ const campaigns=data.campaigns||[];
+ const cols=kind==="publisher"?[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Placement status"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_conversions",label:"Confirmed"},{key:"pending_conversions",label:"Pending"},{key:"rejected_conversions",label:"Rejected"},{key:"reversed_conversions",label:"Reversed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}]:[{key:"campaign_name",label:"Campaign"},{key:"status",label:"Status"},{key:"campaign_model",label:"Model"},{key:"clicks",label:"Clicks"},{key:"conversions",label:"Conversions"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}];
+ analyticsTable(prefix+"CampaignTable",cols,campaigns);
+ document.querySelectorAll('[data-analytics-kind="'+kind+'"]').forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.period===period)));
+}
+
+async function loadPublisherPlacementHealth(){
+ const button=$("refreshPublisherPlacementHealth"),summary=$("publisherPlacementHealthSummary"),root=$("publisherPlacementHealthResults");
+ button.disabled=true;summary.textContent="Checking placement configuration…";root.replaceChildren();
+ try{
+  const data=await api("/api/my/publisher-placement-health");
+  const s=data.summary||{};
+  summary.textContent=s.total+" placements checked · "+s.ready+" ready · "+s.attention+" need attention. External websites were not probed.";
+  const table=document.createElement("table");table.className="analytics-table";
+  const head=document.createElement("thead"),hr=document.createElement("tr");
+  ["Campaign","Placement","Health","Checks requiring attention"].forEach(label=>hr.append(cell("th",label)));head.append(hr);table.append(head);
+  const body=document.createElement("tbody");
+  (data.placements||[]).forEach(p=>{
+   const tr=document.createElement("tr");
+   tr.append(cell("td",p.campaign_name),cell("td",p.placement_name),cell("td",p.health==="ready"?"Ready":"Needs attention"));
+   const issues=(p.checks||[]).filter(c=>c.status!=="pass").map(c=>c.label);
+   tr.append(cell("td",issues.length?issues.join("; "):"All configuration checks passed"));body.append(tr);
+  });
+  table.append(body);root.append(table);
+  if(!data.placements?.length)root.append(cell("p","No placements are registered to this publisher application yet."));
+ }catch(e){summary.textContent=e.message;root.replaceChildren();}
+ finally{button.disabled=false;}
+}
+$("refreshPublisherPlacementHealth").addEventListener("click",loadPublisherPlacementHealth);
+
+async function loadPartnerAnalytics(kind){
+ const prefix=kind==="publisher"?"publisher":"advertiser",panel=$(prefix+"AnalyticsPanel"),status=$(prefix+"AnalyticsStatus");
+ $("partnerAnalytics").classList.remove("hidden");panel.classList.remove("hidden");
+ try{const data=await api(kind==="publisher"?"/api/my/publisher-analytics":"/api/my/advertiser-analytics");if(kind==="publisher")publisherAnalyticsData=data;else advertiserAnalyticsData=data;status.textContent="Updated "+new Date().toLocaleString("en-KE")+" · Daily, weekly and monthly reporting available.";renderAnalytics(kind);}
+ catch(e){status.textContent=e.message;}
+}
+document.querySelectorAll("[data-analytics-kind]").forEach(button=>button.addEventListener("click",()=>renderAnalytics(button.dataset.analyticsKind,button.dataset.period)));
+function reportDateOffset(days){const d=new Date();d.setDate(d.getDate()-days);return d.toISOString().slice(0,10);}
+$("advertiserReportFrom").value=reportDateOffset(29);$("advertiserReportTo").value=new Date().toISOString().slice(0,10);
+$("publisherReportFrom").value=reportDateOffset(29);$("publisherReportTo").value=new Date().toISOString().slice(0,10);
+let publisherDetailedReport=null;
+function publisherCsvCell(value){let v=String(value??"");if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+function exportPublisherReport(){
+ if(!publisherDetailedReport)return;
+ const cols=[["campaign_name","Campaign"],["placement_name","Placement"],["placement_status","Placement status"],["clicks","Clicks"],["conversions_received","Conversions received"],["confirmed_conversions","Confirmed"],["pending_conversions","Pending"],["rejected_conversions","Rejected"],["reversed_conversions","Reversed"],["confirmed_value_kes","Confirmed value KES"]];
+ const lines=[cols.map(x=>publisherCsvCell(x[1])).join(","),...(publisherDetailedReport.placements||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-publisher-placement-report-"+publisherDetailedReport.period.from+"-to-"+publisherDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$("exportPublisherDetailedReport").addEventListener("click",exportPublisherReport);
+$("loadPublisherDetailedReport").addEventListener("click",async()=>{
+ const from=$("publisherReportFrom").value,to=$("publisherReportTo").value,button=$("loadPublisherDetailedReport"),status=$("publisherDetailedReportStatus");
+ if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
+ if((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000>89){status.textContent="The reporting period cannot exceed 90 days.";return;}
+ button.disabled=true;status.textContent="Loading approved placement activity…";
+ try{
+  const data=await api("/api/my/publisher-performance-report?"+new URLSearchParams({from,to}).toString());publisherDetailedReport=data;
+  const totals=data.totals||{},root=$("publisherDetailedReportMetrics");root.replaceChildren();
+  [["Clicks",totals.clicks],["Conversions received",totals.conversions_received],["Confirmed",totals.confirmed_conversions],["Pending",totals.pending_conversions],["Rejected",totals.rejected_conversions],["Reversed",totals.reversed_conversions],["Confirmed conversion value",money(totals.confirmed_value_kes)],["Impressions","Not tracked"]].forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));root.append(box);});
+  analyticsTable("publisherDetailedReportTable",[{key:"campaign_name",label:"Campaign"},{key:"placement_name",label:"Placement"},{key:"placement_status",label:"Status"},{key:"clicks",label:"Clicks"},{key:"conversions_received",label:"Received"},{key:"confirmed_conversions",label:"Confirmed"},{key:"pending_conversions",label:"Pending"},{key:"rejected_conversions",label:"Rejected"},{key:"reversed_conversions",label:"Reversed"},{key:"confirmed_value_kes",label:"Confirmed value",format:money}],data.placements||[]);
+  $("exportPublisherDetailedReport").disabled=!(data.placements||[]).length;
+  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+(data.placements||[]).length+" placements. Impressions are not tracked.";
+ }catch(e){status.textContent=e.message;$("exportPublisherDetailedReport").disabled=true;}
+ finally{button.disabled=false;}
+});
+let advertiserDetailedReport=null;
+function exportAdvertiserDetailedReport(){
+ if(!advertiserDetailedReport)return;
+ const cols=[["campaign_name","Campaign"],["campaign_status","Campaign status"],["launch_status","Launch status"],["clicks","Clicks"],["conversions_received","Conversions received"],["conversions_pending","Pending"],["conversions_confirmed","Confirmed"],["conversions_rejected","Rejected"],["conversions_reversed","Reversed"],["confirmed_conversion_value_kes","Confirmed value KES"]];
+ const lines=[["WORKHUB advertiser report",advertiserDetailedReport.period.from+" to "+advertiserDetailedReport.period.to].map(publisherCsvCell).join(","),cols.map(x=>publisherCsvCell(x[1])).join(","),...(advertiserDetailedReport.campaigns||[]).map(row=>cols.map(x=>publisherCsvCell(row[x[0]])).join(","))];
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="workhub-advertiser-report-"+advertiserDetailedReport.period.from+"-to-"+advertiserDetailedReport.period.to+".csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+$("exportAdvertiserDetailedReport").addEventListener("click",exportAdvertiserDetailedReport);
+$("loadAdvertiserDetailedReport").addEventListener("click",async()=>{
+ const from=$("advertiserReportFrom").value,to=$("advertiserReportTo").value,button=$("loadAdvertiserDetailedReport"),status=$("advertiserDetailedReportStatus");
+ if(!from||!to||from>to){status.textContent="Choose a valid start and end date.";return;}
+ if((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000>89){status.textContent="The reporting period cannot exceed 90 days.";return;}
+ button.disabled=true;status.textContent="Loading account-scoped campaign report…";
+ try{
+  const data=await api("/api/my/developer/report?"+new URLSearchParams({from,to}).toString()),totals=data.totals||{};
+  advertiserDetailedReport=data;$("exportAdvertiserDetailedReport").disabled=!(data.campaigns||[]).length;
+  status.textContent="Report period: "+data.period.from+" to "+data.period.to+" · "+(data.campaigns||[]).length+" campaigns. Export contains account-scoped campaign metrics only.";
+  const root=$("advertiserDetailedReportMetrics");root.replaceChildren();
+  [["Clicks",totals.clicks],["Conversions received",totals.conversions_received],["Pending",totals.conversions_pending],["Confirmed",totals.conversions_confirmed],["Rejected",totals.conversions_rejected],["Reversed",totals.conversions_reversed],["Pending value",money(totals.pending_conversion_value_kes)],["Confirmed value",money(totals.confirmed_conversion_value_kes)]].forEach(([label,value])=>{const box=document.createElement("div");box.className="analytics-metric";box.append(cell("small",label),cell("strong",value??0));root.append(box);});
+  analyticsTable("advertiserDetailedReportTable",[{key:"campaign_name",label:"Campaign"},{key:"campaign_status",label:"Campaign status"},{key:"launch_status",label:"Launch status"},{key:"clicks",label:"Clicks"},{key:"conversions_received",label:"Received"},{key:"conversions_pending",label:"Pending"},{key:"conversions_confirmed",label:"Confirmed"},{key:"conversions_rejected",label:"Rejected"},{key:"conversions_reversed",label:"Reversed"},{key:"confirmed_conversion_value_kes",label:"Confirmed value",format:money}],data.campaigns||[]);
+ }catch(e){advertiserDetailedReport=null;$("exportAdvertiserDetailedReport").disabled=true;status.textContent=e.message;$("advertiserDetailedReportMetrics").replaceChildren();$("advertiserDetailedReportTable").replaceChildren();}
+ finally{button.disabled=false;}
+});
+async function loadPublisher(){
+ try{
+  let d=await api("/api/my/publisher-application");
+  if(!d.application&&new URLSearchParams(location.search).get("publisher")==="application-submitted"){
+   $("publisherMessage").textContent="Connecting your application to this verified WORKHUB account…";
+   await api("/api/my/publisher-application/link","POST");
+   d=await api("/api/my/publisher-application");
+   history.replaceState(null,"",location.pathname);
+  }
+  publisherApplicationFound=!!d.application;syncPartnerDashboardView();
+  setStatus("publisherStatus",d.application?statusText(d.application.status,"publisher"):"No application linked");
+  $("publisherRef").textContent=d.application?"Reference: "+d.application.application_reference:"";
+  $("propertyPanel").classList.toggle("hidden",!d.application);
+  $("publisherAccessPanel").classList.toggle("hidden",!d.application);
+  syncPartnerDashboardView();
+  $("linkPublisher").classList.toggle("hidden",!!d.application);
+  $("resendPublisherAccess").classList.toggle("hidden",!d.application);
+  if(d.application){$("publisherMessage").textContent="Your application is connected to this account. Review updates will appear here.";loadProperties();loadPublisherWorkspace();loadPartnerAnalytics("publisher");}
+ }catch(e){$("publisherMessage").textContent=e.message;}
+}
+async function loadPublisherWorkspace(){
+ try{
+  const d=await api("/api/my/publisher-workspace"),status=d.access||{},title=$("publisherAccessTitle"),description=$("publisherAccessDescription"),badge=$("publisherAccessStatus"),list=$("publisherApprovedProperties");
+  title.textContent=status.enabled?"Publisher workspace access enabled":"Publisher workspace access review";
+  badge.textContent=status.enabled?"Active · Publisher workspace access":status.status==="checks_required"?"Access paused · approval checks need attention":status.status==="suspended"?"Access suspended":"Not yet activated";
+  badge.className="status"+(status.enabled?" approved":status.status==="suspended"?" declined":" reviewing");
+  description.textContent=d.message||"Your application and property approvals determine workspace eligibility.";
+  renderPublisherReadiness(d.application,status,d.properties||[]);
+  $("publisherIntegrationPanel").classList.toggle("hidden",!status.enabled);
+  if(status.enabled){loadPublisherIntegrationRequests();$("publisherPlacementPanel").classList.remove("hidden");loadEligiblePublisherCampaigns();loadPublisherPlacementRequests();loadPublisherEmbedPlacements();}
+  syncPartnerDashboardView();
+  list.replaceChildren();
+  for(const p of (d.properties||[])){
+   const item=document.createElement("div");item.className="property-item";
+   const name=document.createElement("h3");name.textContent=p.property_name;item.append(name);
+   const state=document.createElement("p");state.textContent="Ownership: "+p.verification_status+" · Property review: "+p.review_status;item.append(state);list.append(item);
+  }
+ }catch(e){$("publisherAccessDescription").textContent=e.message;}
+}
+function renderPublisherReadiness(application,access,properties){
+ const root=$("publisherReadinessSteps"),count=$("publisherReadinessCount");
+ root.replaceChildren();
+ const appApproved=application?.status==="approved";
+ const hasProperty=properties.length>0;
+ const domainVerified=properties.some(p=>p.verification_status==="verified");
+ const propertyApproved=properties.some(p=>p.verification_status==="verified"&&p.review_status==="approved");
+ const workspaceActive=!!access.enabled;
+ const steps=[
+  {title:"Publisher application reviewed",done:appApproved,detail:appApproved?"Your publisher application is approved.":"Submit or complete your publisher application and wait for review.",target:"publisherCard"},
+  {title:"Add a digital property",done:hasProperty,detail:hasProperty?"At least one property is registered to your application.":"Add a website you control in the property verification section.",target:"propertyPanel"},
+  {title:"Verify domain ownership",done:domainVerified,detail:domainVerified?"DNS ownership verification is complete.":"Publish the unique DNS TXT record shown for your property, then verify it.",target:"propertyPanel"},
+  {title:"Complete property quality review",done:propertyApproved,detail:propertyApproved?"At least one verified property is approved by WORKHUB.":"WORKHUB must separately review and approve a DNS-verified property.",target:"propertyPanel"},
+  {title:"Publisher workspace activated",done:workspaceActive,detail:workspaceActive?"Publisher workspace access is active.":"Workspace access is enabled separately after the required approvals.",target:"publisherAccessPanel"}
+ ];
+ const completed=steps.filter(step=>step.done).length;
+ count.textContent=completed+" of "+steps.length+" complete";
+ for(const [index,step] of steps.entries()){
+  const item=document.createElement("article");item.className="readiness-step"+(step.done?" is-complete":"");
+  const marker=document.createElement("span");marker.className="readiness-marker";marker.textContent=step.done?"✓":String(index+1).padStart(2,"0");item.append(marker);
+  const body=document.createElement("div");body.className="readiness-copy";
+  const title=document.createElement("strong");title.textContent=step.title;body.append(title);
+  const detail=document.createElement("p");detail.textContent=step.detail;body.append(detail);item.append(body);
+  const state=document.createElement("span");state.className="readiness-state";state.textContent=step.done?"Complete":"Pending";item.append(state);
+  root.append(item);
+ }
+ if(workspaceActive){
+  const note=document.createElement("p");note.className="readiness-next";note.textContent="Next: request an integration review or campaign placement. Those requests and their activation checks remain separate.";root.append(note);
+ }
+}
+function renderProperties(items){
+ const root=$("propertyList");root.replaceChildren();
+ for(const p of items){
+  const card=document.createElement("div");card.className="property-item";
+  const title=document.createElement("h3");title.textContent=p.property_name;card.append(title);
+  const url=document.createElement("p");url.textContent=p.property_url;card.append(url);
+  const state=document.createElement("div");state.className="property-status";state.textContent="Ownership: "+p.verification_status+" · WORKHUB review: "+p.review_status;card.append(state);
+  const guidance=document.createElement("p");guidance.className="property-guidance";
+  if(p.verification_status!=="verified")guidance.textContent="Next step: publish the TXT record below, allow DNS time to update, then select Verify DNS record.";
+  else if(p.review_status==="pending")guidance.textContent="Next step: ownership is verified. WORKHUB's separate property quality review is pending.";
+  else if(p.review_status==="approved")guidance.textContent="Property approved. Publisher workspace access and campaign permissions are still reviewed separately.";
+  else if(p.review_status==="rejected")guidance.textContent="Review decision: rejected. Read the reviewer note below and contact support if clarification is needed.";
+  else if(p.review_status==="suspended")guidance.textContent="Property access is suspended. Review the note below and contact support before making further changes.";
+  else guidance.textContent="Your property review status is "+p.review_status+". Check this page for updates.";
+  card.append(guidance);
+  if(p.admin_notes){const note=document.createElement("p");note.className="property-review-note";note.textContent="WORKHUB review note: "+p.admin_notes;card.append(note);}
+  if(p.verification_status!=="verified"){
+   const dns=document.createElement("div");dns.className="dns-record";
+   const label=document.createElement("strong");label.textContent="Add this DNS TXT record";
+   const host=document.createElement("span");host.textContent="Host / name: "+p.dns_record_name;
+   const value=document.createElement("span");value.textContent="TXT value: "+p.dns_record_value;
+   dns.append(label,host,value);card.append(dns);
+   const action=document.createElement("button");action.className="btn property-actions";action.type="button";action.textContent="Verify DNS record";
+   action.addEventListener("click",()=>verifyProperty(p.id,action));card.append(action);
+  }
+  root.append(card);
+ }
+ if(!items.length){const empty=document.createElement("p");empty.textContent="No websites added yet.";root.append(empty);}
+}
+async function loadProperties(){try{const d=await api("/api/my/publisher-properties");publisherProperties=d.properties||[];renderProperties(publisherProperties);const select=$("integrationProperty"),current=select.value;select.replaceChildren(new Option("Choose an approved property",""));publisherProperties.filter(p=>p.verification_status==="verified"&&p.review_status==="approved").forEach(p=>select.add(new Option(p.property_name+" · "+p.hostname,p.id)));if(publisherProperties.some(p=>p.id===current&&p.verification_status==="verified"&&p.review_status==="approved"))select.value=current;const placementSelect=$("placementProperty");if(placementSelect){const selected=placementSelect.value;placementSelect.replaceChildren(new Option("Choose an approved property",""));publisherProperties.filter(p=>p.verification_status==="verified"&&p.review_status==="approved").forEach(p=>placementSelect.add(new Option(p.property_name+" · "+p.hostname,p.id)));if(publisherProperties.some(p=>p.id===selected&&p.verification_status==="verified"&&p.review_status==="approved"))placementSelect.value=selected;}}catch(e){$("propertyMessage").textContent=e.message;}}
+function renderIntegrationRequests(items){const root=$("integrationRequestList");root.replaceChildren();for(const r of items){const item=document.createElement("div");item.className="property-item";const title=document.createElement("h3");title.textContent=(r.property_name||"Property")+" · "+String(r.integration_method||"").replace(/_/g," ");item.append(title);const status=document.createElement("p");status.textContent="Review status: "+r.status+" · Categories: "+(r.categories||[]).join(", ");item.append(status);if(r.admin_notes){const note=document.createElement("p");note.textContent="Review note: "+r.admin_notes;item.append(note);}root.append(item);}if(!items.length){const empty=document.createElement("p");empty.textContent="No integration requests submitted yet.";root.append(empty);}}
+async function loadPublisherIntegrationRequests(){try{const d=await api("/api/my/publisher-integration-requests");renderIntegrationRequests(d.requests||[]);}catch(e){$("integrationMessage").textContent=e.message;}}
+function renderPublisherPlacementRequests(items){
+ const root=$("publisherPlacementRequestList");root.replaceChildren();
+ for(const r of items){const card=document.createElement("div");card.className="property-item";const title=document.createElement("h3");title.textContent=(r.campaign_name||r.campaign_reference)+" · "+r.placement_name;card.append(title);const state=document.createElement("p");state.textContent="Status: "+r.status+" · Property: "+(r.property_name||"");card.append(state);const url=document.createElement("p");url.textContent=r.proposed_landing_url;card.append(url);if(r.admin_notes){const note=document.createElement("p");note.textContent="Review note: "+r.admin_notes;card.append(note);}root.append(card);}
+ if(!items.length){const empty=document.createElement("p");empty.textContent="No placement requests submitted yet.";root.append(empty);}
+}
+async function loadPublisherPlacementRequests(){try{const d=await api("/api/my/publisher-placement-requests");renderPublisherPlacementRequests(d.requests||[]);}catch(e){$("placementRequestMessage").textContent=e.message;}}
+async function loadPublisherEmbedPlacements(){
+ const root=$("publisherEmbedPlacementList"),result=$("publisherEmbedCodeResult");root.replaceChildren();result.textContent="Loading your approved placements…";
+ try{
+  const d=await api("/api/my/publisher-placements");root.replaceChildren();
+  for(const p of (d.placements||[])){
+   const card=document.createElement("div");card.className="property-item";
+   const title=document.createElement("h3");title.textContent=(p.campaign_name||"Campaign")+" · "+p.placement_name;card.append(title);
+   const state=document.createElement("p");state.textContent="Placement: "+p.status+" · Campaign: "+p.campaign_status+" · Launch: "+(p.launch_status||"not active")+" · Verified domain: "+(p.domain_verified?"yes":"no");card.append(state);
+   const ref=document.createElement("p");ref.textContent="Reference: "+p.placement_reference;card.append(ref);
+   const previewButton=document.createElement("button");previewButton.type="button";previewButton.className="btn secondary";previewButton.textContent="Preview placement card";
+   previewButton.addEventListener("click",()=>{
+    const preview=$("publisherPlacementPreview");preview.classList.remove("hidden");
+    $("placementPreviewTitle").textContent=p.campaign_name||"Campaign opportunity";
+    $("placementPreviewDescription").textContent="Sponsored placement · "+p.placement_name+". The final campaign summary and destination are supplied only when the live placement is eligible.";
+    $("placementPreviewContext").textContent="Placement "+p.placement_reference+" · "+p.placement_name+". This is a visual layout preview, not a live campaign response.";
+    preview.scrollIntoView({behavior:"smooth",block:"nearest"});
+   });
+   card.append(previewButton);
+   const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Generate / rotate embed code";button.disabled=p.status!=="approved"||p.campaign_status!=="approved"||p.launch_status!=="live"||!p.domain_verified;
+   button.addEventListener("click",async()=>{
+    if(!confirm("Generate a new embed code? Any previously issued code for this placement will stop working."))return;
+    button.disabled=true;result.textContent="Generating a new one-time code…";
+    try{
+     const response=await api("/api/my/publisher-placements/"+encodeURIComponent(p.id)+"/embed-code","POST");
+     result.replaceChildren();const note=document.createElement("p");note.textContent=response.message;result.append(note);
+     const field=document.createElement("textarea");field.readOnly=true;field.rows=3;field.value=response.embedCode;field.setAttribute("aria-label","One-time publisher embed code");result.append(field);
+     const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Copy embed code";
+     copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(response.embedCode);copy.textContent="Copied";}catch{field.focus();field.select();copy.textContent="Select and copy the code";}});
+     result.append(copy);
+    }catch(e){result.textContent=e.message;}
+    finally{button.disabled=false;}
+   });
+   card.append(button);root.append(card);
+  }
+  $("publisherPlacementPreview").classList.add("hidden");
+  if(!(d.placements||[]).length)root.append(cell("p","No tracking placements are registered to your publisher account yet."));
+  result.textContent=(d.placements||[]).length?"Embed codes are not stored or displayed until you explicitly generate a fresh code.":"";
+ }catch(e){result.textContent=e.message;root.replaceChildren();}
+}
+async function loadEligiblePublisherCampaigns(){
+ const select=$("placementCampaign");select.replaceChildren(new Option("Loading eligible campaigns…",""));
+ try{const d=await api("/api/my/publisher-placement-campaigns");select.replaceChildren(new Option("Choose an eligible campaign",""));for(const c of (d.campaigns||[])){const option=new Option(c.campaign_name+" · "+c.campaign_reference,c.id);option.dataset.event=c.conversion_event||"";select.add(option);}if(!d.campaigns?.length)select.replaceChildren(new Option("No eligible campaigns are currently available",""));}
+ catch(e){select.replaceChildren(new Option("Campaign list unavailable",""));$("placementRequestMessage").textContent=e.message;}
+}
+
+async function verifyProperty(id,button){
+ button.disabled=true;$("propertyMessage").textContent="Checking the public DNS record…";
+ try{const d=await api("/api/my/publisher-properties/"+encodeURIComponent(id)+"/verify","POST");$("propertyMessage").textContent=d.message;await loadProperties();}
+ catch(e){$("propertyMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+$("propertyForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("addProperty");button.disabled=true;$("propertyMessage").textContent="Adding property…";
+ try{const d=await fetch("/api/my/publisher-properties",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({propertyName:$("propertyName").value,propertyUrl:$("propertyUrl").value})});const data=await d.json();if(!d.ok)throw Error(data.error||"Could not add property.");$("propertyMessage").textContent=data.message;$("propertyForm").reset();await loadProperties();}
+ catch(e){$("propertyMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+});
+$("publisherIntegrationForm").addEventListener("submit",async event=>{event.preventDefault();const button=$("submitIntegrationRequest");button.disabled=true;$("integrationMessage").textContent="Submitting your request for review…";try{const categories=[...document.querySelectorAll('input[name="integrationCategory"]:checked')].map(el=>el.value);const response=await fetch("/api/my/publisher-integration-requests",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({propertyId:$("integrationProperty").value,integrationMethod:$("integrationMethod").value,categories,trafficDetails:$("integrationTraffic").value,technicalNotes:$("integrationNotes").value})});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(!response.ok)throw Error(data.error||"Request could not be submitted.");$("integrationMessage").textContent=data.message;$("publisherIntegrationForm").reset();await loadPublisherIntegrationRequests();}catch(e){$("integrationMessage").textContent=e.message;}finally{button.disabled=false;}});
+
+$("publisherPlacementForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("submitPlacementRequest");button.disabled=true;$("placementRequestMessage").textContent="Submitting your placement request…";
+ try{const response=await fetch("/api/my/publisher-placement-requests",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({campaignId:$("placementCampaign").value,propertyId:$("placementProperty").value,placementName:$("placementName").value,landingUrl:$("placementLanding").value,placementDescription:$("placementDescription").value})});const data=await response.json().catch(()=>({error:"Unexpected server response."}));if(!response.ok)throw Error(data.error||"Placement request could not be submitted.");$("placementRequestMessage").textContent=data.message;$("publisherPlacementForm").reset();await loadPublisherPlacementRequests();}catch(e){$("placementRequestMessage").textContent=e.message;}finally{button.disabled=false;}
+});
+function renderAdvertiserWorkspace(data){
+ const root=$("advertiserWorkspace");root.classList.remove("hidden");
+ const request=data.request,details=$("advertiserRequestDetails");details.replaceChildren();
+ details.append(cell("h3",request.business_name+" · "+request.request_reference));
+ details.append(cell("p","Request status: "+request.status+" · Type: "+String(request.campaign_type||"").replace(/_/g," ")));
+ const requestGuidance=({received:"Your enquiry has been received. WORKHUB will assess suitability and may request clarification.",reviewing:"Your enquiry is under review. No payment or campaign launch is due at this stage.",quoted:"A proposed scope or quote is available for discussion. Confirm the written terms with WORKHUB before any payment.",approved:"Your advertiser request is approved. Campaign setup and funding are still separate steps.",declined:"This enquiry was declined. Read the review note and contact support if you need clarification."})[request.status]||"Check the request status and any review note below.";
+ details.append(cell("p","Next step: "+requestGuidance));
+ details.append(cell("p","Objective: "+request.campaign_objective));
+ details.append(cell("p","Target audience: "+request.target_audience));
+ details.append(cell("p","Proposed budget: "+money(request.proposed_budget_kes)+" · Requested start: "+(request.target_start_date||"Not set")));
+ if(request.admin_notes)details.append(cell("p","WORKHUB review note: "+request.admin_notes));
+ const readiness=$("advertiserReadinessList");readiness.replaceChildren();
+ const campaigns=data.campaigns||[],payments=data.payments||[];
+ const hasFunded=payments.some(p=>p.status==="funded"),hasCampaign=campaigns.length>0;
+ const readinessSteps=[
+  ["Advertiser request",request.status==="approved"?"complete":request.status==="declined"?"blocked":request.status==="reviewing"||request.status==="quoted"?"active":"waiting",request.status==="approved"?"Your advertiser request is approved.":request.status==="declined"?"Review the decision note and contact support if you need clarification.":"WORKHUB must review the business and campaign enquiry before setup can proceed."],
+  ["Agreed scope and invoice",hasFunded?"complete":payments.length?"active":"waiting",hasFunded?"A provider-confirmed funded invoice is recorded.":payments.length?"An invoice exists, but payment is not yet confirmed as funded.":"WORKHUB will confirm scope and pricing before issuing an invoice. Do not pay using an unofficial request."],
+  ["Campaign brief and review",campaigns.some(c=>c.status==="approved")?"complete":hasCampaign?"active":"waiting",campaigns.some(c=>c.status==="approved")?"At least one campaign brief is approved; launch checks remain separate.":hasCampaign?"Your campaign brief is awaiting review or needs changes. Check the campaign review note below.":"Prepare a campaign brief after the advertiser request is approved and a funded invoice is confirmed."],
+  ["Launch and placement permissions","waiting","Campaign approval, full funding reserve, launch controls, and any required placement or provider permissions must all be satisfied before traffic begins."]
+ ];
+ for(const [label,state,description] of readinessSteps){const li=document.createElement("li");li.className="readiness-"+state;const head=document.createElement("strong");head.textContent=label+" · "+({complete:"Complete",active:"In progress",blocked:"Action needed",waiting:"Not started"}[state]);const p=document.createElement("p");p.textContent=description;li.append(head,p);readiness.append(li);}
+ const paymentRoot=$("advertiserPaymentList");paymentRoot.replaceChildren();
+ const paymentSelect=$("campaignPaymentId");paymentSelect.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a funded invoice";paymentSelect.append(placeholder);
+ let fundedCount=0;
+ for(const p of data.payments||[]){const item=document.createElement("div");item.className="property-item";item.append(cell("strong",p.external_reference+" · "+p.status));item.append(cell("p","Total: "+money(p.total_amount_kes)+" · Campaign budget: "+money(p.reward_budget_kes)+" · WORKHUB fee: "+money(p.workhub_fee_kes)));if(p.paid_at)item.append(cell("p","Provider-confirmed payment date: "+new Date(p.paid_at).toLocaleDateString("en-KE")));paymentRoot.append(item);
+  if(p.id&&p.status==="funded"){const option=document.createElement("option");option.value=p.id;option.textContent=p.external_reference+" · funded reward budget "+money(p.reward_budget_kes);option.dataset.rewardBudget=String(Number(p.reward_budget_kes)||0);paymentSelect.append(option);fundedCount++;}
+ }
+ if(!(data.payments||[]).length)paymentRoot.append(cell("p","No invoice has been issued. WORKHUB will confirm the agreed scope and pricing before requesting payment."));
+ const builder=$("advertiserCampaignBuilder");builder.classList.toggle("hidden",!(request.status==="approved"&&fundedCount>0));
+ if(request.status!=="approved")$("advertiserCampaignFormMessage").textContent="Campaign setup becomes available after WORKHUB approves your advertiser request.";
+ else if(!fundedCount)$("advertiserCampaignFormMessage").textContent="A provider-confirmed funded campaign invoice is required before you can prepare a campaign brief.";
+ else $("advertiserCampaignFormMessage").textContent="Select a funded invoice to begin. The reward cap cannot exceed its funded campaign budget.";
+ const campaignRoot=$("advertiserCampaignList");campaignRoot.replaceChildren();
+ for(const c of data.campaigns||[]){
+  const item=document.createElement("div");item.className="property-item advertiser-campaign-review";
+  item.append(cell("strong",c.campaign_name+" · "+c.campaign_reference));
+  const reviewLabel=({draft:"Submitted · awaiting WORKHUB review",reviewing:"Under review",approved:"Approved · not yet live",rejected:"Changes or clarification required · see review note"})[c.status]||c.status;
+  item.append(cell("p","Review status: "+reviewLabel+" · Invoice: "+c.payment_status+" · Model: "+c.campaign_model));
+  const stageNames=["Brief received","WORKHUB review","Launch checks"];
+  const stageIndex=({draft:0,reviewing:1,approved:2,rejected:1})[c.status]??0;
+  const track=document.createElement("div");track.className="campaign-status-track";track.setAttribute("role","list");track.setAttribute("aria-label","Campaign progress");
+  stageNames.forEach((name,index)=>{
+   const stage=document.createElement("div");stage.className="campaign-status-stage"+(index<stageIndex?" is-complete":index===stageIndex?(c.status==="rejected"?" is-action":" is-current"):"");
+   stage.setAttribute("role","listitem");
+   const state=document.createElement("span");state.textContent=index<stageIndex?"Complete":index===stageIndex?(c.status==="rejected"?"Action needed":"Current"):"Next";
+   stage.append(state,document.createTextNode(name));track.append(stage);
+  });
+  item.append(track);
+  const nextStep=({draft:"WORKHUB has received your brief. Wait for the review decision; avoid submitting a duplicate campaign.",reviewing:"Your brief is being assessed. Check the review note for any requested clarification.",approved:"Your campaign brief is approved, but it is not live. Separate launch, placement, reserve and tracking checks must still pass.",rejected:"Read the reviewer note carefully. Contact publisher support through the Help Centre if the requested correction or resubmission path is unclear. A rejected brief is not automatically editable or resubmitted."})[c.status]||"Check the review note below or contact support for the next step.";
+  item.append(cell("p","Next step: "+nextStep));
+  item.append(cell("p","Budget: "+money(c.budget_kes)+" · Reward: "+money(c.reward_per_conversion_kes)+" per conversion · Cap: "+Number(c.max_conversions).toLocaleString("en-KE")));
+  item.append(cell("p","Countries: "+(c.target_countries||[]).join(", ")+" · Traffic: "+c.traffic_policy.replace(/_/g," ")));
+  if(c.admin_notes){const note=cell("p","WORKHUB review note: "+c.admin_notes);note.classList.add("advertiser-review-note");item.append(note);}
+  if(c.updated_at)item.append(cell("p","Last updated: "+new Date(c.updated_at).toLocaleString("en-KE")));
+  campaignRoot.append(item);
+ }
+ if(!(data.campaigns||[]).length)campaignRoot.append(cell("p","Campaign setup will appear here after an invoice is confirmed funded and the campaign brief is prepared."));
+}
+async function loadAdvertiserDeveloperAccess(){
+ const panel=$("advertiserDeveloperPanel"),status=$("advertiserCredentialStatus");panel.classList.remove("hidden");
+ try{
+  const d=await api("/api/my/developer/credentials"),select=$("advertiserCredentialCampaign"),eligible=d.eligibleCampaigns||[];
+  select.replaceChildren(new Option(eligible.length?"Choose an eligible campaign":"No campaign currently eligible",""));
+  eligible.forEach(x=>select.append(new Option(x.campaign_name+" · "+x.campaign_reference,x.campaign_reference)));
+  $("issueAdvertiserCredential").disabled=!select.value;
+  select.onchange=()=>{$("issueAdvertiserCredential").disabled=!select.value;};
+  status.textContent=eligible.length?"Campaign eligibility has been verified by WORKHUB.":"No campaign currently meets every production credential requirement.";
+  const list=$("advertiserCredentialList");list.replaceChildren();
+  if(!(d.credentials||[]).length)list.append(cell("p","No production credentials have been issued."));
+  for(const k of d.credentials||[]){
+   const item=document.createElement("div");item.className="property-item";
+   item.append(cell("strong",k.campaign_name+" · "+k.campaign_reference),cell("p","ID: "+k.credential_id+" · "+k.scope+" · "+k.status),cell("p","Expires: "+new Date(k.expires_at).toLocaleString("en-KE")));
+   if(k.status==="active"){const b=document.createElement("button");b.type="button";b.className="btn secondary";b.textContent="Revoke";b.addEventListener("click",async()=>{if(!confirm("Revoke this credential immediately?"))return;b.disabled=true;try{const r=await fetch("/api/my/developer/credentials/"+encodeURIComponent(k.credential_id)+"/revoke",{method:"POST",headers:{Authorization:"Bearer "+token},credentials:"same-origin"}),v=await r.json();if(!r.ok)throw Error(v.error||"Revoke failed");await loadAdvertiserDeveloperAccess();}catch(e){status.textContent=e.message;b.disabled=false;}});item.append(b);}
+   list.append(item);
+  }
+  const logs=await api("/api/my/developer/delivery-logs"),root=$("advertiserDeliveryLogs");root.replaceChildren();
+  if(!logs.logs?.length)root.append(cell("p","No postback delivery activity recorded."));
+  else for(const x of logs.logs)root.append(cell("p",new Date(x.created_at).toLocaleString("en-KE")+" · "+x.campaign_reference+" · "+x.delivery_result+" · "+(x.error_code||"No error")));
+ }catch(e){panel.classList.add("hidden");if(!e.message.includes("approved advertiser"))status.textContent=e.message;}
+}
+$("issueAdvertiserCredential").addEventListener("click",async()=>{
+ const ref=$("advertiserCredentialCampaign").value,b=$("issueAdvertiserCredential"),status=$("advertiserCredentialStatus");if(!ref)return;
+ if(!confirm("Issue a production credential? Any existing active credential for this campaign will be revoked."))return;
+ b.disabled=true;status.textContent="Issuing credential…";
+ try{
+  const r=await fetch("/api/my/developer/credentials",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},credentials:"same-origin",body:JSON.stringify({campaignReference:ref})}),d=await r.json();if(!r.ok)throw Error(d.error||"Credential issue failed");
+  const root=$("advertiserCredentialSecret");root.replaceChildren();root.classList.remove("hidden");root.append(cell("strong","One-time secret — copy it now"),cell("p",d.warning));
+  const input=document.createElement("input");input.type="password";input.readOnly=true;input.value=d.secret;input.autocomplete="off";root.append(input);
+  const actions=document.createElement("div");actions.className="actions";
+  const show=document.createElement("button");show.type="button";show.className="btn secondary";show.textContent="Show secret";show.onclick=()=>{input.type=input.type==="password"?"text":"password";show.textContent=input.type==="password"?"Show secret":"Hide secret";};
+  const copy=document.createElement("button");copy.type="button";copy.className="btn";copy.textContent="Copy secret";copy.onclick=async()=>{try{await navigator.clipboard.writeText(d.secret);copy.textContent="Copied";}catch{status.textContent="Clipboard unavailable; reveal and copy manually before clearing."; }};
+  const clear=document.createElement("button");clear.type="button";clear.className="btn secondary";clear.textContent="Clear";clear.onclick=()=>{input.value="";root.classList.add("hidden");};
+  actions.append(show,copy,clear);root.append(actions);status.textContent="Issued. Store the secret in your server-side secret manager; it cannot be retrieved again.";await loadAdvertiserDeveloperAccess();
+ }catch(e){status.textContent=e.message;}finally{b.disabled=!$("advertiserCredentialCampaign").value;}
+});
+async function loadAdvertiser(){
+ try{
+  const d=await api("/api/my/advertiser-workspace");
+  if(!d.request){advertiserRequestFound=false;syncPartnerDashboardView();setStatus("advertiserStatus","No request linked");$("advertiserWorkspace").classList.add("hidden");return;}
+  advertiserRequestFound=true;syncPartnerDashboardView();$("advertiserCard").classList.remove("hidden");
+  setStatus("advertiserStatus",statusText(d.request.status,"advertiser"));
+  $("advertiserRef").textContent="Reference: "+d.request.request_reference;
+  $("advertiserWorkspaceStatus").textContent="Your request, invoices and campaign reviews are shown here. Payment confirmation and campaign approval are separate controls.";
+  renderAdvertiserWorkspace(d);loadPartnerAnalytics("advertiser");if(d.request.status==="approved")loadAdvertiserDeveloperAccess();
+ }catch(e){$("advertiserMessage").textContent=e.message;}
+}
+async function link(kind){
+ const pub=kind==="publisher",button=$(pub?"linkPublisher":"linkAdvertiser"),message=$(pub?"publisherMessage":"advertiserMessage"),path=pub?"/api/my/publisher-application/link":"/api/my/advertiser-request/link";
+ button.disabled=true;message.textContent="Matching the application to your verified account email…";
+ try{const d=await api(path,"POST");message.textContent=d.message;await(pub?loadPublisher():loadAdvertiser());}
+ catch(e){message.textContent=e.message;}
+ finally{button.disabled=false;}
+}
+function updateCampaignBudgetGuidance(){
+ const selected=$("campaignPaymentId").selectedOptions[0],budget=Number(selected?.dataset.rewardBudget||0);
+ const reward=Number($("campaignReward").value),cap=Number($("campaignCap").value),total=reward*cap,root=$("campaignBudgetCheck");
+ root.classList.remove("is-over","is-valid");
+ if(!selected?.value){root.textContent="Choose a funded invoice to compare your proposed reward allocation with its funded reward budget.";return;}
+ if(!Number.isFinite(reward)||!Number.isFinite(cap)||reward<=0||cap<=0){root.textContent="Enter a reward per conversion and a maximum conversion count to calculate the requested reward allocation.";return;}
+ if(!Number.isSafeInteger(total)){root.textContent="The proposed reward allocation is too large to calculate safely. Review the reward and conversion cap.";root.classList.add("is-over");return;}
+ const formatted=value=>"KSh "+Math.round(value).toLocaleString("en-KE");
+ if(total>budget){root.textContent="Budget check: "+formatted(reward)+" × "+cap.toLocaleString("en-KE")+" = "+formatted(total)+", which exceeds this invoice's funded reward budget of "+formatted(budget)+". Reduce the reward or conversion cap before submitting.";root.classList.add("is-over");return;}
+ root.textContent="Budget check: "+formatted(reward)+" × "+cap.toLocaleString("en-KE")+" = "+formatted(total)+". This is within the selected invoice's funded reward budget of "+formatted(budget)+". Any remaining amount is not automatically allocated or spent.";
+ root.classList.add("is-valid");
+}
+["campaignPaymentId","campaignReward","campaignCap"].forEach(id=>$(id).addEventListener("input",updateCampaignBudgetGuidance));
+$("campaignModel").addEventListener("change",()=>{
+ const notes={CPA:"CPA: define the exact action and the evidence required to verify it.",CPL:"CPL: define what makes a lead valid, contactable and non-duplicate.",CPI:"CPI: specify the app, supported platform and how a genuine install is validated.",CPE:"CPE: describe the precise engagement event and its completion criteria.",survey:"Survey: explain eligibility, completion rules and how duplicate or low-quality responses are excluded.",other:"Other: explain the activity and why the standard pricing models do not fit."};
+ $("campaignModelGuidance").textContent=notes[$("campaignModel").value]||"Choose the model that best describes the event you will verify.";
+});
+function previewCampaignBrief(){
+ const form=$("advertiserCampaignForm");
+ if(!form.reportValidity())return;
+ updateCampaignBudgetGuidance();
+ const selected=$("campaignPaymentId").selectedOptions[0];
+ const reward=Number($("campaignReward").value),cap=Number($("campaignCap").value),allocation=reward*cap;
+ const budget=Number(selected?.dataset.rewardBudget||0);
+ if(!selected?.value||!Number.isSafeInteger(allocation)||allocation>budget){
+  $("campaignBudgetCheck").scrollIntoView({behavior:"smooth",block:"center"});
+  $("campaignPaymentId").focus();
+  return;
+ }
+ const modelLabels={CPA:"CPA — action",CPL:"CPL — lead",CPI:"CPI — install",CPE:"CPE — engagement",survey:"Survey",other:"Other"};
+ const fmt=value=>"KSh "+Math.round(value).toLocaleString("en-KE");
+ const rows=[
+  ["Funded invoice",selected.textContent],
+  ["Campaign name",$("campaignName").value.trim()],
+  ["Pricing model",modelLabels[$("campaignModel").value]||$("campaignModel").value],
+  ["Valid conversion",$("campaignEvent").value.trim()],
+  ["Target countries",$("campaignCountries").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean).join(", ")],
+  ["Audience and eligibility",$("campaignAudience").value.trim()],
+  ["Reward per conversion",fmt(reward)],
+  ["Maximum conversions",cap.toLocaleString("en-KE")],
+  ["Maximum reward allocation",fmt(allocation)],
+  ["Funded reward budget",fmt(budget)],
+  ["Proposed start date",$("campaignStart").value||"Not specified"],
+  ["Proposed end date",$("campaignEnd").value||"Not specified"],
+  ["Campaign terms",$("campaignTerms").value.trim()]
+ ];
+ const root=$("campaignPreviewDetails");
+ root.replaceChildren();
+ for(const [label,value] of rows){
+  const term=document.createElement("dt");term.textContent=label;
+  const detail=document.createElement("dd");detail.textContent=value;
+  root.append(term,detail);
+ }
+ $("advertiserCampaignPreview").classList.remove("hidden");
+ $("advertiserCampaignPreview").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("previewAdvertiserCampaign").addEventListener("click",previewCampaignBrief);
+$("editAdvertiserCampaign").addEventListener("click",()=>{
+ $("advertiserCampaignPreview").classList.add("hidden");
+ $("campaignName").focus();
+});
+["campaignPaymentId","campaignName","campaignModel","campaignEvent","campaignCountries","campaignAudience","campaignReward","campaignCap","campaignStart","campaignEnd","campaignTerms"].forEach(id=>{
+ $(id).addEventListener("input",()=>{$("advertiserCampaignPreview").classList.add("hidden");});
+ $(id).addEventListener("change",()=>{$("advertiserCampaignPreview").classList.add("hidden");});
+});
+$("advertiserCampaignForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=$("advertiserCampaignForm"),button=$("submitAdvertiserCampaign"),message=$("advertiserCampaignFormMessage");
+ const countries=$("campaignCountries").value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const payload={paymentId:$("campaignPaymentId").value,campaignName:$("campaignName").value.trim(),campaignModel:$("campaignModel").value,conversionEvent:$("campaignEvent").value.trim(),targetCountries:countries,audienceRules:$("campaignAudience").value.trim(),rewardPerConversionKes:Number($("campaignReward").value),maxConversions:Number($("campaignCap").value),startDate:$("campaignStart").value,endDate:$("campaignEnd").value,campaignTerms:$("campaignTerms").value.trim()};
+ updateCampaignBudgetGuidance();
+ const selectedInvoice=$("campaignPaymentId").selectedOptions[0],fundedBudget=Number(selectedInvoice?.dataset.rewardBudget||0);
+ const requestedBudget=payload.rewardPerConversionKes*payload.maxConversions;
+ if(!selectedInvoice?.value||!Number.isFinite(requestedBudget)||requestedBudget>fundedBudget){message.textContent="The reward allocation must fit within the selected funded invoice's reward budget. Review the budget check before submitting.";return;}
+ button.disabled=true;message.textContent="Submitting your campaign brief for WORKHUB review…";
+ try{
+  const response=await fetch("/api/my/advertiser-campaigns",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({error:"Unexpected server response."}));
+  if(!response.ok)throw Error(result.error||"Campaign brief could not be submitted.");
+  message.textContent=result.message||"Campaign brief submitted for review.";
+  form.reset();await loadAdvertiser();
+ }catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;}
+});
+if(!token){$("signin").classList.remove("hidden");}
+else{$("cards").classList.remove("hidden");$("workspaceNav").classList.remove("hidden");$("partnerProcess").classList.add("hidden");publisherApplicationFound=false;syncPartnerDashboardView();loadAdvertiser();}
+document.querySelectorAll("#workspaceNav a").forEach(link=>link.addEventListener("click",()=>{
+ document.querySelectorAll("#workspaceNav a").forEach(item=>item.removeAttribute("aria-current"));
+ link.setAttribute("aria-current","page");
+}));
+$("linkPublisher").addEventListener("click",()=>link("publisher"));
+$("resendPublisherAccess").addEventListener("click",async()=>{
+ const button=$("resendPublisherAccess"),message=$("publisherMessage");
+ button.disabled=true;message.textContent="Sending a fresh dashboard access email…";
+ try{const result=await api("/api/my/publisher-application/send-access-link","POST");message.textContent=result.message;}
+ catch(error){message.textContent=error.message;}
+ finally{button.disabled=false;}
+});
+$("linkAdvertiser").addEventListener("click",()=>link("advertiser"));
+</script>
+</body>
+</html>
