@@ -137,3 +137,21 @@ For each work cycle, report:
 5. PR and commit references.
 6. Deployment status, including exact commit if live.
 7. Unresolved risks, owner approvals needed, and next priority.
+
+
+## Publisher application learning gate (added 2026-12-27)
+A third-party publisher rejection is a product and evidence signal, not a reason to repeatedly reapply or to manufacture credibility. The Lootably review on 2026-12-27 identified four explicit criteria: an established website/app with real active users; a business-domain contact email; consistent genuine traffic without VPN/proxy/bot traffic; and a clear rewards/earning model. Treat these as provider-specific review criteria, not as proof that WORKHUB currently fails every criterion.
+
+Before any future offerwall, publisher, affiliate, or monetization-provider application:
+1. Identify the provider's current, written acceptance criteria and distinguish mandatory requirements from typical examples.
+2. Audit WORKHUB's live public experience and exact application destination. Explain WORKHUB accurately as a Kenyan digital opportunities and practical-learning platform; rewards/offerwalls are supporting features, not the whole product.
+3. Assemble evidence before applying: verified domain contact, current product screenshots/URLs, privacy/terms pages, actual active-user and traffic metrics for the provider's requested period, traffic-source breakdown, geography, engagement/retention where available, and a truthful description of the user journey and reward eligibility.
+4. Never invent or estimate active users, visits, conversion rates, traffic quality, partner approvals, earnings, or platform history. If a metric is unavailable, mark it unavailable and create a measurement task rather than filling the gap with a claim.
+5. Disclose incentivized traffic explicitly and obtain written provider/campaign permission before routing it. Never disguise incentivized traffic as organic, bypass VPN/proxy controls, buy low-quality traffic, use bots, or manufacture conversions.
+6. Use a business-domain email (for WORKHUB, partnerships@workhub.co.ke where configured) and ensure the address is monitored. Never imply an email system is configured unless verified.
+7. Explain the exact member journey: discovery, eligibility, provider terms, completion, provider validation, reward approval/funding, and payout conditions. Do not promise guaranteed tasks, approvals, or income.
+8. Record each application outcome in a provider-readiness log: provider, date, criteria, evidence supplied, outcome, stated gaps, corrective actions, owner, next eligible reapplication condition, and follow-up date. Do not reapply until the stated gaps are addressed with verifiable evidence.
+9. After a rejection, update the provider-readiness playbook and backlog, then test the improvements. Do not treat a public landing-page rewrite as a substitute for real audience or traffic evidence.
+10. Before claiming readiness, produce a provider-specific evidence pack and an honest gap report. Amber changes (provider integrations, eligibility, rewards, payments, privacy, or contractual representations) still require owner approval.
+
+The Lootably outcome is a learning record, not a permanent ban and not a claim of universal ineligibility. Reapplication is conditional on stronger, current evidence and Lootably's then-current criteria. The Autopilot must not submit applications or send partnership emails automatically.
