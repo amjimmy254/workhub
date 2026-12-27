@@ -3,7 +3,7 @@ const fs=require("node:fs");
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const css=fs.readFileSync("public/technology-backgrounds.css","utf8");
-const pages=["index.html","academy.html","learning-paths.html","opportunities.html","publishers.html","advertise.html","portfolio-builder.html"];
+const pages=["index.html","academy.html","learning-paths.html","opportunities.html","resources.html","publishers.html","advertise.html","portfolio-builder.html"];
 test("technology backgrounds use lightweight local CSS and preserve brand contrast",()=>{
  assert.match(css,/--wh-tech-navy:#102B50/);
  assert.match(css,/--wh-tech-orange:#F47735/);
