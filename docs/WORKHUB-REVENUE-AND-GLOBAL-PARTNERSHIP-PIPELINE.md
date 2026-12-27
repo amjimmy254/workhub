@@ -95,3 +95,34 @@ Google Search Console data available for 26 November–23 December 2026 shows a 
 **Status:** Research baseline only. Collanet Africa is a newly verified prospect, not an approved WORKHUB partner. Its published eligibility is framed around Kenyans with an online presence; business/platform eligibility remains unconfirmed. No partner approval, signed agreement, revenue or campaign is implied.
 
 **Latest research update — 26 December 2026:** Collanet Africa's official affiliate page was reviewed. It states up to 20% commission per referred sale, 7-day last-click attribution, a KSh 500 minimum payout, monthly payments above threshold and M-Pesa disbursement. The page also lists publishers/agencies among potential affiliates. These are programme-level statements, not a guaranteed rate or approval for WORKHUB. The official contact page exposes an enquiry form; a reliably readable public email address was not available in the source, so no email recipient has been inferred.
+
+
+## New verified opportunity intelligence — 27 December 2026
+
+### Inuka by Fuzu (member opportunity route and possible future employer channel)
+- Official programme information says Inuka is a free programme for eligible young people in Kenya aged 18–35, delivered on the Fuzu platform with Mastercard Foundation support. It provides practical learning, guidance and matching to verified digital-ready roles; it does not guarantee employment. See https://inuka.fuzu.com/ and https://inuka.fuzu.com/terms.
+- Its employer page accepts applications from organisations with safe, fair, clearly paid roles where digital tools are part of the work. Examples include customer support, admin, digital sales, data entry/verification, e-commerce, helpdesk and data annotation. Qualifying programme roles may be shared at no cost by approved employers, subject to programme approval and terms. See https://inuka.fuzu.com/employers and https://inuka.fuzu.com/fair-work-pledge.
+- **WORKHUB fit now:** a trusted destination link for eligible members seeking digital-ready work. This is a user-value opportunity, not a revenue stream.
+- **WORKHUB fit later:** consider the employer route only if WORKHUB itself has genuine, clearly paid vacancies or approved employer clients. WORKHUB is not automatically eligible as an employer or a recruitment intermediary. Do not submit roles that are speculative, unpaid, commission-only without transparent terms, or actually third-party offerwall tasks.
+- No application, referral agreement, employer role submission or contact has been made.
+
+### ICT Authority / Smart Academy collaboration and learner value
+- ICT Authority's official partnership page invites proposals for joint programmes, co-financing and technology collaborations aligned to the Digital Masterplan: https://icta.go.ke/partnerships.
+- Smart Academy describes free partner-backed training, subsidised citizen training and paid in-person courses, and publishes partner-training information: https://www.smartacademy.go.ke/ and https://www.smartacademy.go.ke/partner-training/.
+- The Smart Academy partner-training directory lists Technical University of Mombasa Enterprises Limited as a public university partner based in Mombasa, with Mombasa, Lamu and Kwale coverage. This is a useful local institutional lead, not evidence of an existing WORKHUB relationship: https://www.smartacademy.go.ke/partner-training/.
+- Its FY2026/27 schedule lists future free virtual sessions including Smartphone Filmmaking (2–4 February 2027), Power BI data visualisation (16–18 February 2027), personal branding (2–4 March 2027), IT service management (16–18 March 2027), and Data Analytics (6–8 April 2027). The same schedule includes paid sessions; WORKHUB must label costs and avoid describing every course as free. Registration links and current availability must be checked on the provider portal before any individual listing: https://www.smartacademy.go.ke/choodrik/2026/09/ICTA-Annual-Training-Schedule-FY2026-2027-20260926.pdf.
+- **WORKHUB fit:** direct learner value, stronger local relevance and a potential route to co-designed learning or verified training distribution. No revenue is established. Any commercial collaboration would need written scope, eligibility, IP, data-sharing and financial terms.
+- No outreach or partner application has been made.
+
+### Affiliate prospects rechecked
+- **Coursera:** its official page currently states baseline commissions of 15–45% on eligible purchases within a 30-day attribution window, with exclusions including degrees and certain certificate purchases. This is a possible future revenue stream only after audience, country payout, tax and Impact approval checks: https://www.coursera.org/about/affiliates.
+- **edX:** its official page states starting commissions of 10% for non-coupon affiliates and 5% for coupon/discount sites, no joining fee and review typically in 2–3 business days. Kenya eligibility, payout and approval remain to be confirmed: https://www.edx.org/affiliate-program.
+- **Mzizi School ERP:** its current official terms state 10% of eligible subscription fees actually received during the referred school's first 12 months, with payment within 30 days after month-end when Mzizi receives the school payment; it is free to join. Referrals require the school's contact person's consent, and the programme is for trusted introductions—not bulk unsolicited messaging: https://www.mzizi.co.ke/affiliate-terms.html.
+- **Cloud School System:** its current partner page says individuals and registered businesses with education-sector connections may apply; the provider handles demos and onboarding. Commission amounts are not published and earnings are not guaranteed: https://cloudschool.co.ke/partner-programme/.
+
+### Priority and stop conditions
+1. Keep Inuka as a free, accurately described member resource; measure outbound clicks only if privacy-safe analytics already support it.
+2. Prepare (but do not send) a concise ICTA/Smart Academy collaboration concept around verified opportunity discovery, digital safety and learner readiness. First establish WORKHUB's evidence and capacity.
+3. Prioritise Mzizi and Cloud School only if WORKHUB can make consent-based, qualified introductions to schools. Ask about business/platform eligibility and full terms before any account/application.
+4. Defer Coursera and edX applications until real audience and country/payout evidence is available. Do not invent traffic or apply just because published commissions look attractive.
+5. Do not count any of these as approved partners, committed revenue or live integrations. No outreach, accounts, links with tracking, scripts, fees or contracts were created.
