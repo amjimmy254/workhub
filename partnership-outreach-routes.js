@@ -89,8 +89,11 @@ function registerPartnershipOutreach(app, { pool, auth, admin, json, tx }) {
       return json(res, { message: "Partnership draft saved. No message was sent.", id: recordId, status: draft.status }, 201);
     } catch (error) {
       if (error?.code === "23505") return json(res, { error: "A matching partnership draft already exists. Review the existing record instead of creating a duplicate." }, 409);
-      if (error instanceof TypeError || error instanceof RangeError) return json(res, { error: "The partnership draft is invalid." }, 400);
-      return json(res, { error: error?.message || "The partnership draft could not be saved." }, 400);
+      if (error?.code) {
+        console.error("WORKHUB_PARTNERSHIP_OUTREACH_CREATE_FAILED", { code: error.code });
+        return json(res, { error: "The partnership draft could not be saved. Please try again." }, 503);
+      }
+      return json(res, { error: error?.message || "The partnership draft is invalid." }, 400);
     }
   });
 
@@ -124,7 +127,11 @@ function registerPartnershipOutreach(app, { pool, auth, admin, json, tx }) {
       });
       return json(res, { message: "Partnership status updated.", previousStatus, status: savedStatus });
     } catch (error) {
-      if (error?.code === "OUTREACH_NOT_FOUND") return json(res, { error: error.message }, 404);
+      if (error?.code === "OUTREACH_NOT_FOUND") return json(res, { error: "Partnership record not found." }, 404);
+      if (error?.code) {
+        console.error("WORKHUB_PARTNERSHIP_OUTREACH_STATUS_UPDATE_FAILED", { code: error.code });
+        return json(res, { error: "The partnership status could not be updated. Please try again." }, 503);
+      }
       return json(res, { error: error?.message || "The partnership status could not be updated." }, 400);
     }
   });
