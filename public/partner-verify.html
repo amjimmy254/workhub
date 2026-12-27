@@ -19,10 +19,10 @@ button,a.action{display:inline-flex;justify-content:center;align-items:center;wi
 <body>
 <main>
 <div class="mark" aria-hidden="true">W</div><div class="brand">WORKHUB PARTNER CENTRE</div>
-<h1>Verify your email</h1>
+<h1>Verify your email and open your dashboard</h1>
 <p>Confirm that you own the email address used for your publisher or advertiser application. This secure link can only be used once and expires after 20 minutes.</p>
 <div id="status" class="status" role="status" aria-live="polite">Select the button below to verify your email and continue.</div>
-<button id="verify" type="button">Verify email and continue</button>
+<button id="verify" type="button">Verify email and open dashboard</button>
 <p class="help">If you did not submit a partner application, do not continue. Need help? <a href="mailto:support@workhub.co.ke">Contact WORKHUB support</a>.</p>
 </main>
 <script>
@@ -40,7 +40,7 @@ button.addEventListener("click",async()=>{
   if(!response.ok)throw new Error(result.error||"Email verification failed.");
   localStorage.setItem("workhub_token",result.token);
   show("Email verified. Opening your Partner Centre…","success");
-  button.textContent="Opening Partner Centre…";
+  button.textContent="Opening your dashboard…";
   setTimeout(()=>{location.replace("/partner-dashboard.html");},700);
  }catch(error){show(error.message||"Email verification failed. Please try again.","error");button.disabled=false;}
 });
