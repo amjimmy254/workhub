@@ -4,6 +4,11 @@ function safeHttpUrl(value) {
   try { const u = new URL(String(value || "")); return ["https:","http:"].includes(u.protocol) && !u.username && !u.password ? u.toString() : null; }
   catch { return null; }
 }
+function isValidDateOnly(value) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === value;
+}
 function validateTrackerInput(input = {}) {
   const title = String(input.title || "").trim().slice(0,180);
   const organisation = String(input.organisation || "").trim().slice(0,180);
@@ -11,11 +16,11 @@ function validateTrackerInput(input = {}) {
   const sourceUrl = safeHttpUrl(input.sourceUrl);
   const applicationUrl = input.applicationUrl ? safeHttpUrl(input.applicationUrl) : null;
   const notes = String(input.notes || "").trim().slice(0,MAX_NOTES);
-  const deadline = input.deadline ? String(input.deadline).slice(0,10) : null;
+  const deadline = input.deadline ? String(input.deadline).trim() : null;
   if (title.length < 3 || organisation.length < 2) throw new Error("Enter the opportunity title and organisation.");
   if (!ALLOWED_STATUSES.has(status)) throw new Error("Choose a valid application status.");
   if (!sourceUrl || (input.applicationUrl && !applicationUrl)) throw new Error("Use valid HTTP or HTTPS source and application links.");
-  if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) throw new Error("Enter a valid deadline date.");
+  if (deadline && !isValidDateOnly(deadline)) throw new Error("Enter a valid deadline date.");
   return { title, organisation, status, sourceUrl, applicationUrl, notes, deadline };
 }
 async function ensureOpportunityTrackerSchema(pool) {
