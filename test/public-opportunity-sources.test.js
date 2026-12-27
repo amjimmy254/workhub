@@ -20,7 +20,7 @@ test('opportunity centre surfaces official skills and apprenticeship discovery p
 });
 
 test('opportunity source review date is current and does not imply individual listings are verified', () => {
-  assert.match(page, /Source directory reviewed: 27 December 2026/);
+  assert.match(page, /NEAIMS and Kenya Skills Hub links reviewed: 27 December 2026/);
   assert.match(page, /"dateModified":"2026-12-27"/);
   assert.match(page, /No individual vacancy or scholarship is currently being advertised as verified on this page/);
   assert.match(page, /not a claim that every vacancy or programme on them is currently open/);
