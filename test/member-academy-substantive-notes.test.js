@@ -31,7 +31,7 @@ test("member Academy lesson reader preserves note paragraphs and offers full-cou
   const ui = read("public/workspace-ui.js");
   assert.match(ui, /data-download-course-notes/);
   assert.match(ui, /new Blob\(\[lines\.join\(/);
-  assert.match(ui, /workhub-academy-\+course\.key\+\x22-lesson-notes\.txt/);
+  assert.ok(ui.includes('link.download="workhub-academy-"+course.key+"-lesson-notes.txt"'));
   assert.match(ui, /white-space:pre-line;line-height:1\.75/);
   assert.match(ui, /role=\x22status\x22 aria-live=\x22polite\x22/);
 });
