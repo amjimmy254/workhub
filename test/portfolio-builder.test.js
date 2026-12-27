@@ -23,7 +23,7 @@ test("portfolio builder supports real skills, project evidence and optional cont
   assert.match(builder, /Copy portfolio text/);
 });
 
-test("portfolio builder is browser-only and gives clear privacy and honesty guidance", () => {
+test("portfolio builder uses readable contrast for the logo and empty preview hints", () => {\n  assert.match(builder, /\.brand span\\{color:#A34712!important\\}/);\n  assert.match(builder, /\.empty-hint\\{color:#596B7D!important/);\n  assert.match(builder, /\.project-meta\\{font-size:11px!important;color:#5B6D80!important/);\n});\n\ntest("portfolio builder is browser-only and gives clear privacy and honesty guidance", () => {
   assert.match(builder, /not sent to WORKHUB or saved to an account/);
   assert.match(builder, /Label practice projects clearly/);
   assert.match(builder, /never invent clients, qualifications, testimonials or results/i);
