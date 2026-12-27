@@ -23,7 +23,7 @@ test("member Academy supplies substantial notes for every existing course lesson
       total++;
     }
   }
-  assert.equal(total, 29, "all 29 existing member lessons must have substantive notes");
+  assert.equal(total, 33, "all 33 existing member lessons must have substantive notes");
   assert.match(routes, /course\.lessons\.forEach\(\(lesson, index\) => \{ lesson\.body = notes\[index\]; \}\)/);
 });
 
