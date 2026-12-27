@@ -944,6 +944,11 @@ document.head.appendChild(visualStyle);
    body.wh-authenticated #whShell .wh-membership-plans{grid-template-columns:1fr}
    body.wh-authenticated #whShell .wh-home-stats{gap:6px}
   }
+  /* Consistent member-menu typography and aligned numeric figures. */
+  body.wh-authenticated #whShell>.wh-nav button,body.wh-authenticated #whShell>.wh-nav a.wh-nav-link{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif!important;font-size:14px!important;font-weight:650!important;line-height:1.35!important;letter-spacing:-.01em!important;min-height:46px!important}
+  body.wh-authenticated #whShell .wh-nav-icon{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:16px!important}
+  body.wh-authenticated #whShell [data-wh-daily-login="true"] .wh-nav-icon{background:#eaf2ff!important;color:#2864d8!important}
+  body.wh-authenticated #whShell .wh-stat strong,body.wh-authenticated #whShell .wh-home-balance strong,body.wh-authenticated #whShell .wh-dashboard-panel strong,body.wh-authenticated #whShell .wh-task-reward-row strong{font-family:inherit!important;font-variant-numeric:tabular-nums lining-nums!important;font-feature-settings:"tnum" 1,"lnum" 1!important}
   @media(prefers-reduced-motion:reduce){body.wh-authenticated #whShell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
  `;
  document.head.appendChild(workspacePolishStyle);
