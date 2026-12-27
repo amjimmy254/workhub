@@ -106,7 +106,8 @@ test("status transaction rolls back if audit event insert fails", async () => {
   const route = harness({ txImpl: tx })["PATCH /api/owner/partnership-outreach/:id/status"];
   const res = response();
   await route({ params: { id: recordId }, body: { status: "sent_by_founder", confirmedByFounder: true }, user: { id: recordId } }, res);
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 503);
+  assert.doesNotMatch(JSON.stringify(res.body), /audit failed/);
   assert.ok(calls.includes("ROLLBACK"));
 });
 
@@ -120,4 +121,20 @@ test("create route writes the draft and audit event inside one transaction", asy
   assert.match(statements[0], /INSERT INTO workhub_partnership_outreach/);
   assert.match(statements[1], /INSERT INTO workhub_partnership_outreach_events/);
   assert.match(res.body.message, /No message was sent/);
+});
+
+
+test("database errors return generic messages without exposing SQL details", async () => {
+  const dbError = Object.assign(new Error("relation private_table does not exist; SQL: SELECT secret"), { code: "XX000" });
+  const create = harness({ txImpl: async () => { throw dbError; } })["POST /api/owner/partnership-outreach"];
+  const createRes = response();
+  await create({ body: validDraft, user: { id: recordId } }, createRes);
+  assert.equal(createRes.statusCode, 503);
+  assert.doesNotMatch(JSON.stringify(createRes.body), /private_table|SELECT secret|relation/);
+
+  const update = harness({ txImpl: async () => { throw dbError; } })["PATCH /api/owner/partnership-outreach/:id/status"];
+  const updateRes = response();
+  await update({ params: { id: recordId }, body: { status: "reviewed" }, user: { id: recordId } }, updateRes);
+  assert.equal(updateRes.statusCode, 503);
+  assert.doesNotMatch(JSON.stringify(updateRes.body), /private_table|SELECT secret|relation/);
 });
