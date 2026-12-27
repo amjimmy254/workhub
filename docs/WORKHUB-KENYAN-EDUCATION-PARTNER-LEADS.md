@@ -40,3 +40,21 @@
 - Collanet Africa affiliate programme: https://collanet.africa/affiliates/
 
 **Status:** Research only, not an endorsement or an assertion of partner approval. No outreach or account creation has occurred.
+
+
+## Additional institutional and employer-programme leads — checked 27 December 2026
+
+### ICT Authority and Smart Academy
+- ICT Authority publicly invites organisations to propose joint programmes, co-financing and technology collaborations aligned to Kenya's Digital Masterplan: https://icta.go.ke/partnerships.
+- Smart Academy lists free partner-backed training, subsidised citizen training and paid in-person programmes: https://www.smartacademy.go.ke/. Its partner-training directory identifies Technical University of Mombasa Enterprises Limited as a public university training partner based in Mombasa and covering Mombasa, Lamu and Kwale: https://www.smartacademy.go.ke/partner-training/.
+- Potential WORKHUB value: curated, accurate learner referrals; local training awareness; digital-safety and application-readiness content; and, only if ICTA is interested, a co-designed distribution or learner-support pilot. This is a prospect, not a relationship or approval. No outreach has been sent.
+
+### Inuka by Fuzu
+- Inuka is a free Fuzu-hosted programme for eligible young people in Kenya aged 18–35, offering practical learning, career guidance and matching to digital-ready work. It does not guarantee employment: https://inuka.fuzu.com/ and https://inuka.fuzu.com/terms.
+- The employer route is for organisations with genuine, safe, clearly paid digital-ready roles, subject to programme approval and the Fair Work Pledge: https://inuka.fuzu.com/employers and https://inuka.fuzu.com/fair-work-pledge.
+- Potential WORKHUB value now is as an official member resource. Employer participation is a later option only if WORKHUB has real paid vacancies or a properly authorised employer client; do not submit speculative roles or third-party offerwall tasks.
+
+## Recheck of commercial terms — 27 December 2026
+- Mzizi's official affiliate terms state 10% of eligible subscription fees actually received in the first 12 months of a referred school's subscription, paid within 30 days after the month-end of receipt. Referrals require the school's contact person's consent; no joining fee is charged: https://www.mzizi.co.ke/affiliate-terms.html.
+- Cloud School System's partner programme invites registered businesses or individuals with education-sector connections. It handles demos and onboarding; commission is described as attractive but the exact rate is not public, and earnings are not guaranteed: https://cloudschool.co.ke/partner-programme/.
+- Neither prospect is approved for WORKHUB. Confirm platform eligibility, attribution, tax, payout and data rules before any application. No outreach or account creation has occurred.
