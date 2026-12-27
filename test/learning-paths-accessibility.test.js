@@ -29,7 +29,8 @@ test("every learning path opens a course that exists in Member Academy", () => {
   const requestedCourses = [...html.matchAll(/href="\/\?workspace=academy&amp;course=([a-z-]+)"/g)].map(match => match[1]);
   assert.equal(requestedCourses.length, 6, "all six learning paths should have a Member Academy link");
   for (const requested of requestedCourses) {
+    assert.ok(publicCourseKeys.has(requested), `Learning path course "${requested}" must exist in the public Academy catalogue`);
     const resolved = courseMap[requested] || requested;
-    assert.ok(courseKeys.has(resolved), `Learning path course "${requested}" must resolve to an existing Academy course`);
+    assert.ok(memberCourseKeys.has(resolved), `Learning path course "${requested}" must resolve to a Member Academy course`);
   }
 });
