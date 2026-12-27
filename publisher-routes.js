@@ -57,7 +57,7 @@ function publisherPlacementIssueCodes(row,today=new Date().toISOString().slice(0
  if(["incentivized","both"].includes(row.traffic_policy))checks.push(["traffic_permission",row.traffic_permission_status==="approved"]);
  for(const [code,ok] of checks)if(!ok)issues.push(code);return issues;
 }
-function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,resolveTxt=dns.resolveTxt}){
+function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,resolveTxt=dns.resolveTxt,sendPartnerVerificationLink=async()=>{}}){
  const submitLimit=rateLimit({windowMs:60*60*1000,limit:4,standardHeaders:true,legacyHeaders:false,message:{error:"Too many applications from this connection. Please try again later."}});
  app.post("/api/publisher/applications",submitLimit,partnerAuth,async(req,res)=>{
   try{
@@ -99,10 +99,30 @@ function registerPublisherRoutes(app,{pool,auth,partnerAuth=auth,admin,json,reso
     "INSERT INTO publisher_applications(member_id,application_reference,publisher_name,contact_name,contact_email,contact_phone,property_type,website_url,app_store_url,platform_details,integration_method,traffic_sources,target_countries,monthly_visits_range,audience_description,placement_description,incentive_traffic,privacy_policy_url,ownership_confirmed) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,true)",
     [req.user.id,reference,publisherName,contactName,email,phone||null,propertyType,website||null,appStore||null,platformDetails,integrationMethod||null,traffic,countries,visits,audience,placement,incentive,privacy||null]
    );
-   return json(res,{reference,message:"Your publisher application has been linked to your WORKHUB account and received for manual review. This does not authorize campaign traffic."},201);
+   try{
+    await sendPartnerVerificationLink(req.user.id,email,"publisher");
+   }catch(e){
+    console.error("WORKHUB_PUBLISHER_ACCESS_EMAIL_FAILED",{code:e?.code||"UNKNOWN"});
+    return json(res,{applicationSaved:true,reference,emailDelivery:"failed",error:"Your application was saved, but WORKHUB could not send the secure dashboard access email. Please try again shortly or use the resend option in your Partner Dashboard."},503);
+   }
+   return json(res,{reference,emailDelivery:"sent",message:"Your publisher application has been received for manual review. A secure dashboard access link has been sent to your email. Campaign traffic is not authorized until separately approved."},201);
   }catch(e){
    console.error("WORKHUB_PUBLISHER_APPLICATION_FAILED",{code:e?.code||"UNKNOWN"});
    return json(res,{error:"We could not receive your application right now. Please try again later."},503);
+  }
+ });
+ app.post("/api/my/publisher-application/send-access-link",partnerAuth,async(req,res)=>{
+  try{
+   const memberId=req.user?.id,email=String(req.user?.email||"").trim().toLowerCase();
+   if(!memberId||!email)return json(res,{error:"Sign in with your verified WORKHUB account to request a dashboard link."},401);
+   const application=await pool.query("SELECT contact_email FROM publisher_applications WHERE member_id=$1 ORDER BY created_at DESC LIMIT 1",[memberId]);
+   if(!application.rowCount)return json(res,{error:"No publisher application is linked to this account."},404);
+   if(String(application.rows[0].contact_email||"").trim().toLowerCase()!==email)return json(res,{error:"The publisher application email does not match your signed-in account."},403);
+   await sendPartnerVerificationLink(memberId,email,"publisher");
+   return json(res,{message:"A fresh, single-use publisher dashboard access link has been sent to your email."});
+  }catch(e){
+   console.error("WORKHUB_PUBLISHER_ACCESS_RESEND_FAILED",{code:e?.code||"UNKNOWN"});
+   return json(res,{error:"The dashboard access email could not be sent. Please try again shortly."},503);
   }
  });
  app.post("/api/my/publisher-application/link",partnerAuth,async(req,res)=>{
