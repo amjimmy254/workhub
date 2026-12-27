@@ -1,0 +1,63 @@
+name: WORKHUB agent task
+description: Propose a bounded, evidence-backed task for WORKHUB automation or a coding agent.
+title: "[Agent task]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        WORKHUB repository tasks only. Do not include secrets, member personal data, production credentials, or payment information. Follow AGENTS.md and docs/AUTOPILOT-LEVEL5-ARCHITECTURE.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: Describe the current issue and why it matters.
+      placeholder: What is happening, and what should improve?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome
+      description: Give observable acceptance criteria.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Highest applicable risk
+      options:
+        - Green — docs, accessibility, non-sensitive UI, tests, read-only diagnostics
+        - Amber — auth, privacy, database, providers, eligibility, rewards, wallet, payments, withdrawals, legal, production configuration
+        - Red — money movement, secret exposure, security bypass, unapproved production-data access
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: List relevant files/areas and what must not change.
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation required
+      description: State tests, checks, accessibility checks, and evidence needed.
+      placeholder: npm test; syntax checks; manual verification steps...
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: This task does not require secrets, real member data, or production database access.
+          required: true
+        - label: I understand Amber work requires founder approval before merge or production effect.
+          required: true
+        - label: This task is only for the WORKHUB repository.
+          required: true
