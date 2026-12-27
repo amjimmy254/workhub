@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en-KE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Digital Portfolio Builder | WORKHUB Kenya</title>
+<meta name="description" content="Build a simple, honest digital portfolio from your skills and practice projects. Preview it and print or save it as a PDF with WORKHUB.">
+<link rel="canonical" href="https://workhub.co.ke/portfolio-builder.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#102B50">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free Digital Portfolio Builder | WORKHUB Kenya">
+<meta property="og:description" content="Turn your real skills and practice projects into a clear portfolio you can print or save as PDF.">
+<meta property="og:url" content="https://workhub.co.ke/portfolio-builder.html">
+<link rel="stylesheet" href="/professional-refresh.css">
+<style>
+:root{color-scheme:light;--navy:#102B50;--navy-2:#193D69;--orange:#F47735;--ink:#203247;--muted:#607487;--line:#DCE5ED;--surface:#fff;--canvas:#F3F6FA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}
+nav{width:min(1180px,100%);margin:auto;padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{font-weight:900;letter-spacing:.04em;color:var(--navy)!important;text-decoration:none}
+.brand span{color:var(--orange)!important}
+.navlinks{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.navlinks a{font-size:13px;font-weight:750;text-decoration:none;color:var(--navy)!important}
+main{width:min(1180px,100%);margin:auto;padding:38px 22px 64px}
+.eyebrow{color:#8F3D0C;font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+h1{color:var(--navy);font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-.045em;margin:9px 0 12px}
+.lead{max-width:760px;color:var(--muted);font-size:17px;margin:0 0 22px}
+.notice{padding:14px 17px;border:1px solid #DCE5ED;border-left:4px solid var(--orange);border-radius:12px;background:#fff;color:#42566A;font-size:13px;margin:18px 0 24px}
+.builder-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(17px,2.4vw,25px);box-shadow:0 9px 28px rgba(16,43,80,.055)}
+.panel h2{color:var(--navy);font-size:20px;margin:0 0 5px;letter-spacing:-.025em}
+.panel-intro{color:var(--muted);font-size:12px;margin:0 0 17px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px}
+label{display:block;min-width:0;margin:0 0 12px;color:#344B63;font-size:12px;font-weight:750}
+label.full{grid-column:1/-1}
+input,textarea,select{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid #C8D5E1;border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+textarea{min-height:88px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid rgba(244,119,53,.3);outline-offset:2px}
+.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:5px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 15px;border:1px solid var(--navy);border-radius:10px;background:var(--navy);color:#fff!important;font:inherit;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer}
+button.primary{background:var(--orange);border-color:var(--orange);color:var(--navy)!important}
+button.secondary{background:#fff;border-color:#D2DDE7;color:var(--navy)!important}
+.helper{min-height:20px;margin:9px 0 0;color:#315E4B;font-size:12px}
+.preview{min-height:580px;padding:clamp(20px,3vw,30px);border:1px solid #DCE5ED;border-radius:16px;background:#fff;box-shadow:0 9px 28px rgba(16,43,80,.055)}
+.preview-top{padding-bottom:18px;border-bottom:3px solid var(--orange)}
+.preview-name{margin:0;color:var(--navy);font-size:clamp(26px,3vw,36px);line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere}
+.preview-headline{margin:8px 0 0;color:#50667B;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+.preview-section{margin-top:20px}
+.preview-section h3{margin:0 0 8px;color:var(--navy);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.preview-section p{margin:0;color:#4D6276;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.skill-list{display:flex;gap:7px;flex-wrap:wrap}
+.skill-list span{padding:6px 9px;border:1px solid #DCE5ED;border-radius:999px;background:#F3F6FA;color:#284766;font-size:11px;font-weight:750}
+.project-title{font-size:16px!important;font-weight:800;color:#203247!important}
+.project-meta{font-size:11px!important;color:#718294!important;margin:4px 0 8px!important}
+.preview a{color:var(--navy)!important;font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.preview-contact{padding-top:14px;border-top:1px solid #E4EAF0}
+.empty-hint{color:#8A97A4!important;font-style:italic}
+footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:12px}
+footer .inner{width:min(1180px,100%);margin:auto;padding:18px 22px}
+@media(max-width:850px){.builder-layout{grid-template-columns:1fr}.preview{min-height:0}}
+@media(max-width:600px){nav,main{padding-left:15px;padding-right:15px}.navlinks{gap:10px}.navlinks a{font-size:11px}.fields{grid-template-columns:1fr}.panel,.preview{border-radius:13px}.preview{padding:19px}}
+@media print{
+ @page{size:A4;margin:16mm}
+ body{background:#fff!important;color:#203247!important}
+ header,.builder-intro,.builder-form,.preview-actions,footer{display:none!important}
+ main{width:auto!important;margin:0!important;padding:0!important}
+ .builder-layout{display:block!important}
+ .preview{min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ .preview-top{border-bottom:2px solid #F47735}
+ .preview-section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header><nav><a class="brand" href="/">WORK<span>HUB</span></a><div class="navlinks"><a href="/resources.html">Learning resources</a><a href="/learning-paths.html">Learning paths</a><a href="/opportunities.html">Opportunities</a><a href="/academy.html">Academy</a></div></nav></header>
+<main>
+<section class="builder-intro">
+ <div class="eyebrow">Practical career tool · Free portfolio builder</div>
+ <h1>Show what you can do.</h1>
+ <p class="lead">Turn your real skills and practice projects into a clear, professional portfolio. Start with one project, preview your profile, then print or save it as a PDF.</p>
+ <div class="notice"><strong>Privacy and honesty:</strong> Your entries stay in this browser page and are not sent to WORKHUB or saved to an account. Only include information and work samples you are comfortable sharing. Label practice projects clearly. Never invent clients, qualifications, testimonials or results, and never publish passwords, identity documents or private client information.</div>
+</section>
+<div class="builder-layout">
+ <section class="panel builder-form" aria-labelledby="form-title">
+  <h2 id="form-title">Build your portfolio</h2>
+  <p class="panel-intro">You can leave optional fields blank and improve your portfolio later.</p>
+  <form id="portfolioForm">
+   <div class="fields">
+    <label>Your display name<input name="name" maxlength="90" placeholder="Name you are comfortable sharing" autocomplete="name"></label>
+    <label>Professional headline<input name="headline" maxlength="120" placeholder="e.g. Junior designer building practical projects"></label>
+    <label class="full">About you<textarea name="about" maxlength="900" placeholder="Briefly describe what you are learning, the work you want to practise and what you can genuinely contribute."></textarea></label>
+    <label class="full">Skills (separate with commas)<input name="skills" maxlength="500" placeholder="e.g. Canva, document formatting, online research"></label>
+    <label>Project title<input name="projectTitle" maxlength="120" placeholder="e.g. Practice study tracker"></label>
+    <label>Project type<select name="projectType"><option value="Practice project">Practice project</option><option value="School project">School project</option><option value="Volunteer work">Volunteer work</option><option value="Client work (with permission)">Client work (with permission)</option></select></label>
+    <label class="full">What was the project about?<textarea name="projectDescription" maxlength="900" placeholder="Describe the task, problem or purpose."></textarea></label>
+    <label class="full">What did you personally do?<textarea name="contribution" maxlength="900" placeholder="Describe your own contribution, tools and methods."></textarea></label>
+    <label>Project link (optional)<input name="projectUrl" type="url" maxlength="500" placeholder="https://..."></label>
+    <label>Professional contact (optional)<input name="contact" type="email" maxlength="254" placeholder="A dedicated email address"></label>
+   </div>
+   <div class="actions"><button type="button" class="secondary" id="clearPortfolio">Clear form</button><button type="button" class="primary" id="printPortfolio">Print / Save PDF</button><button type="button" id="copyPortfolio">Copy portfolio text</button></div>
+   <p id="portfolioStatus" class="helper" role="status" aria-live="polite"></p>
+  </form>
+ </section>
+ <section class="preview" aria-labelledby="preview-heading">
+  <div class="preview-top"><h2 id="preview-heading" class="preview-name">Your name</h2><p id="previewHeadline" class="preview-headline">Your professional headline</p></div>
+  <section class="preview-section"><h3>Profile</h3><p id="previewAbout" class="empty-hint">Add a short introduction about your skills and goals.</p></section>
+  <section class="preview-section"><h3>Skills</h3><div id="previewSkills" class="skill-list"><span>Skills you can demonstrate</span></div></section>
+  <section class="preview-section"><h3>Selected project</h3><p id="previewProjectTitle" class="project-title empty-hint">Your project title</p><p id="previewProjectMeta" class="project-meta">Practice project</p><p id="previewProjectDescription" class="empty-hint">Describe what the project was about.</p><p id="previewContribution" class="empty-hint" style="margin-top:8px">Explain what you personally did.</p><p id="previewProjectLink" style="margin-top:8px"></p></section>
+  <section class="preview-section preview-contact"><h3>Contact</h3><p id="previewContact" class="empty-hint">Add a professional email if you choose to share one.</p></section>
+ </section>
+</div>
+</main>
+<footer><div class="inner">WORKHUB helps people build practical skills and assess genuine digital opportunities. A portfolio can show evidence of learning, but it does not guarantee work or income.</div></footer>
+<script>
+"use strict";
+const form=document.getElementById("portfolioForm");
+const statusNode=document.getElementById("portfolioStatus");
+const $=id=>document.getElementById(id);
+const clean=value=>String(value||"").trim();
+const escapeHtml=value=>clean(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function portfolioData(){const f=Object.fromEntries(new FormData(form));return Object.fromEntries(Object.entries(f).map(([k,v])=>[k,clean(v)]));}
+function safeUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)&&!u.username&&!u.password?u.toString():null;}catch{return null;}}
+function updatePreview(){
+ const d=portfolioData();
+ $("preview-heading").textContent=d.name||"Your name";
+ $("previewHeadline").textContent=d.headline||"Your professional headline";
+ $("previewAbout").textContent=d.about||"Add a short introduction about your skills and goals.";
+ $("previewAbout").classList.toggle("empty-hint",!d.about);
+ const skills=d.skills.split(",").map(x=>x.trim()).filter(Boolean).slice(0,24);
+ $("previewSkills").innerHTML=skills.length?skills.map(x=>"<span>"+escapeHtml(x)+"</span>").join(""):'<span>Skills you can demonstrate</span>';
+ $("previewProjectTitle").textContent=d.projectTitle||"Your project title";
+ $("previewProjectTitle").classList.toggle("empty-hint",!d.projectTitle);
+ $("previewProjectMeta").textContent=d.projectType;
+ $("previewProjectDescription").textContent=d.projectDescription||"Describe what the project was about.";
+ $("previewProjectDescription").classList.toggle("empty-hint",!d.projectDescription);
+ $("previewContribution").textContent=d.contribution||"Explain what you personally did.";
+ $("previewContribution").classList.toggle("empty-hint",!d.contribution);
+ const projectUrl=safeUrl(d.projectUrl);
+ $("previewProjectLink").replaceChildren();
+ if(projectUrl){const a=document.createElement("a");a.href=projectUrl;a.target="_blank";a.rel="noopener noreferrer";a.textContent="View project sample";$("previewProjectLink").append(a);}
+ $("previewContact").textContent=d.contact||"Add a professional email if you choose to share one.";
+ $("previewContact").classList.toggle("empty-hint",!d.contact);
+}
+function portfolioText(){
+ const d=portfolioData();
+ return [d.name||"Your name",d.headline,"PROFILE",d.about,"SKILLS",d.skills,"SELECTED PROJECT",d.projectTitle,d.projectType,d.projectDescription,"MY CONTRIBUTION",d.contribution,"PROJECT LINK",d.projectUrl,"CONTACT",d.contact].filter(Boolean).join("\n");
+}
+form.addEventListener("input",updatePreview);
+$("printPortfolio").addEventListener("click",()=>{updatePreview();window.print();});
+$("clearPortfolio").addEventListener("click",()=>{form.reset();updatePreview();statusNode.textContent="The form has been cleared. Nothing was saved.";});
+$("copyPortfolio").addEventListener("click",async()=>{
+ const text=portfolioText();if(!text.trim()){statusNode.textContent="Add some details before copying your portfolio.";return;}
+ try{await navigator.clipboard.writeText(text);statusNode.textContent="Portfolio text copied. Paste it into a document or profile when ready.";}
+ catch{statusNode.textContent="Copy is unavailable in this browser. You can still use Print / Save PDF.";}
+});
+updatePreview();
+</script>
+</body>
+</html>
