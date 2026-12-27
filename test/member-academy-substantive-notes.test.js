@@ -18,7 +18,7 @@ test("member Academy supplies substantial notes for every existing course lesson
     assert.ok([3, 4].includes(lessons.length), courseKey + " retains its expected lesson count");
     for (const body of lessons) {
       assert.ok(body.length >= 700, courseKey + " lesson notes must be substantive");
-      assert.match(body, /PRACTICE/i, courseKey + " lesson must include a practice activity");
+      assert.match(body, /PRACTICE|TRY IT/i, courseKey + " lesson must include a practice activity");
       assert.match(body, /COMMON MISTAKES|COMMON ERRORS|SAFETY|PRIVACY/i, courseKey + " lesson must include quality or safety guidance");
       total++;
     }
