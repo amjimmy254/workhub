@@ -106,7 +106,8 @@ test("status transaction rolls back if audit event insert fails", async () => {
   const route = harness({ txImpl: tx })["PATCH /api/owner/partnership-outreach/:id/status"];
   const res = response();
   await route({ params: { id: recordId }, body: { status: "sent_by_founder", confirmedByFounder: true }, user: { id: recordId } }, res);
-  assert.equal(res.statusCode, 400);
+  assert.equal(res.statusCode, 503);
+  assert.doesNotMatch(JSON.stringify(res.body), /audit failed/);
   assert.ok(calls.includes("ROLLBACK"));
 });
 
