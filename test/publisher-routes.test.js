@@ -63,7 +63,7 @@ test("publisher application sends a secure dashboard access email after saving",
  assert.deepEqual(sent,[{id:"member-1",email:"publisher@example.com",kind:"publisher"}]);
 });
 test("publisher application reports saved state when dashboard email delivery fails",async()=>{
- const pool={query:async(sql)=>sql.startsWith("SELECT 1")?{rowCount:0,rows:[]}:{rowCount:1,rows:[]};};
+ const pool={query:async(sql)=>sql.startsWith("SELECT 1")?{rowCount:0,rows:[]}:{rowCount:1,rows:[]}};
  const handler=harness(pool,undefined,async()=>{throw Error("mail unavailable");})["POST /api/publisher/applications"].at(-1),res=response();
  await handler({body:validBody(),user:{id:"member-1",email:"publisher@example.com"},get:()=>undefined},res);
  assert.equal(res.statusCode,503);assert.equal(res.body.applicationSaved,true);assert.equal(res.body.emailDelivery,"failed");
