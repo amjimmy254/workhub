@@ -41,9 +41,14 @@ button.addEventListener("click",async()=>{
   localStorage.setItem("workhub_token",result.token);
   show("Email verified. Opening your dedicated workspace…","success");
   button.textContent="Opening your dashboard…";
-  const publisherCheck=await fetch("/api/my/publisher-application",{headers:{Authorization:"Bearer "+result.token},credentials:"same-origin"});
+  const authHeaders={Authorization:"Bearer "+result.token};
+  const [publisherCheck,advertiserCheck]=await Promise.all([
+   fetch("/api/my/publisher-application",{headers:authHeaders,credentials:"same-origin"}),
+   fetch("/api/my/advertiser-workspace",{headers:authHeaders,credentials:"same-origin"})
+  ]);
   const publisherData=publisherCheck.ok?await publisherCheck.json().catch(()=>({})):({});
-  const destination=publisherData.application?"/publisher-dashboard.html":"/partner-dashboard.html";
+  const advertiserData=advertiserCheck.ok?await advertiserCheck.json().catch(()=>({})):({});
+  const destination=publisherData.application?"/publisher-dashboard.html":advertiserData.request?"/advertiser-dashboard.html":"/partner-dashboard.html";
   setTimeout(()=>{location.replace(destination);},700);
  }catch(error){show(error.message||"Email verification failed. Please try again.","error");button.disabled=false;}
 });
