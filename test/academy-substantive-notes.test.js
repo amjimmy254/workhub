@@ -22,7 +22,7 @@ test("every public Academy course contains three substantive lesson note section
 });
 
 test("public Academy offers an optional offline notes download and print-to-PDF path", () => {
-  assert.equal((academy.match(/data-download-notes/g) || []).length, 8);
+  assert.equal((academy.match(/<button[^>]*data-download-notes/g) || []).length, 8);
   assert.match(academy, /Download lesson notes/);
   assert.match(academy, /Print \/ Save as PDF/);
   assert.match(academy, /role="status" aria-live="polite"/);
