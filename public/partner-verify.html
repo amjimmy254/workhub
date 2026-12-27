@@ -18,7 +18,7 @@ button,a.action{display:inline-flex;justify-content:center;align-items:center;wi
 </head>
 <body>
 <main>
-<div class="mark" aria-hidden="true">W</div><div class="brand">WORKHUB PARTNER CENTRE</div>
+<div class="mark" aria-hidden="true">W</div><div class="brand">WORKHUB PARTNER ACCESS</div>
 <h1>Verify your email and open your dashboard</h1>
 <p>Confirm that you own the email address used for your publisher or advertiser application. This secure link can only be used once and expires after 20 minutes.</p>
 <div id="status" class="status" role="status" aria-live="polite">Select the button below to verify your email and continue.</div>
@@ -39,9 +39,12 @@ button.addEventListener("click",async()=>{
   const result=await response.json().catch(()=>({error:"The server returned an unreadable response."}));
   if(!response.ok)throw new Error(result.error||"Email verification failed.");
   localStorage.setItem("workhub_token",result.token);
-  show("Email verified. Opening your Partner Centre…","success");
+  show("Email verified. Opening your dedicated workspace…","success");
   button.textContent="Opening your dashboard…";
-  setTimeout(()=>{location.replace("/partner-dashboard.html");},700);
+  const publisherCheck=await fetch("/api/my/publisher-application",{headers:{Authorization:"Bearer "+result.token},credentials:"same-origin"});
+  const publisherData=publisherCheck.ok?await publisherCheck.json().catch(()=>({})):({});
+  const destination=publisherData.application?"/publisher-dashboard.html":"/partner-dashboard.html";
+  setTimeout(()=>{location.replace(destination);},700);
  }catch(error){show(error.message||"Email verification failed. Please try again.","error");button.disabled=false;}
 });
 </script>
