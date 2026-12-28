@@ -295,7 +295,7 @@ test("Torox reconciliation recovers reserve once, allocates gross settlement and
  const settlementAllocation=h.calls.find(x=>x.q.includes("UPDATE provider_settlements"));
  assert.equal(settlementAllocation.params[0],260);
  const reserveRecovery=h.calls.find(x=>x.q.includes("UPDATE torox_advance_reserve"));
- assert.match(reserveRecovery.q,/funded_balance_kes=funded_balance_kes\+\$1/);
+ assert.doesNotMatch(reserveRecovery.q,/funded_balance_kes=funded_balance_kes\+/);
  assert.match(reserveRecovery.q,/outstanding_advances_kes=outstanding_advances_kes-\$1/);
  assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO hubstar_pool_ledger")));
  assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO torox_advance_ledger")));
