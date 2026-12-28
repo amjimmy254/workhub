@@ -50,7 +50,7 @@ async function ensureToroxAdvanceSchema(pool) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS torox_advance_ledger (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      entry_type text NOT NULL CHECK (entry_type IN ('reserve_funding','advance_reservation','advance_recovery','advance_release','reversal_loss')),
+      entry_type text NOT NULL CHECK (entry_type IN ('reserve_funding','advance_reservation','advance_credit','advance_recovery','advance_release','reversal_loss')),
       amount_kes bigint NOT NULL CHECK (amount_kes > 0),
       advance_id uuid REFERENCES torox_member_advances(id) ON DELETE RESTRICT,
       reference text NOT NULL UNIQUE,
@@ -61,6 +61,8 @@ async function ensureToroxAdvanceSchema(pool) {
              (entry_type<>'reserve_funding' AND advance_id IS NOT NULL))
     )
   `);
+  await pool.query("ALTER TABLE torox_advance_ledger DROP CONSTRAINT IF EXISTS torox_advance_ledger_entry_type_check");
+  await pool.query("ALTER TABLE torox_advance_ledger ADD CONSTRAINT torox_advance_ledger_entry_type_check CHECK(entry_type IN ('reserve_funding','advance_reservation','advance_credit','advance_recovery','advance_release','reversal_loss'))");
   await pool.query("ALTER TABLE torox_advance_ledger ADD COLUMN IF NOT EXISTS source_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS torox_advance_ledger_source_fund_once_idx ON torox_advance_ledger(source_fund_id) WHERE source_fund_id IS NOT NULL");
   await pool.query("CREATE INDEX IF NOT EXISTS torox_advance_ledger_created_idx ON torox_advance_ledger(created_at DESC)");
@@ -223,7 +225,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         await ledger(db, { memberId: advance.member_id, walletId: wallet.id, bucket: "earnings", type: "provider_task_reward", amount, balance: nextBalance, reference, description: "Approved Torox advance: " + (lead.provider_transaction_id || advance.provider_lead_id) });
         const updated = await db.query("UPDATE torox_member_advances SET status='credited',wallet_transaction_reference=$1,credited_at=now(),updated_at=now() WHERE id=$2 AND status='reserved' RETURNING id,member_id,provider_lead_id,amount_kes,status,wallet_transaction_reference,credited_at", [reference, advance.id]);
         if (!updated.rowCount) throw Object.assign(new Error("Advance status changed. No credit was completed."), { status: 409 });
-        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_reservation',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-CREDIT:" + advance.id, JSON.stringify({ walletReference: reference, creditedBy: req.user.id })]);
+        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_credit',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-CREDIT:" + advance.id, JSON.stringify({ walletReference: reference, creditedBy: req.user.id })]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_credited','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, walletReference: reference })]);
         return { alreadyCredited: false, advance: updated.rows[0] };
       });

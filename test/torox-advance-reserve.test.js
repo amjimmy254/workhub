@@ -36,7 +36,7 @@ test("Torox advance schema creates constrained reserve, advance and evidence led
 
   await ensureToroxAdvanceSchema(pool);
 
-  assert.equal(statements.length, 8);
+  assert.equal(statements.length, 10);
   assert.match(statements[0], /CREATE TABLE IF NOT EXISTS torox_advance_reserve/);
   assert.match(statements[0], /outstanding_advances_kes <= funded_balance_kes/);
   assert.match(statements[1], /INSERT INTO torox_advance_reserve/);
