@@ -31,7 +31,7 @@ function verifyToroxPostback({ offerId, userId, signature, placementKey }) {
 
 function parseToroxPostback(query, config) {
   const q = query || {};
-  const transactionId = String(q.id || "").trim();
+  const transactionId = String(q.id || q.conversion_id || "").trim();
   const offerId = String(q.oid || "").trim();
   const userId = String(q.user_id || "").trim();
   const amountText = String(q.amount ?? "").trim();
@@ -47,7 +47,7 @@ function parseToroxPostback(query, config) {
       !/^-?\d+(?:\.\d+)?$/.test(amountText) ||
       !/^-?\d+(?:\.\d+)?$/.test(payoutText) ||
       !Number.isFinite(amount) || !Number.isFinite(payoutUsd) ||
-      amount === 0 || payoutUsd === 0 || Math.sign(amount) !== Math.sign(payoutUsd) ||
+      amount === 0 || payoutUsd === 0 ||
       Math.abs(amount) > 1000000000 || Math.abs(payoutUsd) > 1000000 ||
       currencyName.toUpperCase() !== config.currencyName.toUpperCase()) {
     throw new Error("Invalid Torox postback parameters.");
@@ -155,6 +155,9 @@ function registerTorox(app, { pool, auth, tx }) {
   });
 
   app.get("/api/providers/torox/postback", async (req, res) => {
+    const allowedIps = String(process.env.TOROX_POSTBACK_IP_ALLOWLIST || "44.212.211.226").split(",").map(value => value.trim()).filter(Boolean);
+    const requestIp = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+    if (!allowedIps.includes(requestIp)) return res.status(403).type("text").send("0");
     const c = toroxConfig();
     if (!c.placementKey) return res.status(503).type("text").send("0");
     let event;
