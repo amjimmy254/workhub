@@ -195,17 +195,18 @@ test("reconciliation and reversal review routes are registered", () => {
 });
 
 
-test("Torox reconciliation requires an exact converted settlement transaction reference", () => {
- const {validateToroxSettlementMatch}=require("../torox-advance-reserve");
+test("Torox settlement validation accepts provider batch settlements and separately verifies lead evidence", () => {
+ const {validateToroxSettlementMatch,validateToroxTransactionEvidence}=require("../torox-advance-reserve");
  const lead={provider:"torox",status:"provider_confirmed",provider_transaction_id:"TOROX-TX-123"};
- const base={provider_name:"Torox",status:"converted",business_fund_id:"fund-1",provider_reference:"TOROX-TX-123"};
+ const base={provider_name:"Torox",status:"converted",business_fund_id:"fund-1",provider_reference:"BATCH-SETTLEMENT-01"};
  assert.equal(validateToroxSettlementMatch(lead,base),true);
- assert.equal(validateToroxSettlementMatch(lead,{...base,provider_reference:"OTHER-TX"}),false);
  assert.equal(validateToroxSettlementMatch(lead,{...base,status:"received"}),false);
  assert.equal(validateToroxSettlementMatch(lead,{...base,business_fund_id:null}),false);
  assert.equal(validateToroxSettlementMatch(lead,{...base,provider_name:"Other"}),false);
  assert.equal(validateToroxSettlementMatch({...lead,provider:"other"},base),false);
- assert.equal(validateToroxSettlementMatch({...lead,provider_transaction_id:""},base),false);
+ assert.equal(validateToroxTransactionEvidence(lead,"TOROX-TX-123","BANK-STATEMENT-123"),true);
+ assert.equal(validateToroxTransactionEvidence(lead,"OTHER-TX","BANK-STATEMENT-123"),false);
+ assert.equal(validateToroxTransactionEvidence(lead,"TOROX-TX-123","short"),false);
 });
 
 
@@ -278,14 +279,14 @@ function makeReconcileHarness(overrides = {}) {
 
 test("Torox reconciliation rejects insufficient converted settlement funds before any financial write", async () => {
  const h=makeReconcileHarness({settlement:{id:"123e4567-e89b-12d3-a456-426614174022",provider_name:"Torox",provider_reference:"TX-EXACT-1",status:"converted",business_fund_id:"123e4567-e89b-12d3-a456-426614174023",kes_amount:200,allocated_kes:0}});
- const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId},user:{id:"admin-1"}},res);
+ const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId,providerTransactionReference:"TX-EXACT-1",evidenceReference:"TOROX-EVIDENCE-123"},user:{id:"admin-1"}},res);
  assert.equal(res.status,409);assert.match(res.body.error,/insufficient unallocated KSh/);
  assert.equal(h.calls.some(x=>x.q.startsWith("UPDATE ")||x.q.startsWith("INSERT ")),false);
 });
 
 test("Torox reconciliation recovers reserve once, allocates gross settlement and does not credit wallet twice", async () => {
  const h=makeReconcileHarness();
- const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId,evidenceReference:"TOROX-SETTLEMENT-REF"},user:{id:"admin-1"}},res);
+ const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId,providerTransactionReference:"TX-EXACT-1",evidenceReference:"TOROX-SETTLEMENT-REF"},user:{id:"admin-1"}},res);
  assert.equal(res.status,200);assert.equal(res.body.advance.status,"recovered");
  const fundDebit=h.calls.find(x=>x.q.includes("UPDATE business_funds"));
  assert.equal(fundDebit.params[0],134);
@@ -294,5 +295,6 @@ test("Torox reconciliation recovers reserve once, allocates gross settlement and
  assert.ok(h.calls.some(x=>x.q.includes("UPDATE torox_advance_reserve")));
  assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO hubstar_pool_ledger")));
  assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO torox_advance_ledger")));
+ assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO torox_settlement_allocations")));
  assert.equal(h.calls.some(x=>x.q.includes("UPDATE wallets")),false);
 });

@@ -5,10 +5,16 @@ const MAX_MEMBER_ADVANCE_KES = 500;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validateToroxSettlementMatch(lead, settlement) {
-  if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed") return false;
-  if (!settlement || settlement.status !== "converted" || !settlement.business_fund_id || !/torox/i.test(String(settlement.provider_name || ""))) return false;
-  return String(settlement.provider_reference || "").trim() === String(lead.provider_transaction_id || "").trim() &&
-    Boolean(String(lead.provider_transaction_id || "").trim());
+  return Boolean(lead && lead.provider === "torox" && lead.status === "provider_confirmed" &&
+    settlement && settlement.status === "converted" && settlement.business_fund_id &&
+    /torox/i.test(String(settlement.provider_name || "")));
+}
+
+function validateToroxTransactionEvidence(lead, submittedReference, evidenceReference) {
+  const expected = String(lead?.provider_transaction_id || "").trim();
+  const submitted = String(submittedReference || "").trim();
+  const evidence = String(evidenceReference || "").trim();
+  return Boolean(expected && submitted === expected && evidence.length >= 8 && evidence.length <= 180);
 }
 
 function validateReserveFunding(input = {}) {
@@ -79,6 +85,18 @@ async function ensureToroxAdvanceSchema(pool) {
   await pool.query("ALTER TABLE torox_advance_ledger ADD COLUMN IF NOT EXISTS source_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS torox_advance_ledger_source_fund_once_idx ON torox_advance_ledger(source_fund_id) WHERE source_fund_id IS NOT NULL");
   await pool.query("CREATE INDEX IF NOT EXISTS torox_advance_ledger_created_idx ON torox_advance_ledger(created_at DESC)");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS torox_settlement_allocations (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      provider_lead_id uuid NOT NULL UNIQUE REFERENCES provider_leads(id) ON DELETE RESTRICT,
+      settlement_id uuid NOT NULL REFERENCES provider_settlements(id) ON DELETE RESTRICT,
+      provider_transaction_id text NOT NULL UNIQUE,
+      evidence_reference text NOT NULL CHECK(length(evidence_reference) BETWEEN 8 AND 180),
+      recorded_by uuid REFERENCES members(id) ON DELETE SET NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS torox_settlement_allocations_settlement_idx ON torox_settlement_allocations(settlement_id,created_at DESC)");
 }
 
 function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger }) {
@@ -264,7 +282,12 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         const lead = (await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
         if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed" || lead.member_id !== advance.member_id) throw Object.assign(new Error("Torox lead is not eligible for settlement reconciliation."), { status: 409 });
         const settlement = (await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE", [settlementId])).rows[0];
-        if (!validateToroxSettlementMatch(lead, settlement)) throw Object.assign(new Error("Settlement must be converted, linked to a verified KSh fund, labelled Torox, and match this exact provider transaction reference."), { status: 409 });
+        if (!validateToroxSettlementMatch(lead, settlement)) throw Object.assign(new Error("Settlement must be converted, linked to a verified KSh fund and labelled Torox."), { status: 409 });
+        const providerTransactionReference = String(req.body?.providerTransactionReference || "").trim();
+        const evidenceReference = String(req.body?.evidenceReference || "").trim();
+        if (!validateToroxTransactionEvidence(lead, providerTransactionReference, evidenceReference)) throw Object.assign(new Error("Enter the exact Torox transaction ID and an evidence reference (8–180 characters) confirming it belongs to this settlement."), { status: 409 });
+        const existingAllocation = await db.query("SELECT id FROM torox_settlement_allocations WHERE provider_lead_id=$1 OR provider_transaction_id=$2", [lead.id, lead.provider_transaction_id]);
+        if (existingAllocation.rowCount) throw Object.assign(new Error("This Torox transaction has already been allocated to a settlement."), { status: 409 });
         const amount = Number(advance.amount_kes);
         const settings = (await db.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true FOR SHARE")).rows[0];
         const rate = Number(settings?.provider_kes_per_usd ?? 130);
@@ -289,10 +312,11 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
         const updated = await db.query("UPDATE torox_member_advances SET status='recovered',recovery_settlement_id=$1,recovered_at=now(),updated_at=now() WHERE id=$2 AND status='credited' RETURNING id,member_id,provider_lead_id,amount_kes,status,recovery_settlement_id,recovered_at", [settlement.id, advance.id]);
         if (!updated.rowCount) throw Object.assign(new Error("Advance changed during reconciliation."), { status: 409 });
+        await db.query("INSERT INTO torox_settlement_allocations(provider_lead_id,settlement_id,provider_transaction_id,evidence_reference,recorded_by) VALUES($1,$2,$3,$4,$5)", [lead.id, settlement.id, lead.provider_transaction_id, evidenceReference, req.user.id]);
         if (hubstarContribution > 0) await db.query("INSERT INTO hubstar_pool_ledger(entry_type,amount_kes,provider_lead_id,business_fund_id,reference,details) VALUES('commission_contribution',$1,$2,$3,$4,$5::jsonb)", [hubstarContribution, lead.id, fund.id, "hubstar-contribution:" + lead.id, JSON.stringify({ settlementId: settlement.id, ownerShareKes, allocationPercent: 10, reconciledAdvance: true })]);
         const paidLead = await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),provider_kes_per_usd=$5,member_share_percent=$6,owner_share_percent=$7,owner_share_kes=$8,updated_at=now() WHERE id=$9 AND status='provider_confirmed' RETURNING id", [reward, fund.id, settlement.id, req.user.id, rate, memberShare, ownerShare, ownerShareKes, lead.id]);
         if (!paidLead.rowCount) throw Object.assign(new Error("Provider lead changed during reconciliation; transaction rolled back."), { status: 409 });
-        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,evidence_reference,details) VALUES('advance_recovery',$1,$2,$3,$4,$5::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RECOVERY:" + advance.id, String(req.body?.evidenceReference || "").slice(0,180) || null, JSON.stringify({ settlementId: settlement.id, businessFundId: fund.id, reconciledBy: req.user.id, grossKes, memberRewardKes: reward, ownerShareKes, hubstarContributionKes: hubstarContribution, kesPerUsd: rate })]);
+        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,evidence_reference,details) VALUES('advance_recovery',$1,$2,$3,$4,$5::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RECOVERY:" + advance.id, evidenceReference, JSON.stringify({ settlementId: settlement.id, businessFundId: fund.id, reconciledBy: req.user.id, grossKes, memberRewardKes: reward, ownerShareKes, hubstarContributionKes: hubstarContribution, kesPerUsd: rate })]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_recovered','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, grossKes, ownerShareKes, hubstarContributionKes: hubstarContribution, settlementId: settlement.id, fundId: fund.id })]);
         return { alreadyRecovered: false, advance: updated.rows[0] };
       });
@@ -341,5 +365,6 @@ module.exports = {
   registerToroxAdvanceAdmin,
   validateReserveFunding,
   validateToroxSettlementMatch,
+  validateToroxTransactionEvidence,
   MAX_MEMBER_ADVANCE_KES
 };
