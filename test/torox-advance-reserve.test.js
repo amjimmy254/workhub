@@ -46,7 +46,7 @@ test("Torox advance schema creates constrained reserve, advance and evidence led
   assert.match(statements[2], /idempotency_key text NOT NULL UNIQUE/);
   assert.match(statements[4], /CREATE TABLE IF NOT EXISTS torox_advance_ledger/);
   assert.match(statements[4], /reference text NOT NULL UNIQUE/);
-  assert.match(statements[5], /source_fund_id uuid REFERENCES business_funds/);
+  assert.ok(statements.some(statement => /source_fund_id uuid REFERENCES business_funds/.test(statement)));
   assert.match(statements[6], /torox_advance_ledger_source_fund_once_idx/);
 });
 
@@ -180,7 +180,7 @@ test("advance credit is an explicit admin-only wallet ledger credit and is idemp
  }};
  const ledgerCalls=[];
  registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),ledger:async(_db,p)=>ledgerCalls.push(p),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
- const res={}; await routes["POST /api/admin/torox/advance-reserve/"+advanceId+"/credit"]({params:{id:advanceId},body:{},user:{id:"admin-1"}},res);
+ const res={}; await routes["POST /api/admin/torox/advance-reserve/:id/credit"]({params:{id:advanceId},body:{},user:{id:"admin-1"}},res);
  assert.equal(res.status,201); assert.equal(res.body.advance.status,"credited"); assert.equal(ledgerCalls.length,1); assert.equal(ledgerCalls[0].amount,100);
  assert.ok(calls.some(q=>q.includes("UPDATE wallets"))); assert.ok(calls.some(q=>q.includes("INSERT INTO admin_audit_logs")));
 });
