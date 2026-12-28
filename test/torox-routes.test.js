@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { toroxConfig, verifyToroxPostback, parseToroxPostback } = require("./torox-routes");
+const { toroxConfig, verifyToroxPostback, parseToroxPostback } = require("../torox-routes");
 
 const key = "test-placement-secret";
 const uid = "123e4567-e89b-12d3-a456-426614174000";
