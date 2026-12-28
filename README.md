@@ -173,3 +173,26 @@ Set the TimeWall placement URL with plain query parameter names and the required
 Set the server-side Render environment variable `TIMEWALL_SECRET_KEY` to the placement Secret Key. Never put this key in browser code or GitHub. The callback validates TimeWall's HMAC-SHA256 signature using the endpoint URL plus all decoded query parameters except `signature`, sorted by parameter name, and uses a constant-time comparison. Requests are restricted to TimeWall's published source IPs: `18.156.132.55`, `51.81.120.73`, and `142.111.248.18`.
 
 Conversion callbacks enter Admin > External provider approvals. Hold and hold-cancelled callbacks are retained as non-payable states; chargebacks/reversals are marked reversed (or flagged if already paid). Transaction IDs are deduplicated. TimeWall notifications do not automatically credit a member: the admin must approve a verified conversion against an actual owner-funded KES balance, following the existing provider approval workflow.
+
+
+## Torox publisher integration (feature-gated)
+
+WORKHUB has a server-side Torox Offerwall adapter. It remains unavailable until the Torox placement is created, Torox has approved the actual WORKHUB placement and cash-redemption model, and the following WORKHUB-specific credentials and approval flags are configured in Render:
+
+- `TOROX_PLACEMENT_ID` — the App Placement ID (not the publisher account ID).
+- `TOROX_APP_TOKEN` — Torox App Key; server-side only.
+- `TOROX_PLACEMENT_KEY` — the placement secret used to validate postback signatures; server-side only.
+- `TOROX_CURRENCY_NAME=KES`
+- `WORKHUB_TOROX_APPROVED=true` only after Torox approves the actual property, traffic and incentive/reward model.
+- `WORKHUB_TOROX_CASH_REDEMPTION_APPROVED=true` only after Torox confirms KES cash redemption is allowed for this placement.
+- `WORKHUB_TOROX_ENABLED=true` only after end-to-end tests and the above approvals.
+
+The authenticated member session endpoint is `POST /api/my/torox/session`; it asks Torox to create a one-time hosted-wall URL using the authenticated WORKHUB member ID. The Torox postback endpoint is:
+
+`https://workhub.co.ke/api/providers/torox/postback`
+
+Torox minimal postbacks are verified with the documented MD5 signature `md5(oid + "-" + user_id + "-" + placement_key)`. Valid positive conversions are recorded as `provider_confirmed` leads and enter the existing provider settlement and owner-funded approval workflow; they do not directly credit a wallet. Duplicate callbacks are idempotent. Negative callbacks are recorded as reversals and matched to an original lead only when the match is unambiguous; no automatic wallet debit occurs. Ambiguous or unmatched reversals remain in the audit event table for manual reconciliation.
+
+Torox's currency amount is already the final member reward amount after the platform share. The placement multiplier must equal the chosen gross KES-per-USD rate multiplied by the approved member share. For example, only if a 70% member / 30% platform split and KSh 130 gross planning rate are both confirmed, the multiplier is KSh 91 per USD (130 × 70%), not 130. WORKHUB code currently has a 43% member / 57% owner fallback when no finance setting is stored, so do not assume 70/30: verify the live finance settings and the agreed split before saving the placement. The existing admin settlement workflow uses the provider's USD payout for gross KES settlement allocation and the Torox-reported KES amount as the final member reward; the member share is not applied twice.
+
+Never use the publisher account ID as the placement ID. Never put the App Key or placement secret in frontend code, query links, screenshots, or Git. Do not enable the integration before Torox confirms that WORKHUB's actual member incentives and cash-redemption model are approved.
