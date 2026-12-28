@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const net = require("node:net");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -12,6 +13,14 @@ function toroxConfig(env = process.env) {
       env.WORKHUB_TOROX_APPROVED === "true" &&
       env.WORKHUB_TOROX_CASH_REDEMPTION_APPROVED === "true"
   };
+}
+
+function getToroxRequestIp(req) {
+  // Render places the originating client address first in X-Forwarded-For.
+  // The postback signature is still mandatory, so this IP check is defense in depth.
+  const forwarded = String(req?.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
+  const candidate = (forwarded || req?.ip || req?.socket?.remoteAddress || "").replace(/^::ffff:/i, "");
+  return net.isIP(candidate) ? candidate : "";
 }
 
 function isToroxPostbackTest(query) {
@@ -167,7 +176,7 @@ function registerTorox(app, { pool, auth, tx }) {
 
   app.get("/api/providers/torox/postback", async (req, res) => {
     const allowedIps = String(process.env.TOROX_POSTBACK_IP_ALLOWLIST || "44.212.211.226").split(",").map(value => value.trim()).filter(Boolean);
-    const requestIp = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
+    const requestIp = getToroxRequestIp(req);
     if (!allowedIps.includes(requestIp)) {
       console.warn("WORKHUB_TOROX_POSTBACK_REJECTED", { reason: "ip_not_allowlisted", requestIp });
       return res.status(403).type("text").send("0");
@@ -250,4 +259,4 @@ function registerTorox(app, { pool, auth, tx }) {
   });
 }
 
-module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest };
+module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest, getToroxRequestIp };
