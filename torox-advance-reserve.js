@@ -258,6 +258,9 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed" || lead.member_id !== advance.member_id) throw Object.assign(new Error("Torox lead is not eligible for settlement reconciliation."), { status: 409 });
         const settlement = (await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE", [settlementId])).rows[0];
         if (!settlement || settlement.status !== "converted" || !settlement.business_fund_id || !/torox/i.test(String(settlement.provider_name || ""))) throw Object.assign(new Error("Choose a converted Torox settlement linked to a verified KSh business fund."), { status: 409 });
+        // Fail closed: a Torox-named settlement alone is not enough. The recorded
+        // settlement reference must identify this exact provider transaction.
+        if (String(settlement.provider_reference || "").trim() !== String(lead.provider_transaction_id || "").trim()) throw Object.assign(new Error("Settlement reference does not match this Torox provider transaction. Record or select the exact matching provider reference before reconciliation."), { status: 409 });
         const amount = Number(advance.amount_kes);
         const settings = (await db.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true FOR SHARE")).rows[0];
         const rate = Number(settings?.provider_kes_per_usd ?? 130);
