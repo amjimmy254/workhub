@@ -249,6 +249,7 @@ test("reversal after advance credit keeps exposure for review and never debits t
 
 
 function makeReconcileHarness(overrides = {}) {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve");
  const routes={},calls=[];
  const advanceId="123e4567-e89b-12d3-a456-426614174020",leadId="123e4567-e89b-12d3-a456-426614174021",settlementId="123e4567-e89b-12d3-a456-426614174022",fundId="123e4567-e89b-12d3-a456-426614174023";
  const records={
