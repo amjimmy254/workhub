@@ -802,7 +802,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
   app.get("/api/admin/provider-leads",auth,admin,async(req,res)=>{
     const [r,settings,settlements,poolState]=await Promise.all([
       pool.query(
-        "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.status,l.reward_kes,l.provider_kes_per_usd,l.member_share_percent,l.owner_share_percent,l.owner_share_kes,l.settlement_id,l.created_at,m.full_name AS member_name,m.email,hc.id AS hubstar_contribution_id,hc.amount_kes AS hubstar_contribution_kes,hc.released_at AS hubstar_released_at,hc.reversed_at AS hubstar_reversed_at,hr.amount_kes AS hubstar_reversal_kes,hr.created_at AS hubstar_reversal_at,hr.details AS hubstar_reversal_details,bf.source_name AS hubstar_fund_name FROM provider_leads l JOIN members m ON m.id=l.member_id LEFT JOIN LATERAL (SELECT id,amount_kes,business_fund_id,released_at,reversed_at FROM hubstar_pool_ledger WHERE provider_lead_id=l.id AND entry_type='commission_contribution' ORDER BY created_at DESC LIMIT 1) hc ON true LEFT JOIN LATERAL (SELECT amount_kes,created_at,details FROM hubstar_pool_ledger WHERE reversal_of_id=hc.id AND entry_type='commission_contribution_reversal' LIMIT 1) hr ON true LEFT JOIN business_funds bf ON bf.id=hc.business_fund_id ORDER BY l.created_at DESC LIMIT 200"
+        "SELECT l.id,l.provider,l.provider_transaction_id,l.member_id,l.offer_id,l.task_name,l.provider_payout_usd,l.provider_reward_value,l.provider_reward_currency,l.status,l.reward_kes,l.provider_kes_per_usd,l.member_share_percent,l.owner_share_percent,l.owner_share_kes,l.settlement_id,l.created_at,m.full_name AS member_name,m.email,hc.id AS hubstar_contribution_id,hc.amount_kes AS hubstar_contribution_kes,hc.released_at AS hubstar_released_at,hc.reversed_at AS hubstar_reversed_at,hr.amount_kes AS hubstar_reversal_kes,hr.created_at AS hubstar_reversal_at,hr.details AS hubstar_reversal_details,bf.source_name AS hubstar_fund_name FROM provider_leads l JOIN members m ON m.id=l.member_id LEFT JOIN LATERAL (SELECT id,amount_kes,business_fund_id,released_at,reversed_at FROM hubstar_pool_ledger WHERE provider_lead_id=l.id AND entry_type='commission_contribution' ORDER BY created_at DESC LIMIT 1) hc ON true LEFT JOIN LATERAL (SELECT amount_kes,created_at,details FROM hubstar_pool_ledger WHERE reversal_of_id=hc.id AND entry_type='commission_contribution_reversal' LIMIT 1) hr ON true LEFT JOIN business_funds bf ON bf.id=hc.business_fund_id ORDER BY l.created_at DESC LIMIT 200"
       ),
       pool.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true"),
       pool.query("SELECT id,provider_name,provider_reference,kes_amount,allocated_kes,business_fund_id FROM provider_settlements WHERE status='converted' AND kes_amount>0 ORDER BY converted_at DESC LIMIT 100"),
@@ -819,7 +819,7 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
       const leadMemberShare=memberShare;
       const leadOwnerShare=ownerShare;
       const grossKes=Math.round(Number(l.provider_payout_usd||0)*leadRate);
-      const fixedReward=l.provider==="theoremreach";
+      const fixedReward=l.provider==="theoremreach"||l.provider==="torox";
       const calculatedRewardKes=fixedReward
         ? Math.round(Number(l.provider_reward_value||0))
         : Math.round(grossKes*leadMemberShare/100);
@@ -849,12 +849,12 @@ function registerProviders(app, {pool,auth,admin,tx,json,ledger,id}) {
         const grossKes=Math.round(payoutUsd*rate);
         // TheoremReach sends the final member-currency reward. Do not
         // apply WORKHUB's member split a second time.
-        const reward=lead.provider==="theoremreach"
+        const reward=(lead.provider==="theoremreach"||lead.provider==="torox")
           ? Math.round(Number(lead.provider_reward_value||0))
           : Math.round(grossKes*memberShare/100);
         const ownerShareKes=grossKes-reward;
         if(!Number.isSafeInteger(reward)||reward<1)throw Error("The calculated member reward is below KSh 1.");
-        if(lead.provider==="theoremreach"&&reward>grossKes)throw Error("The provider-reported member reward exceeds the calculated gross KSh value. Reconcile the provider payout before approval.");
+        if((lead.provider==="theoremreach"||lead.provider==="torox")&&reward>grossKes)throw Error("The provider-reported member reward exceeds the calculated gross KSh value. Reconcile the provider payout before approval.");
         if(!settlementId)throw Error("Select the converted provider settlement that funded this partner task.");
         const settlement=(await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE",[settlementId])).rows[0];
         if(!settlement||settlement.status!=="converted"||!settlement.business_fund_id)throw Error("Choose a provider settlement converted into verified KES.");
