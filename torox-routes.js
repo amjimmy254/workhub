@@ -7,11 +7,16 @@ function toroxConfig(env = process.env) {
     placementId: String(env.TOROX_PLACEMENT_ID || "").trim(),
     appToken: String(env.TOROX_APP_TOKEN || "").trim(),
     placementKey: String(env.TOROX_PLACEMENT_KEY || "").trim(),
-    currencyName: String(env.TOROX_CURRENCY_NAME || "KES").trim(),
+    currencyName: String(env.TOROX_CURRENCY_NAME || "KSh").trim(),
     enabled: env.WORKHUB_TOROX_ENABLED === "true" &&
       env.WORKHUB_TOROX_APPROVED === "true" &&
       env.WORKHUB_TOROX_CASH_REDEMPTION_APPROVED === "true"
   };
+}
+
+function isToroxPostbackTest(query) {
+  const q = query || {};
+  return String(q.conversion_id || "").trim() === "100" && !String(q.id || "").trim();
 }
 
 function safeEqualHex(a, b) {
@@ -167,6 +172,12 @@ function registerTorox(app, { pool, auth, tx }) {
       return res.status(403).type("text").send("0");
     }
 
+    // Torox documents that its Postback Tester always sends conversion_id=100.
+    // Validate the signed payload, acknowledge it, and never create a payable lead.
+    if (isToroxPostbackTest(req.query)) {
+      return res.status(200).type("text").send("1");
+    }
+
     try {
       await tx(async db => {
         const member = await db.query(
@@ -223,4 +234,4 @@ function registerTorox(app, { pool, auth, tx }) {
   });
 }
 
-module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback };
+module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest };
