@@ -7,7 +7,7 @@ function toroxConfig(env = process.env) {
     placementId: String(env.TOROX_PLACEMENT_ID || "").trim(),
     appToken: String(env.TOROX_APP_TOKEN || "").trim(),
     placementKey: String(env.TOROX_PLACEMENT_KEY || "").trim(),
-    currencyName: String(env.TOROX_CURRENCY_NAME || "KES").trim(),
+    currencyName: String(env.TOROX_CURRENCY_NAME || "KSh").trim(),
     enabled: env.WORKHUB_TOROX_ENABLED === "true" &&
       env.WORKHUB_TOROX_APPROVED === "true" &&
       env.WORKHUB_TOROX_CASH_REDEMPTION_APPROVED === "true"
