@@ -1,4 +1,22 @@
+"use strict";
+
+const crypto = require("node:crypto");
 const MAX_MEMBER_ADVANCE_KES = 500;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function validateReserveFunding(input = {}) {
+  const fundId = String(input.fundId || "").trim();
+  const amountKes = Number(input.amountKes);
+  const evidenceReference = String(input.evidenceReference || "").trim();
+  if (!UUID_RE.test(fundId)) throw new Error("Select a valid general business-fund record.");
+  if (!Number.isSafeInteger(amountKes) || amountKes < 1 || amountKes > 10000000) {
+    throw new Error("Reserve funding must be a whole KSh amount between 1 and 10,000,000.");
+  }
+  if (evidenceReference.length < 8 || evidenceReference.length > 180) {
+    throw new Error("Provide an evidence reference between 8 and 180 characters.");
+  }
+  return { fundId, amountKes, evidenceReference };
+}
 
 async function ensureToroxAdvanceSchema(pool) {
   await pool.query(`
@@ -11,7 +29,7 @@ async function ensureToroxAdvanceSchema(pool) {
       CHECK (outstanding_advances_kes <= funded_balance_kes)
     )
   `);
-  await pool.query(`INSERT INTO torox_advance_reserve(singleton) VALUES(true) ON CONFLICT(singleton) DO NOTHING`);
+  await pool.query("INSERT INTO torox_advance_reserve(singleton) VALUES(true) ON CONFLICT(singleton) DO NOTHING");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS torox_member_advances (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -28,7 +46,7 @@ async function ensureToroxAdvanceSchema(pool) {
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
-  await pool.query(`CREATE INDEX IF NOT EXISTS torox_member_advances_member_status_idx ON torox_member_advances(member_id,status,created_at DESC)`);
+  await pool.query("CREATE INDEX IF NOT EXISTS torox_member_advances_member_status_idx ON torox_member_advances(member_id,status,created_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS torox_advance_ledger (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -43,7 +61,92 @@ async function ensureToroxAdvanceSchema(pool) {
              (entry_type<>'reserve_funding' AND advance_id IS NOT NULL))
     )
   `);
-  await pool.query(`CREATE INDEX IF NOT EXISTS torox_advance_ledger_created_idx ON torox_advance_ledger(created_at DESC)`);
+  await pool.query("ALTER TABLE torox_advance_ledger ADD COLUMN IF NOT EXISTS source_fund_id uuid REFERENCES business_funds(id) ON DELETE RESTRICT");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS torox_advance_ledger_source_fund_once_idx ON torox_advance_ledger(source_fund_id) WHERE source_fund_id IS NOT NULL");
+  await pool.query("CREATE INDEX IF NOT EXISTS torox_advance_ledger_created_idx ON torox_advance_ledger(created_at DESC)");
 }
 
-module.exports = { ensureToroxAdvanceSchema, MAX_MEMBER_ADVANCE_KES };
+function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json }) {
+  app.get("/api/admin/torox/advance-reserve", auth, admin, async (req, res) => {
+    const [reserve, funds, advances, ledger] = await Promise.all([
+      pool.query("SELECT funded_balance_kes,outstanding_advances_kes,lifetime_funded_kes,updated_at FROM torox_advance_reserve WHERE singleton=true"),
+      pool.query("SELECT id,source_name,external_reference,available_amount,funding_scope,created_at FROM business_funds WHERE funding_scope='general' AND available_amount>0 ORDER BY created_at DESC LIMIT 100"),
+      pool.query("SELECT a.id,a.member_id,a.provider_lead_id,a.amount_kes,a.status,a.created_at,a.credited_at,a.recovered_at,l.provider_transaction_id,l.task_name FROM torox_member_advances a JOIN provider_leads l ON l.id=a.provider_lead_id ORDER BY a.created_at DESC LIMIT 100"),
+      pool.query("SELECT id,entry_type,amount_kes,reference,evidence_reference,source_fund_id,advance_id,created_at FROM torox_advance_ledger ORDER BY created_at DESC LIMIT 100")
+    ]);
+    const r = reserve.rows[0] || { funded_balance_kes: 0, outstanding_advances_kes: 0, lifetime_funded_kes: 0 };
+    const funded = Number(r.funded_balance_kes || 0);
+    const outstanding = Number(r.outstanding_advances_kes || 0);
+    return json(res, {
+      reserve: {
+        fundedBalanceKes: funded,
+        outstandingAdvancesKes: outstanding,
+        availableBalanceKes: Math.max(0, funded - outstanding),
+        lifetimeFundedKes: Number(r.lifetime_funded_kes || 0),
+        updatedAt: r.updated_at || null,
+        memberAdvanceCapKes: MAX_MEMBER_ADVANCE_KES,
+        advancesEnabled: false
+      },
+      eligibleGeneralFunds: funds.rows,
+      advances: advances.rows,
+      ledger: ledger.rows
+    });
+  });
+
+  app.post("/api/admin/torox/advance-reserve/fund", auth, admin, async (req, res) => {
+    let input;
+    try {
+      input = validateReserveFunding(req.body);
+    } catch (error) {
+      return json(res, { error: error.message }, 400);
+    }
+    try {
+      const result = await tx(async db => {
+        const fund = await db.query(
+          "SELECT id,source_name,external_reference,available_amount,funding_scope FROM business_funds WHERE id=$1 FOR UPDATE",
+          [input.fundId]
+        );
+        if (!fund.rowCount) throw Object.assign(new Error("The selected fund was not found."), { status: 404 });
+        const source = fund.rows[0];
+        if (source.funding_scope !== "general") {
+          throw Object.assign(new Error("Only unrestricted general business funds can support the Torox reserve. Advertiser and campaign funds are not eligible."), { status: 403 });
+        }
+        if (Number(source.available_amount) < input.amountKes) {
+          throw Object.assign(new Error("The selected general fund does not have enough unallocated balance."), { status: 409 });
+        }
+        const reserve = await db.query("SELECT funded_balance_kes,outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE");
+        if (!reserve.rowCount) throw new Error("Torox reserve account is not initialized.");
+        const updatedFund = await db.query(
+          "UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2 AND funding_scope='general' AND available_amount >= $1 RETURNING id",
+          [input.amountKes, input.fundId]
+        );
+        if (!updatedFund.rowCount) throw Object.assign(new Error("General fund balance changed. Refresh and try again."), { status: 409 });
+        await db.query(
+          "UPDATE torox_advance_reserve SET funded_balance_kes=funded_balance_kes+$1,lifetime_funded_kes=lifetime_funded_kes+$1,updated_at=now() WHERE singleton=true",
+          [input.amountKes]
+        );
+        const reference = "TOROX-RESERVE-" + crypto.randomUUID();
+        const entry = await db.query(
+          "INSERT INTO torox_advance_ledger(entry_type,amount_kes,reference,evidence_reference,source_fund_id,details) VALUES('reserve_funding',$1,$2,$3,$4,$5::jsonb) RETURNING id,reference,amount_kes,created_at",
+          [input.amountKes, reference, input.evidenceReference, input.fundId, JSON.stringify({ sourceName: source.source_name, sourceExternalReference: source.external_reference, recordedBy: req.user.id })]
+        );
+        await db.query(
+          "INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_reserve_funded','torox_advance_reserve',$2,$3::jsonb)",
+          [req.user.id, entry.rows[0].id, JSON.stringify({ amountKes: input.amountKes, fundId: input.fundId, evidenceReference: input.evidenceReference, ledgerReference: reference })]
+        );
+        return { entry: entry.rows[0], remainingGeneralFundKes: Number(source.available_amount) - input.amountKes };
+      });
+      return json(res, { message: "Reserve funding allocation recorded. No external payment was initiated.", ...result }, 201);
+    } catch (error) {
+      console.error("WORKHUB_TOROX_RESERVE_FUNDING_FAILED", { code: error.code || null, status: error.status || 500 });
+      return json(res, { error: error.message || "Reserve funding could not be recorded." }, error.status || 500);
+    }
+  });
+}
+
+module.exports = {
+  ensureToroxAdvanceSchema,
+  registerToroxAdvanceAdmin,
+  validateReserveFunding,
+  MAX_MEMBER_ADVANCE_KES
+};

@@ -10,7 +10,7 @@ const {ensureOpportunityTrackerSchema,registerOpportunityTracker}=require("./opp
 const {ensureFinanceSchema,registerFinance,isWithdrawalConfigurationReady}=require("./finance-routes");
 const {ensureProviderSchema,registerProviders}=require("./provider-routes");
 const {ensureToroxSchema,registerTorox}=require("./torox-routes");
-const {ensureToroxAdvanceSchema}=require("./torox-advance-reserve");
+const {ensureToroxAdvanceSchema,registerToroxAdvanceAdmin}=require("./torox-advance-reserve");
 const {registerTheoremReach}=require("./theoremreach-routes");
 const {registerAdGem}=require("./adgem-routes");
 const {registerRapidReach}=require("./rapidoreach-routes");
@@ -216,6 +216,7 @@ registerOpportunityTracker(app,{pool,auth,admin,json});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 registerTorox(app,{pool,auth,tx});
+registerToroxAdvanceAdmin(app,{pool,auth,admin,tx,json});
 registerTheoremReach(app,{pool,tx,auth,ledger});
 registerAdGem(app,{pool});
 registerRapidReach(app,{pool,tx,auth,admin,ledger});
