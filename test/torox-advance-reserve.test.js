@@ -245,3 +245,54 @@ test("reversal after advance credit keeps exposure for review and never debits t
  assert.equal(calls.some(q=>q.includes("SET outstanding_advances_kes=outstanding_advances_kes-$1")),false);
  assert.equal(calls.some(q=>q.includes("UPDATE wallets")),false);
 });
+
+
+function makeReconcileHarness(overrides = {}) {
+ const routes={},calls=[];
+ const advanceId="123e4567-e89b-12d3-a456-426614174020",leadId="123e4567-e89b-12d3-a456-426614174021",settlementId="123e4567-e89b-12d3-a456-426614174022",fundId="123e4567-e89b-12d3-a456-426614174023";
+ const records={
+  advance:{id:advanceId,provider_lead_id:leadId,member_id:"member-3",amount_kes:120,status:"credited"},
+  lead:{id:leadId,provider:"torox",status:"provider_confirmed",member_id:"member-3",provider_transaction_id:"TX-EXACT-1",provider_payout_usd:2,provider_reward_value:120},
+  settlement:{id:settlementId,provider_name:"Torox",provider_reference:"TX-EXACT-1",status:"converted",business_fund_id:fundId,kes_amount:300,allocated_kes:0},
+  fund:{id:fundId,available_amount:200},
+  reserve:{funded_balance_kes:500,outstanding_advances_kes:120},
+  settings:{provider_kes_per_usd:130,provider_member_share_percent:43,provider_owner_share_percent:57}
+ };
+ Object.assign(records,overrides);
+ const db={async query(sql,params=[]){const q=String(sql);calls.push({q,params});
+  if(q.includes("FROM torox_member_advances WHERE id=$1"))return {rowCount:1,rows:[records.advance]};
+  if(q.includes("FROM provider_leads WHERE id=$1"))return {rowCount:1,rows:[records.lead]};
+  if(q.includes("FROM provider_settlements WHERE id=$1"))return {rowCount:1,rows:[records.settlement]};
+  if(q.includes("FROM workhub_finance_settings"))return {rowCount:1,rows:[records.settings]};
+  if(q.includes("FROM business_funds WHERE id=$1"))return {rowCount:1,rows:[records.fund]};
+  if(q.includes("FROM torox_advance_reserve"))return {rowCount:1,rows:[records.reserve]};
+  if(q.includes("UPDATE business_funds"))return {rowCount:1,rows:[{id:fundId}]};
+  if(q.includes("UPDATE torox_member_advances"))return {rowCount:1,rows:[{...records.advance,status:"recovered",recovery_settlement_id:settlementId}]};
+  if(q.includes("UPDATE provider_leads"))return {rowCount:1,rows:[{id:leadId}]};
+  return {rowCount:1,rows:[]};
+ }};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
+ return {routes,calls,advanceId,settlementId};
+}
+
+test("Torox reconciliation rejects insufficient converted settlement funds before any financial write", async () => {
+ const h=makeReconcileHarness({settlement:{id:"123e4567-e89b-12d3-a456-426614174022",provider_name:"Torox",provider_reference:"TX-EXACT-1",status:"converted",business_fund_id:"123e4567-e89b-12d3-a456-426614174023",kes_amount:200,allocated_kes:0}});
+ const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId},user:{id:"admin-1"}},res);
+ assert.equal(res.status,409);assert.match(res.body.error,/insufficient unallocated KSh/);
+ assert.equal(h.calls.some(x=>x.q.startsWith("UPDATE ")||x.q.startsWith("INSERT ")),false);
+});
+
+test("Torox reconciliation recovers reserve once, allocates gross settlement and does not credit wallet twice", async () => {
+ const h=makeReconcileHarness();
+ const res={};await h.routes["POST /api/admin/torox/advance-reserve/:id/reconcile"]({params:{id:h.advanceId},body:{settlementId:h.settlementId,evidenceReference:"TOROX-SETTLEMENT-REF"},user:{id:"admin-1"}},res);
+ assert.equal(res.status,200);assert.equal(res.body.advance.status,"recovered");
+ const fundDebit=h.calls.find(x=>x.q.includes("UPDATE business_funds"));
+ assert.equal(fundDebit.params[0],134);
+ const settlementAllocation=h.calls.find(x=>x.q.includes("UPDATE provider_settlements"));
+ assert.equal(settlementAllocation.params[0],260);
+ assert.ok(h.calls.some(x=>x.q.includes("UPDATE torox_advance_reserve")));
+ assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO hubstar_pool_ledger")));
+ assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO torox_advance_ledger")));
+ assert.equal(h.calls.some(x=>x.q.includes("UPDATE wallets")),false);
+});
