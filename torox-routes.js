@@ -16,7 +16,13 @@ function toroxConfig(env = process.env) {
 
 function isToroxPostbackTest(query) {
   const q = query || {};
-  return String(q.conversion_id || "").trim() === "100" && !String(q.id || "").trim();
+  const conversionId = String(q.conversion_id || "").trim();
+  const transactionId = String(q.id || "").trim();
+  const offerName = String(q.o_name || "").trim();
+  // Torox UI tester currently emits id=100 and labels the offer "Postback Tester".
+  // Older/documented tester variants use conversion_id=100 without id.
+  return (!transactionId && conversionId === "100") ||
+    (transactionId === "100" && offerName.toLowerCase() === "postback tester");
 }
 
 function safeEqualHex(a, b) {

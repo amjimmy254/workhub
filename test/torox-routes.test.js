@@ -44,6 +44,8 @@ test("rejects invalid signature, non-KES currency and malformed member IDs", () 
 
 test("recognizes only Torox tester callbacks and not a real conversion ID", () => {
   assert.equal(isToroxPostbackTest({ conversion_id: "100" }), true);
+  assert.equal(isToroxPostbackTest({ id: "100", o_name: "Postback Tester" }), true);
+  assert.equal(isToroxPostbackTest({ id: "100", o_name: "A real offer" }), false);
   assert.equal(isToroxPostbackTest({ id: "100", conversion_id: "100" }), false);
   assert.equal(isToroxPostbackTest({ conversion_id: "101" }), false);
 });
