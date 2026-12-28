@@ -104,7 +104,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
     const [reserve, funds, advances, ledger] = await Promise.all([
       pool.query("SELECT funded_balance_kes,outstanding_advances_kes,lifetime_funded_kes,updated_at FROM torox_advance_reserve WHERE singleton=true"),
       pool.query("SELECT id,source_name,external_reference,available_amount,funding_scope,created_at FROM business_funds WHERE funding_scope='general' AND available_amount>0 ORDER BY created_at DESC LIMIT 100"),
-      pool.query("SELECT a.id,a.member_id,a.provider_lead_id,a.amount_kes,a.status,a.created_at,a.credited_at,a.recovered_at,l.provider_transaction_id,l.task_name FROM torox_member_advances a JOIN provider_leads l ON l.id=a.provider_lead_id ORDER BY a.created_at DESC LIMIT 100"),
+      pool.query("SELECT a.id,a.member_id,a.provider_lead_id,a.amount_kes,a.status,a.created_at,a.credited_at,a.recovered_at,l.provider_transaction_id,l.task_name,l.status AS lead_status FROM torox_member_advances a JOIN provider_leads l ON l.id=a.provider_lead_id ORDER BY a.created_at DESC LIMIT 100"),
       pool.query("SELECT id,entry_type,amount_kes,reference,evidence_reference,source_fund_id,advance_id,created_at FROM torox_advance_ledger ORDER BY created_at DESC LIMIT 100")
     ]);
     const r = reserve.rows[0] || { funded_balance_kes: 0, outstanding_advances_kes: 0, lifetime_funded_kes: 0 };
