@@ -43,9 +43,15 @@ async function ensureToroxAdvanceSchema(pool) {
       created_at timestamptz NOT NULL DEFAULT now(),
       credited_at timestamptz,
       recovered_at timestamptz,
+      recovery_settlement_id uuid REFERENCES provider_settlements(id) ON DELETE RESTRICT,
+      reversal_review_at timestamptz,
+      reserve_released_at timestamptz,
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  await pool.query("ALTER TABLE torox_member_advances ADD COLUMN IF NOT EXISTS recovery_settlement_id uuid REFERENCES provider_settlements(id) ON DELETE RESTRICT");
+  await pool.query("ALTER TABLE torox_member_advances ADD COLUMN IF NOT EXISTS reversal_review_at timestamptz");
+  await pool.query("ALTER TABLE torox_member_advances ADD COLUMN IF NOT EXISTS reserve_released_at timestamptz");
   await pool.query("CREATE INDEX IF NOT EXISTS torox_member_advances_member_status_idx ON torox_member_advances(member_id,status,created_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS torox_advance_ledger (
@@ -233,6 +239,76 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
     } catch (error) {
       console.error("WORKHUB_TOROX_ADVANCE_CREDIT_FAILED", { code: error.code || null, status: error.status || 500 });
       return json(res, { error: error.message || "Torox advance credit failed." }, error.status || 500);
+    }
+  });
+
+
+  // Reconcile an already-credited advance only against a converted Torox settlement.
+  app.post("/api/admin/torox/advance-reserve/:id/reconcile", auth, admin, async (req, res) => {
+    const advanceId = String(req.params.id || "").trim();
+    const settlementId = String(req.body?.settlementId || "").trim();
+    if (!UUID_RE.test(advanceId) || !UUID_RE.test(settlementId)) return json(res, { error: "Select a valid advance and converted settlement." }, 400);
+    try {
+      const result = await tx(async db => {
+        const advance = (await db.query("SELECT * FROM torox_member_advances WHERE id=$1 FOR UPDATE", [advanceId])).rows[0];
+        if (!advance) throw Object.assign(new Error("Advance not found."), { status: 404 });
+        if (advance.status === "recovered") return { alreadyRecovered: true, advance };
+        if (advance.status !== "credited") throw Object.assign(new Error("Only a credited advance can be reconciled against provider funds."), { status: 409 });
+        const lead = (await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
+        if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed" || lead.member_id !== advance.member_id) throw Object.assign(new Error("Torox lead is not eligible for settlement reconciliation."), { status: 409 });
+        const settlement = (await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE", [settlementId])).rows[0];
+        if (!settlement || settlement.status !== "converted" || !settlement.business_fund_id || !/torox/i.test(String(settlement.provider_name || ""))) throw Object.assign(new Error("Choose a converted Torox settlement linked to a verified KSh business fund."), { status: 409 });
+        const amount = Number(advance.amount_kes);
+        if (Number(settlement.allocated_kes || 0) + amount > Number(settlement.kes_amount || 0)) throw Object.assign(new Error("Settlement has insufficient unallocated KSh."), { status: 409 });
+        const fund = (await db.query("SELECT * FROM business_funds WHERE id=$1 FOR UPDATE", [settlement.business_fund_id])).rows[0];
+        if (!fund || Number(fund.available_amount || 0) < amount) throw Object.assign(new Error("The linked business fund does not have enough unallocated KSh to replenish the advance reserve."), { status: 409 });
+        const reserve = (await db.query("SELECT funded_balance_kes,outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE")).rows[0];
+        if (!reserve || Number(reserve.outstanding_advances_kes) < amount) throw Object.assign(new Error("Reserve exposure is inconsistent; reconciliation stopped."), { status: 409 });
+        await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2 AND available_amount >= $1", [amount, fund.id]);
+        await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [amount, settlement.id]);
+        await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
+        const updated = await db.query("UPDATE torox_member_advances SET status='recovered',recovery_settlement_id=$1,recovered_at=now(),updated_at=now() WHERE id=$2 AND status='credited' RETURNING id,member_id,provider_lead_id,amount_kes,status,recovery_settlement_id,recovered_at", [settlement.id, advance.id]);
+        if (!updated.rowCount) throw Object.assign(new Error("Advance changed during reconciliation."), { status: 409 });
+        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),updated_at=now() WHERE id=$5 AND status='provider_confirmed'", [amount, fund.id, settlement.id, req.user.id, lead.id]);
+        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,evidence_reference,details) VALUES('advance_recovery',$1,$2,$3,$4,$5::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RECOVERY:" + advance.id, String(req.body?.evidenceReference || "").slice(0,180) || null, JSON.stringify({ settlementId: settlement.id, businessFundId: fund.id, reconciledBy: req.user.id })]);
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_recovered','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, settlementId: settlement.id, fundId: fund.id })]);
+        return { alreadyRecovered: false, advance: updated.rows[0] };
+      });
+      return json(res, { message: result.alreadyRecovered ? "Advance was already reconciled." : "Advance reconciled against converted Torox settlement funds; member was not paid a second time.", ...result });
+    } catch (error) {
+      console.error("WORKHUB_TOROX_ADVANCE_RECONCILE_FAILED", { code: error.code || null, status: error.status || 500 });
+      return json(res, { error: error.message || "Advance reconciliation failed." }, error.status || 500);
+    }
+  });
+
+  // Reversal review never debits the member wallet automatically.
+  app.post("/api/admin/torox/advance-reserve/:id/reversal-review", auth, admin, async (req, res) => {
+    const advanceId = String(req.params.id || "").trim();
+    if (!UUID_RE.test(advanceId)) return json(res, { error: "Select a valid advance." }, 400);
+    try {
+      const result = await tx(async db => {
+        const advance = (await db.query("SELECT * FROM torox_member_advances WHERE id=$1 FOR UPDATE", [advanceId])).rows[0];
+        if (!advance) throw Object.assign(new Error("Advance not found."), { status: 404 });
+        if (advance.status === "reversal_review") return { alreadyReviewed: true, advance };
+        if (!["reserved","credited"].includes(advance.status)) throw Object.assign(new Error("Only an open Torox advance can enter reversal review."), { status: 409 });
+        const lead = (await db.query("SELECT id,provider,status,member_id FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
+        if (!lead || lead.provider !== "torox" || !["provider_reversed","reversal_after_payment"].includes(lead.status)) throw Object.assign(new Error("The provider lead has no recorded Torox reversal."), { status: 409 });
+        const reserve = (await db.query("SELECT outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE")).rows[0];
+        const amount = Number(advance.amount_kes);
+        if (advance.status === "reserved" && !advance.reserve_released_at) {
+          if (!reserve || Number(reserve.outstanding_advances_kes) < amount) throw Object.assign(new Error("Reserve exposure is inconsistent; review stopped."), { status: 409 });
+          await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
+          await db.query("UPDATE torox_member_advances SET reserve_released_at=now() WHERE id=$1", [advance.id]);
+          await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_release',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RELEASE:" + advance.id, JSON.stringify({ reason: "provider_reversal_before_credit", reviewedBy: req.user.id })]);
+        }
+        const updated = await db.query("UPDATE torox_member_advances SET status='reversal_review',reversal_review_at=now(),updated_at=now() WHERE id=$1 RETURNING id,member_id,provider_lead_id,amount_kes,status,reserve_released_at,reversal_review_at", [advance.id]);
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_reversal_review','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, wasCredited: advance.status === "credited", walletDebitPerformed: false })]);
+        return { alreadyReviewed: false, advance: updated.rows[0], walletDebitPerformed: false };
+      });
+      return json(res, { message: "Torox reversal recorded for admin review. No automatic member-wallet debit was made.", ...result });
+    } catch (error) {
+      console.error("WORKHUB_TOROX_ADVANCE_REVERSAL_REVIEW_FAILED", { code: error.code || null, status: error.status || 500 });
+      return json(res, { error: error.message || "Reversal review failed." }, error.status || 500);
     }
   });
 

@@ -184,3 +184,12 @@ test("advance credit is an explicit admin-only wallet ledger credit and is idemp
  assert.equal(res.status,201); assert.equal(res.body.advance.status,"credited"); assert.equal(ledgerCalls.length,1); assert.equal(ledgerCalls[0].amount,100);
  assert.ok(calls.some(q=>q.includes("UPDATE wallets"))); assert.ok(calls.some(q=>q.includes("INSERT INTO admin_audit_logs")));
 });
+
+
+test("reconciliation and reversal review routes are registered", () => {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve"); const routes={};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn({query:async()=>({rows:[],rowCount:0})}),ledger:async()=>{},json:()=>({})});
+ assert.equal(typeof routes["POST /api/admin/torox/advance-reserve/:id/reconcile"],"function");
+ assert.equal(typeof routes["POST /api/admin/torox/advance-reserve/:id/reversal-review"],"function");
+});
