@@ -44,8 +44,8 @@ function parseToroxPostback(query, config) {
   if (!transactionId || transactionId.length > 200 ||
       !offerId || offerId.length > 100 ||
       !UUID_RE.test(userId) ||
-      !/^-?\\d+(?:\\.\\d+)?$/.test(amountText) ||
-      !/^-?\\d+(?:\\.\\d+)?$/.test(payoutText) ||
+      !/^-?\d+(?:\.\d+)?$/.test(amountText) ||
+      !/^-?\d+(?:\.\d+)?$/.test(payoutText) ||
       !Number.isFinite(amount) || !Number.isFinite(payoutUsd) ||
       amount === 0 || payoutUsd === 0 ||
       Math.abs(amount) > 1000000000 || Math.abs(payoutUsd) > 1000000 ||
