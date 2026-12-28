@@ -309,7 +309,8 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         const fundDebit = await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2 AND available_amount >= $1 RETURNING id", [totalFundDebit, fund.id]);
         if (!fundDebit.rowCount) throw Object.assign(new Error("Business fund balance changed; reconciliation stopped without completing."), { status: 409 });
         await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [grossKes, settlement.id]);
-        await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
+        const reserveRecovery = await db.query("UPDATE torox_advance_reserve SET funded_balance_kes=funded_balance_kes+$1,outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true AND outstanding_advances_kes >= $1 RETURNING funded_balance_kes,outstanding_advances_kes", [amount]);
+        if (!reserveRecovery.rowCount) throw Object.assign(new Error("Reserve replenishment could not be recorded safely; reconciliation stopped."), { status: 409 });
         const updated = await db.query("UPDATE torox_member_advances SET status='recovered',recovery_settlement_id=$1,recovered_at=now(),updated_at=now() WHERE id=$2 AND status='credited' RETURNING id,member_id,provider_lead_id,amount_kes,status,recovery_settlement_id,recovered_at", [settlement.id, advance.id]);
         if (!updated.rowCount) throw Object.assign(new Error("Advance changed during reconciliation."), { status: 409 });
         await db.query("INSERT INTO torox_settlement_allocations(provider_lead_id,settlement_id,provider_transaction_id,evidence_reference,recorded_by) VALUES($1,$2,$3,$4,$5)", [lead.id, settlement.id, lead.provider_transaction_id, evidenceReference, req.user.id]);
