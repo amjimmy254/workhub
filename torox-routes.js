@@ -47,7 +47,7 @@ function parseToroxPostback(query, config) {
       !/^-?\d+(?:\.\d+)?$/.test(amountText) ||
       !/^-?\d+(?:\.\d+)?$/.test(payoutText) ||
       !Number.isFinite(amount) || !Number.isFinite(payoutUsd) ||
-      amount === 0 || payoutUsd === 0 ||
+      amount === 0 || payoutUsd === 0 || Math.sign(amount) !== Math.sign(payoutUsd) ||
       Math.abs(amount) > 1000000000 || Math.abs(payoutUsd) > 1000000 ||
       currencyName.toUpperCase() !== config.currencyName.toUpperCase()) {
     throw new Error("Invalid Torox postback parameters.");
@@ -182,10 +182,10 @@ function registerTorox(app, { pool, auth, tx }) {
           );
         } else {
           const original = await db.query(
-            "SELECT id,status FROM provider_leads WHERE provider='torox' AND member_id=$1 AND offer_id=$2 AND status IN ('provider_confirmed','paid') AND round(provider_reward_value::numeric,2)=round($3::numeric,2) ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+            "SELECT id,status FROM provider_leads WHERE provider='torox' AND member_id=$1 AND offer_id=$2 AND status IN ('provider_confirmed','paid') AND round(provider_reward_value::numeric,2)=round($3::numeric,2) ORDER BY created_at DESC LIMIT 2 FOR UPDATE",
             [event.userId,event.offerId,Math.abs(event.amount)]
           );
-          const matched = original.rows[0] || null;
+          const matched = original.rowCount === 1 ? original.rows[0] : null;
           if (matched) {
             const nextStatus = matched.status === "paid" ? "reversal_after_payment" : "provider_reversed";
             await db.query("UPDATE provider_leads SET status=$1,updated_at=now() WHERE id=$2",[nextStatus,matched.id]);
