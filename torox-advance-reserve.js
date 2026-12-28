@@ -4,6 +4,13 @@ const crypto = require("node:crypto");
 const MAX_MEMBER_ADVANCE_KES = 500;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function validateToroxSettlementMatch(lead, settlement) {
+  if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed") return false;
+  if (!settlement || settlement.status !== "converted" || !settlement.business_fund_id || !/torox/i.test(String(settlement.provider_name || ""))) return false;
+  return String(settlement.provider_reference || "").trim() === String(lead.provider_transaction_id || "").trim() &&
+    Boolean(String(lead.provider_transaction_id || "").trim());
+}
+
 function validateReserveFunding(input = {}) {
   const fundId = String(input.fundId || "").trim();
   const amountKes = Number(input.amountKes);
@@ -257,10 +264,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         const lead = (await db.query("SELECT * FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
         if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed" || lead.member_id !== advance.member_id) throw Object.assign(new Error("Torox lead is not eligible for settlement reconciliation."), { status: 409 });
         const settlement = (await db.query("SELECT * FROM provider_settlements WHERE id=$1 FOR UPDATE", [settlementId])).rows[0];
-        if (!settlement || settlement.status !== "converted" || !settlement.business_fund_id || !/torox/i.test(String(settlement.provider_name || ""))) throw Object.assign(new Error("Choose a converted Torox settlement linked to a verified KSh business fund."), { status: 409 });
-        // Fail closed: a Torox-named settlement alone is not enough. The recorded
-        // settlement reference must identify this exact provider transaction.
-        if (String(settlement.provider_reference || "").trim() !== String(lead.provider_transaction_id || "").trim()) throw Object.assign(new Error("Settlement reference does not match this Torox provider transaction. Record or select the exact matching provider reference before reconciliation."), { status: 409 });
+        if (!validateToroxSettlementMatch(lead, settlement)) throw Object.assign(new Error("Settlement must be converted, linked to a verified KSh fund, labelled Torox, and match this exact provider transaction reference."), { status: 409 });
         const amount = Number(advance.amount_kes);
         const settings = (await db.query("SELECT provider_kes_per_usd,provider_member_share_percent,provider_owner_share_percent FROM workhub_finance_settings WHERE singleton=true FOR SHARE")).rows[0];
         const rate = Number(settings?.provider_kes_per_usd ?? 130);

@@ -193,3 +193,17 @@ test("reconciliation and reversal review routes are registered", () => {
  assert.equal(typeof routes["POST /api/admin/torox/advance-reserve/:id/reconcile"],"function");
  assert.equal(typeof routes["POST /api/admin/torox/advance-reserve/:id/reversal-review"],"function");
 });
+
+
+test("Torox reconciliation requires an exact converted settlement transaction reference", () => {
+ const {validateToroxSettlementMatch}=require("../torox-advance-reserve");
+ const lead={provider:"torox",status:"provider_confirmed",provider_transaction_id:"TOROX-TX-123"};
+ const base={provider_name:"Torox",status:"converted",business_fund_id:"fund-1",provider_reference:"TOROX-TX-123"};
+ assert.equal(validateToroxSettlementMatch(lead,base),true);
+ assert.equal(validateToroxSettlementMatch(lead,{...base,provider_reference:"OTHER-TX"}),false);
+ assert.equal(validateToroxSettlementMatch(lead,{...base,status:"received"}),false);
+ assert.equal(validateToroxSettlementMatch(lead,{...base,business_fund_id:null}),false);
+ assert.equal(validateToroxSettlementMatch(lead,{...base,provider_name:"Other"}),false);
+ assert.equal(validateToroxSettlementMatch({...lead,provider:"other"},base),false);
+ assert.equal(validateToroxSettlementMatch({...lead,provider_transaction_id:""},base),false);
+});
