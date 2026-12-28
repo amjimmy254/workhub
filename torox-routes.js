@@ -108,7 +108,7 @@ function registerTorox(app, { pool, auth, tx }) {
   app.get("/api/my/torox/status", auth, (req, res) => {
     const c = toroxConfig();
     const credentialsConfigured = Boolean(c.placementId && c.appToken && c.placementKey);
-    const canLaunch = c.enabled && Boolean(c.placementId && c.appToken);
+    const canLaunch = c.enabled && credentialsConfigured;
     return res.json({
       provider: "Torox",
       canLaunch,
@@ -120,7 +120,10 @@ function registerTorox(app, { pool, auth, tx }) {
   });
   app.post("/api/my/torox/session", auth, async (req, res) => {
     const c = toroxConfig();
-    if (!c.enabled || !c.placementId || !c.appToken) {
+    if (req.body?.consentAccepted !== true) {
+      return res.status(400).json({ error: "Review the Torox provider information and provide consent before opening the offerwall." });
+    }
+    if (!c.enabled || !c.placementId || !c.appToken || !c.placementKey) {
       return res.status(503).json({
         error: "Torox is not ready yet. WORKHUB must finish placement setup, provider approval and secure credential configuration."
       });
