@@ -36,7 +36,7 @@ test("Torox advance schema creates constrained reserve, advance and evidence led
 
   await ensureToroxAdvanceSchema(pool);
 
-  assert.equal(statements.length, 13);
+  assert.equal(statements.length, 15);
   assert.match(statements[0], /CREATE TABLE IF NOT EXISTS torox_advance_reserve/);
   assert.match(statements[0], /outstanding_advances_kes <= funded_balance_kes/);
   assert.match(statements[1], /INSERT INTO torox_advance_reserve/);
@@ -267,6 +267,7 @@ function makeReconcileHarness(overrides = {}) {
   if(q.includes("FROM workhub_finance_settings"))return {rowCount:1,rows:[records.settings]};
   if(q.includes("FROM business_funds WHERE id=$1"))return {rowCount:1,rows:[records.fund]};
   if(q.includes("FROM torox_advance_reserve"))return {rowCount:1,rows:[records.reserve]};
+  if(q.includes("FROM torox_settlement_allocations"))return {rowCount:0,rows:[]};
   if(q.includes("UPDATE business_funds"))return {rowCount:1,rows:[{id:fundId}]};
   if(q.includes("UPDATE torox_member_advances"))return {rowCount:1,rows:[{...records.advance,status:"recovered",recovery_settlement_id:settlementId}]};
   if(q.includes("UPDATE provider_leads"))return {rowCount:1,rows:[{id:leadId}]};
