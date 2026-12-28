@@ -340,5 +340,6 @@ module.exports = {
   ensureToroxAdvanceSchema,
   registerToroxAdvanceAdmin,
   validateReserveFunding,
+  validateToroxSettlementMatch,
   MAX_MEMBER_ADVANCE_KES
 };
