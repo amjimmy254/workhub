@@ -142,6 +142,58 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json }) {
       return json(res, { error: error.message || "Reserve funding could not be recorded." }, error.status || 500);
     }
   });
+  
+  // Reservation only: this endpoint never credits a member wallet.
+  app.post("/api/admin/torox/advance-reserve/reserve", auth, admin, async (req, res) => {
+    const leadId = String(req.body?.providerLeadId || "").trim();
+    const requestedAmount = Number(req.body?.amountKes);
+    if (!UUID_RE.test(leadId) || !Number.isSafeInteger(requestedAmount) || requestedAmount < 1 || requestedAmount > MAX_MEMBER_ADVANCE_KES) {
+      return json(res, { error: "Select a valid Torox lead and a whole-KSh reservation between 1 and 500." }, 400);
+    }
+    try {
+      const result = await tx(async db => {
+        const leadResult = await db.query("SELECT id,provider,provider_transaction_id,member_id,status,provider_reward_value,provider_reward_currency,task_name FROM provider_leads WHERE id=$1 FOR UPDATE", [leadId]);
+        const lead = leadResult.rows[0];
+        if (!lead) throw Object.assign(new Error("Provider lead not found."), { status: 404 });
+        if (lead.provider !== "torox" || lead.status !== "provider_confirmed" || !String(lead.provider_transaction_id || "").trim()) {
+          throw Object.assign(new Error("Only a provider-confirmed Torox conversion with a transaction reference can be reserved."), { status: 409 });
+        }
+        if (String(lead.provider_reward_currency || "").toLowerCase() !== "ksh" || Math.round(Number(lead.provider_reward_value || 0)) !== requestedAmount) {
+          throw Object.assign(new Error("Reservation must exactly match the Torox-reported KSh member reward."), { status: 409 });
+        }
+        const member = await db.query("SELECT id FROM members WHERE id=$1 FOR UPDATE", [lead.member_id]);
+        if (!member.rowCount) throw Object.assign(new Error("Member account not found."), { status: 404 });
+        const existing = await db.query("SELECT id,status,amount_kes FROM torox_member_advances WHERE provider_lead_id=$1", [lead.id]);
+        if (existing.rowCount) return { alreadyReserved: true, advance: existing.rows[0] };
+        const exposure = await db.query("SELECT COALESCE(SUM(amount_kes),0)::bigint AS outstanding_kes FROM torox_member_advances WHERE member_id=$1 AND status IN ('reserved','credited')", [lead.member_id]);
+        const memberOutstanding = Number(exposure.rows[0]?.outstanding_kes || 0);
+        if (memberOutstanding + requestedAmount > MAX_MEMBER_ADVANCE_KES) {
+          throw Object.assign(new Error("This reservation would exceed the member's KSh 500 outstanding-advance limit."), { status: 409 });
+        }
+        const reserve = await db.query("SELECT funded_balance_kes,outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE");
+        if (!reserve.rowCount) throw new Error("Torox reserve account is not initialized.");
+        const available = Number(reserve.rows[0].funded_balance_kes) - Number(reserve.rows[0].outstanding_advances_kes);
+        if (available < requestedAmount) throw Object.assign(new Error("The Torox reserve does not have enough available funds."), { status: 409 });
+        const idempotencyKey = "torox-advance:" + lead.id;
+        const inserted = await db.query(
+          "INSERT INTO torox_member_advances(provider_lead_id,member_id,amount_kes,status,idempotency_key) VALUES($1,$2,$3,'reserved',$4) RETURNING id,provider_lead_id,member_id,amount_kes,status,created_at",
+          [lead.id, lead.member_id, requestedAmount, idempotencyKey]
+        );
+        const advance = inserted.rows[0];
+        await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes+$1,updated_at=now() WHERE singleton=true", [requestedAmount]);
+        await db.query(
+          "INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_reservation',$1,$2,$3,$4::jsonb)",
+          [requestedAmount, advance.id, "TOROX-ADVANCE-RESERVE:" + lead.id, JSON.stringify({ providerLeadId: lead.id, providerTransactionId: lead.provider_transaction_id, memberId: lead.member_id, recordedBy: req.user.id })]
+        );
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_reserved','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ providerLeadId: lead.id, amountKes: requestedAmount })]);
+        return { alreadyReserved: false, advance, reserveAvailableKes: available - requestedAmount };
+      });
+      return json(res, { message: result.alreadyReserved ? "This Torox lead already has an advance reservation. No duplicate was created." : "Advance reserved only. The member has not been paid.", ...result }, result.alreadyReserved ? 200 : 201);
+    } catch (error) {
+      console.error("WORKHUB_TOROX_ADVANCE_RESERVATION_FAILED", { code: error.code || null, status: error.status || 500 });
+      return json(res, { error: error.message || "Advance reservation could not be created." }, error.status || 500);
+    }
+  });
 }
 
 module.exports = {
