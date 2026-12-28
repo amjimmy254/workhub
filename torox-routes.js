@@ -177,6 +177,12 @@ function registerTorox(app, { pool, auth, tx }) {
   app.get("/api/providers/torox/postback", async (req, res) => {
     const allowedIps = String(process.env.TOROX_POSTBACK_IP_ALLOWLIST || "44.212.211.226").split(",").map(value => value.trim()).filter(Boolean);
     const requestIp = getToroxRequestIp(req);
+    console.info("WORKHUB_TOROX_POSTBACK_RECEIVED", {
+      requestIp,
+      forwardedForPresent: Boolean(req.headers?.["x-forwarded-for"]),
+      host: String(req.headers?.host || "").slice(0, 160),
+      queryKeys: Object.keys(req.query || {}).sort()
+    });
     if (!allowedIps.includes(requestIp)) {
       console.warn("WORKHUB_TOROX_POSTBACK_REJECTED", { reason: "ip_not_allowlisted", requestIp });
       return res.status(403).type("text").send("0");
