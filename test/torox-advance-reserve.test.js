@@ -46,8 +46,8 @@ test("Torox advance schema creates constrained reserve, advance and evidence led
   assert.match(statements[2], /idempotency_key text NOT NULL UNIQUE/);
   assert.match(statements[4], /CREATE TABLE IF NOT EXISTS torox_advance_ledger/);
   assert.match(statements[4], /reference text NOT NULL UNIQUE/);
-  assert.match(statements[6], /source_fund_id uuid REFERENCES business_funds/);
-  assert.match(statements[7], /torox_advance_ledger_source_fund_once_idx/);
+  assert.match(statements[5], /source_fund_id uuid REFERENCES business_funds/);
+  assert.match(statements[6], /torox_advance_ledger_source_fund_once_idx/);
 });
 
 test("schema setup propagates database failures instead of hiding them", async () => {
