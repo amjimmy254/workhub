@@ -216,7 +216,7 @@ registerOpportunityTracker(app,{pool,auth,admin,json});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
 registerTorox(app,{pool,auth,tx});
-registerToroxAdvanceAdmin(app,{pool,auth,admin,tx,json});
+registerToroxAdvanceAdmin(app,{pool,auth,admin,tx,json,ledger});
 registerTheoremReach(app,{pool,tx,auth,ledger});
 registerAdGem(app,{pool});
 registerRapidReach(app,{pool,tx,auth,admin,ledger});

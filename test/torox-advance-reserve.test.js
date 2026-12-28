@@ -164,3 +164,23 @@ test("Torox advance reservation enforces cumulative member exposure", async () =
  const res={}; await routes["POST /api/admin/torox/advance-reserve/reserve"]({body:{providerLeadId:leadId,amountKes:300},user:{id:"admin-1"}},res);
  assert.equal(res.status,409); assert.match(res.body.error,/KSh 500 outstanding-advance limit/);
 });
+
+
+test("advance credit is an explicit admin-only wallet ledger credit and is idempotent", async () => {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve"); const routes={};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ const advanceId="123e4567-e89b-12d3-a456-426614174005", leadId="123e4567-e89b-12d3-a456-426614174006", memberId="123e4567-e89b-12d3-a456-426614174007", calls=[];
+ const db={async query(sql,params=[]){const q=String(sql);calls.push(q);
+  if(q.includes("FROM torox_member_advances WHERE id=$1"))return {rowCount:1,rows:[{id:advanceId,provider_lead_id:leadId,member_id:memberId,amount_kes:100,status:"reserved"}]};
+  if(q.includes("FROM provider_leads WHERE id=$1"))return {rowCount:1,rows:[{id:leadId,status:"provider_confirmed",provider:"torox",member_id:memberId,provider_transaction_id:"TX-ADV"}]};
+  if(q.includes("FROM torox_advance_reserve"))return {rowCount:1,rows:[{funded_balance_kes:500,outstanding_advances_kes:100}]};
+  if(q.includes("FROM wallets"))return {rowCount:1,rows:[{id:"wallet-1",earnings_balance:50,available_balance:50}]};
+  if(q.includes("UPDATE torox_member_advances"))return {rowCount:1,rows:[{id:advanceId,member_id:memberId,provider_lead_id:leadId,amount_kes:100,status:"credited",wallet_transaction_reference:"torox-advance-credit:"+advanceId}]};
+  return {rowCount:1,rows:[]};
+ }};
+ const ledgerCalls=[];
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),ledger:async(_db,p)=>ledgerCalls.push(p),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
+ const res={}; await routes["POST /api/admin/torox/advance-reserve/"+advanceId+"/credit"]({params:{id:advanceId},body:{},user:{id:"admin-1"}},res);
+ assert.equal(res.status,201); assert.equal(res.body.advance.status,"credited"); assert.equal(ledgerCalls.length,1); assert.equal(ledgerCalls[0].amount,100);
+ assert.ok(calls.some(q=>q.includes("UPDATE wallets"))); assert.ok(calls.some(q=>q.includes("INSERT INTO admin_audit_logs")));
+});

@@ -66,7 +66,7 @@ async function ensureToroxAdvanceSchema(pool) {
   await pool.query("CREATE INDEX IF NOT EXISTS torox_advance_ledger_created_idx ON torox_advance_ledger(created_at DESC)");
 }
 
-function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json }) {
+function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger }) {
   app.get("/api/admin/torox/advance-reserve", auth, admin, async (req, res) => {
     const [reserve, funds, advances, ledger] = await Promise.all([
       pool.query("SELECT funded_balance_kes,outstanding_advances_kes,lifetime_funded_kes,updated_at FROM torox_advance_reserve WHERE singleton=true"),
@@ -194,6 +194,46 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json }) {
       return json(res, { error: error.message || "Advance reservation could not be created." }, error.status || 500);
     }
   });
+
+  // Explicit admin action: credit only an existing, funded reservation.
+  app.post("/api/admin/torox/advance-reserve/:id/credit", auth, admin, async (req, res) => {
+    const advanceId = String(req.params.id || "").trim();
+    if (!UUID_RE.test(advanceId)) return json(res, { error: "Select a valid advance reservation." }, 400);
+    try {
+      const result = await tx(async db => {
+        const advanceResult = await db.query("SELECT * FROM torox_member_advances WHERE id=$1 FOR UPDATE", [advanceId]);
+        const advance = advanceResult.rows[0];
+        if (!advance) throw Object.assign(new Error("Advance reservation not found."), { status: 404 });
+        if (advance.status === "credited") return { alreadyCredited: true, advance };
+        if (advance.status !== "reserved") throw Object.assign(new Error("Only a reserved advance can be credited."), { status: 409 });
+        const lead = (await db.query("SELECT id,status,provider,member_id,provider_transaction_id FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
+        if (!lead || lead.provider !== "torox" || lead.status !== "provider_confirmed" || lead.member_id !== advance.member_id) {
+          throw Object.assign(new Error("The Torox conversion is no longer eligible for an advance."), { status: 409 });
+        }
+        const reserve = (await db.query("SELECT funded_balance_kes,outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE")).rows[0];
+        if (!reserve || Number(reserve.outstanding_advances_kes) < Number(advance.amount_kes) || Number(reserve.funded_balance_kes) < Number(reserve.outstanding_advances_kes)) {
+          throw Object.assign(new Error("Reserve accounting does not cover this advance. No wallet credit was made."), { status: 409 });
+        }
+        const wallet = (await db.query("SELECT * FROM wallets WHERE member_id=$1 FOR UPDATE", [advance.member_id])).rows[0];
+        if (!wallet) throw Object.assign(new Error("Member wallet not found."), { status: 404 });
+        const amount = Number(advance.amount_kes);
+        const nextBalance = Number(wallet.earnings_balance) + amount;
+        const reference = "torox-advance-credit:" + advance.id;
+        await db.query("UPDATE wallets SET earnings_balance=$1,available_balance=$2,updated_at=now() WHERE id=$3", [nextBalance, nextBalance, wallet.id]);
+        await ledger(db, { memberId: advance.member_id, walletId: wallet.id, bucket: "earnings", type: "provider_task_reward", amount, balance: nextBalance, reference, description: "Approved Torox advance: " + (lead.provider_transaction_id || advance.provider_lead_id) });
+        const updated = await db.query("UPDATE torox_member_advances SET status='credited',wallet_transaction_reference=$1,credited_at=now(),updated_at=now() WHERE id=$2 AND status='reserved' RETURNING id,member_id,provider_lead_id,amount_kes,status,wallet_transaction_reference,credited_at", [reference, advance.id]);
+        if (!updated.rowCount) throw Object.assign(new Error("Advance status changed. No credit was completed."), { status: 409 });
+        await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_reservation',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-CREDIT:" + advance.id, JSON.stringify({ walletReference: reference, creditedBy: req.user.id })]);
+        await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_credited','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, walletReference: reference })]);
+        return { alreadyCredited: false, advance: updated.rows[0] };
+      });
+      return json(res, { message: result.alreadyCredited ? "This advance was already credited; no duplicate wallet credit was made." : "Torox advance credited to the member wallet from the funded reserve.", ...result }, result.alreadyCredited ? 200 : 201);
+    } catch (error) {
+      console.error("WORKHUB_TOROX_ADVANCE_CREDIT_FAILED", { code: error.code || null, status: error.status || 500 });
+      return json(res, { error: error.message || "Torox advance credit failed." }, error.status || 500);
+    }
+  });
+
 }
 
 module.exports = {
