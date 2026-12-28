@@ -19,8 +19,9 @@ function getToroxRequestIp(req) {
   // Render places the originating client address first in X-Forwarded-For.
   // The postback signature is still mandatory, so this IP check is defense in depth.
   const forwarded = String(req?.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
-  const candidate = (forwarded || req?.ip || req?.socket?.remoteAddress || "").replace(/^::ffff:/i, "");
-  return net.isIP(candidate) ? candidate : "";
+  const candidates = [forwarded, req?.ip, req?.socket?.remoteAddress]
+    .map(value => String(value || "").trim().replace(/^::ffff:/i, ""));
+  return candidates.find(candidate => net.isIP(candidate)) || "";
 }
 
 function isToroxPostbackTest(query) {
