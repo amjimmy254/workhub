@@ -168,13 +168,23 @@ function registerTorox(app, { pool, auth, tx }) {
   app.get("/api/providers/torox/postback", async (req, res) => {
     const allowedIps = String(process.env.TOROX_POSTBACK_IP_ALLOWLIST || "44.212.211.226").split(",").map(value => value.trim()).filter(Boolean);
     const requestIp = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "");
-    if (!allowedIps.includes(requestIp)) return res.status(403).type("text").send("0");
+    if (!allowedIps.includes(requestIp)) {
+      console.warn("WORKHUB_TOROX_POSTBACK_REJECTED", { reason: "ip_not_allowlisted", requestIp });
+      return res.status(403).type("text").send("0");
+    }
     const c = toroxConfig();
-    if (!c.placementKey) return res.status(503).type("text").send("0");
+    if (!c.placementKey) {
+      console.error("WORKHUB_TOROX_POSTBACK_REJECTED", { reason: "placement_key_not_configured" });
+      return res.status(503).type("text").send("0");
+    }
     let event;
     try {
       event = parseToroxPostback(req.query, c);
     } catch (error) {
+      console.warn("WORKHUB_TOROX_POSTBACK_REJECTED", {
+        reason: error.message === "Invalid Torox postback signature." ? "signature_invalid" : "parameters_invalid",
+        detail: error.message
+      });
       return res.status(403).type("text").send("0");
     }
 
