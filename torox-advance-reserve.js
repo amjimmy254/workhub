@@ -158,7 +158,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json }) {
         if (lead.provider !== "torox" || lead.status !== "provider_confirmed" || !String(lead.provider_transaction_id || "").trim()) {
           throw Object.assign(new Error("Only a provider-confirmed Torox conversion with a transaction reference can be reserved."), { status: 409 });
         }
-        if (String(lead.provider_reward_currency || "").toLowerCase() !== "ksh" || Math.round(Number(lead.provider_reward_value || 0)) !== requestedAmount) {
+        if (!["kes","ksh"].includes(String(lead.provider_reward_currency || "").toLowerCase()) || Math.round(Number(lead.provider_reward_value || 0)) !== requestedAmount) {
           throw Object.assign(new Error("Reservation must exactly match the Torox-reported KSh member reward."), { status: 409 });
         }
         const member = await db.query("SELECT id FROM members WHERE id=$1 FOR UPDATE", [lead.member_id]);

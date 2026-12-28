@@ -125,7 +125,7 @@ test("Torox advance reservation creates a reserve-only record for a confirmed le
  const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
  const leadId="123e4567-e89b-12d3-a456-426614174001", memberId="123e4567-e89b-12d3-a456-426614174002", calls=[];
  const db={async query(sql,params=[]){const q=String(sql);calls.push(q);
-  if(q.includes("FROM provider_leads"))return {rowCount:1,rows:[{id:leadId,provider:"torox",provider_transaction_id:"TX-1",member_id:memberId,status:"provider_confirmed",provider_reward_value:120,provider_reward_currency:"ksh"}]};
+  if(q.includes("FROM provider_leads"))return {rowCount:1,rows:[{id:leadId,provider:"torox",provider_transaction_id:"TX-1",member_id:memberId,status:"provider_confirmed",provider_reward_value:120,provider_reward_currency:"KES"}]};
   if(q.includes("FROM members"))return {rowCount:1,rows:[{id:memberId}]};
   if(q.includes("FROM torox_member_advances WHERE provider_lead_id"))return {rowCount:0,rows:[]};
   if(q.includes("SUM(amount_kes)"))return {rowCount:1,rows:[{outstanding_kes:100}]};
@@ -143,7 +143,7 @@ test("Torox advance reservation creates a reserve-only record for a confirmed le
 test("Torox advance reservation rejects unconfirmed leads", async () => {
  const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve"); const routes={};
  const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
- const db={async query(sql){if(String(sql).includes("FROM provider_leads"))return {rowCount:1,rows:[{id:fundId,provider:"torox",provider_transaction_id:"TX",member_id:fundId,status:"provider_hold",provider_reward_value:100,provider_reward_currency:"ksh"}]};return {rowCount:0,rows:[]};}};
+ const db={async query(sql){if(String(sql).includes("FROM provider_leads"))return {rowCount:1,rows:[{id:fundId,provider:"torox",provider_transaction_id:"TX",member_id:fundId,status:"provider_hold",provider_reward_value:100,provider_reward_currency:"KES"}]};return {rowCount:0,rows:[]};}};
  registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
  const res={}; await routes["POST /api/admin/torox/advance-reserve/reserve"]({body:{providerLeadId:fundId,amountKes:100},user:{id:"admin-1"}},res);
  assert.equal(res.status,409); assert.match(res.body.error,/provider-confirmed Torox conversion/);
@@ -154,7 +154,7 @@ test("Torox advance reservation enforces cumulative member exposure", async () =
  const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
  const leadId="123e4567-e89b-12d3-a456-426614174003", memberId="123e4567-e89b-12d3-a456-426614174004";
  const db={async query(sql){const q=String(sql);
-  if(q.includes("FROM provider_leads"))return {rowCount:1,rows:[{id:leadId,provider:"torox",provider_transaction_id:"TX",member_id:memberId,status:"provider_confirmed",provider_reward_value:300,provider_reward_currency:"ksh"}]};
+  if(q.includes("FROM provider_leads"))return {rowCount:1,rows:[{id:leadId,provider:"torox",provider_transaction_id:"TX",member_id:memberId,status:"provider_confirmed",provider_reward_value:300,provider_reward_currency:"KES"}]};
   if(q.includes("FROM members"))return {rowCount:1,rows:[{id:memberId}]};
   if(q.includes("FROM torox_member_advances WHERE provider_lead_id"))return {rowCount:0,rows:[]};
   if(q.includes("SUM(amount_kes)"))return {rowCount:1,rows:[{outstanding_kes:250}]};
