@@ -336,7 +336,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         const advance = (await db.query("SELECT * FROM torox_member_advances WHERE id=$1 FOR UPDATE", [advanceId])).rows[0];
         if (!advance) throw Object.assign(new Error("Advance not found."), { status: 404 });
         if (advance.status === "reversal_review") return { alreadyReviewed: true, advance };
-        if (!["reserved","credited"].includes(advance.status)) throw Object.assign(new Error("Only an open Torox advance can enter reversal review."), { status: 409 });
+        if (!["reserved","credited","recovered"].includes(advance.status)) throw Object.assign(new Error("Only an open or previously reconciled Torox advance can enter reversal review."), { status: 409 });
         const lead = (await db.query("SELECT id,provider,status,member_id FROM provider_leads WHERE id=$1 FOR UPDATE", [advance.provider_lead_id])).rows[0];
         if (!lead || lead.provider !== "torox" || !["provider_reversed","reversal_after_payment"].includes(lead.status)) throw Object.assign(new Error("The provider lead has no recorded Torox reversal."), { status: 409 });
         const reserve = (await db.query("SELECT outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE")).rows[0];
@@ -346,6 +346,9 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
           await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
           await db.query("UPDATE torox_member_advances SET reserve_released_at=now() WHERE id=$1", [advance.id]);
           await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('advance_release',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RELEASE:" + advance.id, JSON.stringify({ reason: "provider_reversal_before_credit", reviewedBy: req.user.id })]);
+        }
+        if (advance.status === "recovered") {
+          await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,details) VALUES('reversal_loss',$1,$2,$3,$4::jsonb)", [amount, advance.id, "TOROX-ADVANCE-POST-RECOVERY-REVERSAL:" + advance.id, JSON.stringify({ reason: "provider_reversal_after_settlement_reconciliation", reviewedBy: req.user.id, walletDebitPerformed: false })]);
         }
         const updated = await db.query("UPDATE torox_member_advances SET status='reversal_review',reversal_review_at=now(),updated_at=now() WHERE id=$1 RETURNING id,member_id,provider_lead_id,amount_kes,status,reserve_released_at,reversal_review_at", [advance.id]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_reversal_review','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, wasCredited: advance.status === "credited", walletDebitPerformed: false })]);
