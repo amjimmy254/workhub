@@ -14,6 +14,11 @@ function toroxConfig(env = process.env) {
   };
 }
 
+function isToroxPostbackTest(query) {
+  const q = query || {};
+  return String(q.conversion_id || "").trim() === "100" && !String(q.id || "").trim();
+}
+
 function safeEqualHex(a, b) {
   const left = Buffer.from(String(a || "").toLowerCase());
   const right = Buffer.from(String(b || "").toLowerCase());
@@ -167,6 +172,12 @@ function registerTorox(app, { pool, auth, tx }) {
       return res.status(403).type("text").send("0");
     }
 
+    // Torox documents that its Postback Tester always sends conversion_id=100.
+    // Validate the signed payload, acknowledge it, and never create a payable lead.
+    if (isToroxPostbackTest(req.query)) {
+      return res.status(200).type("text").send("1");
+    }
+
     try {
       await tx(async db => {
         const member = await db.query(
@@ -223,4 +234,4 @@ function registerTorox(app, { pool, auth, tx }) {
   });
 }
 
-module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback };
+module.exports = { ensureToroxSchema, registerTorox, toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest };
