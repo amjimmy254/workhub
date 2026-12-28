@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest } = require("../torox-routes");
+const { toroxConfig, verifyToroxPostback, parseToroxPostback, isToroxPostbackTest, getToroxRequestIp } = require("../torox-routes");
 
 const key = "test-placement-secret";
 const uid = "123e4567-e89b-12d3-a456-426614174000";
@@ -48,4 +48,11 @@ test("recognizes only Torox tester callbacks and not a real conversion ID", () =
   assert.equal(isToroxPostbackTest({ id: "100", o_name: "A real offer" }), false);
   assert.equal(isToroxPostbackTest({ id: "100", conversion_id: "100" }), false);
   assert.equal(isToroxPostbackTest({ conversion_id: "101" }), false);
+});
+
+
+test("uses Render forwarded client IP ahead of its internal proxy address", () => {
+  assert.equal(getToroxRequestIp({ headers: { "x-forwarded-for": "44.212.211.226, 10.25.36.213" }, ip: "10.25.36.213" }), "44.212.211.226");
+  assert.equal(getToroxRequestIp({ headers: {}, ip: "44.212.211.226" }), "44.212.211.226");
+  assert.equal(getToroxRequestIp({ headers: { "x-forwarded-for": "not-an-ip" }, ip: "10.25.36.213" }), "10.25.36.213");
 });
