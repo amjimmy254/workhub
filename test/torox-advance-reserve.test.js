@@ -207,3 +207,41 @@ test("Torox reconciliation requires an exact converted settlement transaction re
  assert.equal(validateToroxSettlementMatch({...lead,provider:"other"},base),false);
  assert.equal(validateToroxSettlementMatch({...lead,provider_transaction_id:""},base),false);
 });
+
+
+test("reversal before advance credit releases reserved exposure without touching a wallet", async () => {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve"); const routes={}; const calls=[];
+ const advanceId="123e4567-e89b-12d3-a456-426614174008",leadId="123e4567-e89b-12d3-a456-426614174009";
+ const db={async query(sql){const q=String(sql);calls.push(q);
+  if(q.includes("FROM torox_member_advances WHERE id=$1"))return {rowCount:1,rows:[{id:advanceId,provider_lead_id:leadId,member_id:"member-1",amount_kes:120,status:"reserved",reserve_released_at:null}]};
+  if(q.includes("FROM provider_leads WHERE id=$1"))return {rowCount:1,rows:[{id:leadId,provider:"torox",status:"provider_reversed",member_id:"member-1"}]};
+  if(q.includes("FROM torox_advance_reserve"))return {rowCount:1,rows:[{outstanding_advances_kes:120}]};
+  if(q.includes("UPDATE torox_member_advances SET status='reversal_review'"))return {rowCount:1,rows:[{id:advanceId,status:"reversal_review",reserve_released_at:new Date(),reversal_review_at:new Date()}]};
+  return {rowCount:1,rows:[]};
+ }};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
+ const res={};await routes["POST /api/admin/torox/advance-reserve/:id/reversal-review"]({params:{id:advanceId},user:{id:"admin-1"}},res);
+ assert.equal(res.status,200);assert.equal(res.body.walletDebitPerformed,false);
+ assert.ok(calls.some(q=>q.includes("SET outstanding_advances_kes=outstanding_advances_kes-$1")));
+ assert.ok(calls.some(q=>q.includes("entry_type,amount_kes,advance_id,reference,details")&&q.includes("advance_release")));
+ assert.equal(calls.some(q=>q.includes("UPDATE wallets")),false);
+});
+
+test("reversal after advance credit keeps exposure for review and never debits the member wallet", async () => {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve"); const routes={}; const calls=[];
+ const advanceId="123e4567-e89b-12d3-a456-426614174010",leadId="123e4567-e89b-12d3-a456-426614174011";
+ const db={async query(sql){const q=String(sql);calls.push(q);
+  if(q.includes("FROM torox_member_advances WHERE id=$1"))return {rowCount:1,rows:[{id:advanceId,provider_lead_id:leadId,member_id:"member-2",amount_kes:120,status:"credited",reserve_released_at:null}]};
+  if(q.includes("FROM provider_leads WHERE id=$1"))return {rowCount:1,rows:[{id:leadId,provider:"torox",status:"reversal_after_payment",member_id:"member-2"}]};
+  if(q.includes("FROM torox_advance_reserve"))return {rowCount:1,rows:[{outstanding_advances_kes:120}]};
+  if(q.includes("UPDATE torox_member_advances SET status='reversal_review'"))return {rowCount:1,rows:[{id:advanceId,status:"reversal_review",reserve_released_at:null,reversal_review_at:new Date()}]};
+  return {rowCount:1,rows:[]};
+ }};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
+ const res={};await routes["POST /api/admin/torox/advance-reserve/:id/reversal-review"]({params:{id:advanceId},user:{id:"admin-1"}},res);
+ assert.equal(res.status,200);assert.equal(res.body.walletDebitPerformed,false);
+ assert.equal(calls.some(q=>q.includes("SET outstanding_advances_kes=outstanding_advances_kes-$1")),false);
+ assert.equal(calls.some(q=>q.includes("UPDATE wallets")),false);
+});
