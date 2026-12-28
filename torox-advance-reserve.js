@@ -264,12 +264,14 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         if (!fund || Number(fund.available_amount || 0) < amount) throw Object.assign(new Error("The linked business fund does not have enough unallocated KSh to replenish the advance reserve."), { status: 409 });
         const reserve = (await db.query("SELECT funded_balance_kes,outstanding_advances_kes FROM torox_advance_reserve WHERE singleton=true FOR UPDATE")).rows[0];
         if (!reserve || Number(reserve.outstanding_advances_kes) < amount) throw Object.assign(new Error("Reserve exposure is inconsistent; reconciliation stopped."), { status: 409 });
-        await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2 AND available_amount >= $1", [amount, fund.id]);
+        const fundDebit = await db.query("UPDATE business_funds SET available_amount=available_amount-$1 WHERE id=$2 AND available_amount >= $1 RETURNING id", [amount, fund.id]);
+        if (!fundDebit.rowCount) throw Object.assign(new Error("Business fund balance changed; reconciliation stopped without completing."), { status: 409 });
         await db.query("UPDATE provider_settlements SET allocated_kes=allocated_kes+$1 WHERE id=$2", [amount, settlement.id]);
         await db.query("UPDATE torox_advance_reserve SET outstanding_advances_kes=outstanding_advances_kes-$1,updated_at=now() WHERE singleton=true", [amount]);
         const updated = await db.query("UPDATE torox_member_advances SET status='recovered',recovery_settlement_id=$1,recovered_at=now(),updated_at=now() WHERE id=$2 AND status='credited' RETURNING id,member_id,provider_lead_id,amount_kes,status,recovery_settlement_id,recovered_at", [settlement.id, advance.id]);
         if (!updated.rowCount) throw Object.assign(new Error("Advance changed during reconciliation."), { status: 409 });
-        await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),updated_at=now() WHERE id=$5 AND status='provider_confirmed'", [amount, fund.id, settlement.id, req.user.id, lead.id]);
+        const paidLead = await db.query("UPDATE provider_leads SET status='paid',reward_kes=$1,funding_id=$2,settlement_id=$3,paid_by=$4,paid_at=now(),updated_at=now() WHERE id=$5 AND status='provider_confirmed' RETURNING id", [amount, fund.id, settlement.id, req.user.id, lead.id]);
+        if (!paidLead.rowCount) throw Object.assign(new Error("Provider lead changed during reconciliation; transaction rolled back."), { status: 409 });
         await db.query("INSERT INTO torox_advance_ledger(entry_type,amount_kes,advance_id,reference,evidence_reference,details) VALUES('advance_recovery',$1,$2,$3,$4,$5::jsonb)", [amount, advance.id, "TOROX-ADVANCE-RECOVERY:" + advance.id, String(req.body?.evidenceReference || "").slice(0,180) || null, JSON.stringify({ settlementId: settlement.id, businessFundId: fund.id, reconciledBy: req.user.id })]);
         await db.query("INSERT INTO admin_audit_logs(admin_member_id,action,target_type,target_id,details) VALUES($1,'torox_advance_recovered','torox_member_advance',$2,$3::jsonb)", [req.user.id, advance.id, JSON.stringify({ amountKes: amount, settlementId: settlement.id, fundId: fund.id })]);
         return { alreadyRecovered: false, advance: updated.rows[0] };
