@@ -300,3 +300,21 @@ test("Torox reconciliation recovers reserve once, allocates gross settlement and
  assert.ok(h.calls.some(x=>x.q.includes("INSERT INTO torox_settlement_allocations")));
  assert.equal(h.calls.some(x=>x.q.includes("UPDATE wallets")),false);
 });
+
+
+test("Torox reversal after settlement recovery is recorded as a loss for admin review without wallet debit", async () => {
+ const {registerToroxAdvanceAdmin}=require("../torox-advance-reserve");const routes={},calls=[];
+ const advanceId="123e4567-e89b-12d3-a456-426614174030",leadId="123e4567-e89b-12d3-a456-426614174031";
+ const db={async query(sql){const q=String(sql);calls.push(q);
+  if(q.includes("FROM torox_member_advances WHERE id=$1"))return {rowCount:1,rows:[{id:advanceId,provider_lead_id:leadId,member_id:"member-4",amount_kes:120,status:"recovered"}]};
+  if(q.includes("FROM provider_leads WHERE id=$1"))return {rowCount:1,rows:[{id:leadId,provider:"torox",status:"reversal_after_payment",member_id:"member-4"}]};
+  if(q.includes("UPDATE torox_member_advances SET status='reversal_review'"))return {rowCount:1,rows:[{id:advanceId,status:"reversal_review"}]};
+  return {rowCount:1,rows:[]};
+ }};
+ const app={get(p,...h){routes["GET "+p]=h.at(-1)},post(p,...h){routes["POST "+p]=h.at(-1)}};
+ registerToroxAdvanceAdmin(app,{pool:{query:async()=>({rows:[]})},auth:(_q,_s,n)=>n(),admin:(_q,_s,n)=>n(),tx:fn=>fn(db),json:(res,body,status=200)=>{res.body=body;res.status=status;return res;}});
+ const res={};await routes["POST /api/admin/torox/advance-reserve/:id/reversal-review"]({params:{id:advanceId},user:{id:"admin-1"}},res);
+ assert.equal(res.status,200);assert.equal(res.body.walletDebitPerformed,false);
+ assert.ok(calls.some(q=>q.includes("entry_type,amount_kes,advance_id,reference,details")&&q.includes("reversal_loss")));
+ assert.equal(calls.some(q=>q.includes("UPDATE wallets")),false);
+});
