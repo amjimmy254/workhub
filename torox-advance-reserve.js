@@ -118,7 +118,7 @@ function registerToroxAdvanceAdmin(app, { pool, auth, admin, tx, json, ledger })
         lifetimeFundedKes: Number(r.lifetime_funded_kes || 0),
         updatedAt: r.updated_at || null,
         memberAdvanceCapKes: MAX_MEMBER_ADVANCE_KES,
-        advancesEnabled: false
+        advancesEnabled: true
       },
       eligibleGeneralFunds: funds.rows,
       advances: advances.rows,

@@ -213,7 +213,7 @@ function registerTorox(app, { pool, auth, tx }) {
     try {
       await tx(async db => {
         const member = await db.query(
-          "SELECT id FROM members WHERE id=$1 AND account_status='active' FOR SHARE",
+          "SELECT id FROM members WHERE id=$1 AND account_status='active' FOR UPDATE",
           [event.userId]
         );
         if (!member.rowCount) throw new Error("Torox member is missing or inactive.");

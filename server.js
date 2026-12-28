@@ -215,7 +215,7 @@ registerWorkspace(app,{pool,auth,admin,tx,json,bcrypt,ledger});
 registerOpportunityTracker(app,{pool,auth,admin,json});
 registerFinance(app,{pool,auth,admin,tx,json});
 registerProviders(app,{pool,auth,admin,tx,json,ledger,id});
-registerTorox(app,{pool,auth,tx});
+registerTorox(app,{pool,auth,tx,ledger});
 registerToroxAdvanceAdmin(app,{pool,auth,admin,tx,json,ledger});
 registerTheoremReach(app,{pool,tx,auth,ledger});
 registerAdGem(app,{pool});
