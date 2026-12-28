@@ -105,6 +105,19 @@ async function ensureToroxSchema(pool) {
 }
 
 function registerTorox(app, { pool, auth, tx }) {
+  app.get("/api/my/torox/status", auth, (req, res) => {
+    const c = toroxConfig();
+    const credentialsConfigured = Boolean(c.placementId && c.appToken && c.placementKey);
+    const canLaunch = c.enabled && Boolean(c.placementId && c.appToken);
+    return res.json({
+      provider: "Torox",
+      canLaunch,
+      credentialsConfigured,
+      message: canLaunch
+        ? "Torox is ready. Review the provider terms and consent before opening the offerwall."
+        : "Torox is being configured. The placement, credentials and provider approval must be completed before offers can open."
+    });
+  });
   app.post("/api/my/torox/session", auth, async (req, res) => {
     const c = toroxConfig();
     if (!c.enabled || !c.placementId || !c.appToken) {
