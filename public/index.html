@@ -91,18 +91,26 @@ button,.btn{background:#16856b;color:#fff;box-shadow:0 7px 18px #16856b20}button
 input,textarea,select{background:#fbfdfb;color:#19382b;border-color:#d4e1d8}input:focus,textarea:focus,select:focus{border-color:#16856b;box-shadow:0 0 0 3px #16856b18}#authPanel{background:#fff;border-color:#dce6df;box-shadow:0 28px 100px #173b2860}#authPanel:not(.hidden):before{background:#173b285c}.auth-switch{color:#63776c}
 @media(max-width:760px){.nav-links{background:#fff;border-color:#dce6df;box-shadow:0 18px 44px #173b2825}.nav-links a{color:#294b3c}.nav-links #mobileLogin{color:#16856b;border-color:#dce6df}.hero{padding-top:46px}.hero-card{padding:22px}}
 @media(max-width:760px){.offer-tools{grid-template-columns:1fr!important}}
-/* WORKHUB branded initial loading experience */
-#wh-brand-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,#183b61 0%,#102b50 42%,#081a31 100%);opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+/* WORKHUB futuristic technology loading experience */
+#wh-brand-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 48%,#153e68 0%,#0c2544 38%,#061426 78%,#030b16 100%);opacity:1;visibility:visible;transition:opacity .38s ease,visibility .38s ease}
+#wh-brand-loader:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#7bb8e90d 1px,transparent 1px),linear-gradient(90deg,#7bb8e90d 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,transparent,#000 20%,#000 80%,transparent);pointer-events:none}
+#wh-brand-loader:after{content:"";position:absolute;width:min(76vw,620px);aspect-ratio:1;border:1px solid #70baff18;border-radius:50%;box-shadow:0 0 0 42px #70baff08,0 0 0 84px #70baff05;pointer-events:none}
 #wh-brand-loader.wh-loader-hidden{opacity:0;visibility:hidden;pointer-events:none}
-.wh-loader-inner{width:min(340px,88vw);text-align:center;color:#fff}
-.wh-loader-mark{width:66px;height:66px;margin:0 auto 22px;border:1px solid #ffffff35;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#f47735,#d95e22);box-shadow:0 14px 38px #0004;font-size:31px;font-weight:900;letter-spacing:-.08em;color:#fff}
-.wh-loader-name{font-size:25px;font-weight:850;letter-spacing:.13em}
-.wh-loader-tagline{margin-top:7px;color:#c8d7e8;font-size:10px;font-weight:750;letter-spacing:.17em}
-.wh-loader-track{height:4px;margin:30px 0 15px;border-radius:99px;background:#ffffff24;overflow:hidden}
-.wh-loader-track:after{content:"";display:block;width:38%;height:100%;border-radius:99px;background:#f47735;animation:wh-loader-progress 1.15s ease-in-out infinite}
-.wh-loader-status{font-size:13px;color:#d6e2ef;letter-spacing:.01em}
-@keyframes wh-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
-@media(prefers-reduced-motion:reduce){#wh-brand-loader{transition:none}.wh-loader-track:after{animation:none;width:100%}}
+.wh-loader-inner{position:relative;z-index:1;width:min(370px,90vw);text-align:center;color:#fff}
+.wh-loader-orbit{position:relative;width:132px;height:132px;margin:0 auto 25px;display:grid;place-items:center}
+.wh-loader-orbit:before,.wh-loader-orbit:after{content:"";position:absolute;inset:4px;border:1px solid #70baff65;border-radius:50%;box-shadow:0 0 22px #38a7ff24,inset 0 0 20px #38a7ff12}
+.wh-loader-orbit:before{border-right-color:#f47735;border-bottom-color:transparent;animation:wh-orbit-spin 2.8s linear infinite}
+.wh-loader-orbit:after{inset:15px;border-style:dashed;border-color:#83c9ff55;animation:wh-orbit-spin 8s linear infinite reverse}
+.wh-loader-mark{position:relative;width:72px;height:72px;border:1px solid #ffffff55;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#f47735,#c94f1b);box-shadow:0 0 30px #f4773545,0 12px 38px #0007;font-size:34px;font-weight:900;letter-spacing:-.08em;color:#fff}
+.wh-loader-name{font-size:27px;font-weight:850;letter-spacing:.19em;text-shadow:0 0 24px #64b8ff55}
+.wh-loader-tagline{margin-top:9px;color:#a9c8e5;font-size:10px;font-weight:750;letter-spacing:.18em}
+.wh-loader-track{height:3px;margin:30px 0 15px;border-radius:99px;background:#ffffff20;overflow:hidden;box-shadow:0 0 12px #48a9ff20}
+.wh-loader-track:after{content:"";display:block;width:34%;height:100%;border-radius:99px;background:linear-gradient(90deg,#f47735,#ffb17f);box-shadow:0 0 12px #f47735;animation:wh-loader-progress 1.25s ease-in-out infinite}
+.wh-loader-status{font-size:12px;color:#d1e3f5;letter-spacing:.04em}
+.wh-loader-signal{margin-top:23px;color:#6e9fc9;font:9px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase}
+@keyframes wh-loader-progress{0%{transform:translateX(-115%)}100%{transform:translateX(315%)}}
+@keyframes wh-orbit-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#wh-brand-loader{transition:none}.wh-loader-orbit:before,.wh-loader-orbit:after,.wh-loader-track:after{animation:none}.wh-loader-track:after{width:100%}}
 </style>
 <style>
 :root{color-scheme:light;--bg:#f7faf8;--panel:#fff;--line:#e1eae4;--muted:#718378;--text:#20352c;--gold:#18764f;--green:#26945f;--blue:#477cae}
@@ -197,11 +205,12 @@ body.wh-auth-page>header{display:none!important}body.wh-auth-page>main.wrap{widt
 <body>
 <div id="wh-brand-loader" role="status" aria-live="polite" aria-label="Loading WORKHUB">
   <div class="wh-loader-inner">
-    <div class="wh-loader-mark" aria-hidden="true">W</div>
+    <div class="wh-loader-orbit" aria-hidden="true"><div class="wh-loader-mark">W</div></div>
     <div class="wh-loader-name">WORKHUB</div>
     <div class="wh-loader-tagline">YOUR NEXT OPPORTUNITY STARTS HERE</div>
     <div class="wh-loader-track" aria-hidden="true"></div>
     <div class="wh-loader-status">Connecting you to opportunities...</div>
+    <div class="wh-loader-signal" aria-hidden="true">Secure connection · Digital network · Kenya</div>
   </div>
 </div>
 
