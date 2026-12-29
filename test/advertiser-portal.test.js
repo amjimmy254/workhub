@@ -42,3 +42,13 @@ test("partner email verification routes advertiser requests to the dedicated adv
   assert.match(html, /api\/my\/advertiser-workspace/);
   assert.match(html, /advertiserData\.request\?"\/advertiser-dashboard\.html"/);
 });
+
+
+test("advertiser portal follows the WORKHUB navy, white, neutral and restrained orange brand", () => {
+  const html = read("advertiser-dashboard.html");
+  assert.match(html, /--ink:#102B50/);
+  assert.match(html, /--blue:#102B50/);
+  assert.match(html, /--teal:#F47735/);
+  assert.match(html, /--wash:#F3F6FA/);
+  assert.match(html, /partner-workspace-nav a\[aria-current=page\]\{background:#102B50/);
+});
