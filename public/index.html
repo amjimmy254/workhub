@@ -451,8 +451,14 @@ async function loadWorkspace(){
     retry.onclick=async()=>{retry.disabled=true;retry.textContent="Checking…";try{await loadWorkspace();$("#authPanel").classList.add("hidden");retry.remove();window.dispatchEvent(new Event("workhub:workspace-ready"));}catch{retry.disabled=false;retry.textContent="Retry connection";}};
    }
   }
-  document.documentElement.classList.remove("wh-session-pending");
-  window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
+  if(e.status===401){
+   document.documentElement.classList.remove("wh-session-pending");
+   window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
+  }else{
+   /* Keep the branded loader and public page covered until a saved session is verified. */
+   const status=document.querySelector("#wh-brand-loader .wh-loader-status");
+   if(status)status.textContent="Reconnecting securely… your saved session is being kept.";
+  }
   throw e;
  }
  user=d.user;
@@ -467,9 +473,7 @@ async function loadWorkspace(){
  $("#pendingBalance").textContent=money(user.pending_earnings);
  const dailyLimit=$("#dailyLimit");if(dailyLimit)dailyLimit.textContent="No daily cap";
  document.body.classList.add("wh-authenticated");
- /* Reveal the page only after the authenticated workspace is mounted. */
- document.documentElement.classList.remove("wh-session-pending");
- window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
+ /* Keep the public page covered until workspace-ui mounts the member shell. */
  await loadTasks();await loadProviderOffers();
  return true;
 }
@@ -552,7 +556,8 @@ const resetFromUrl=new URLSearchParams(window.location.search).get("resetPasswor
   }else{
     window.addEventListener('workhub:session-bootstrap-complete',finishAfterSession,{once:true});
   }
-  window.setTimeout(hide,12000);
+  /* Never expose the public homepage because a slow session check exceeded a timer. */
+  if(!document.documentElement.classList.contains('wh-session-pending'))window.setTimeout(hide,12000);
 })();
 </script>
 </body></html>
