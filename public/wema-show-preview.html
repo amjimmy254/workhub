@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102B50">
+<title>Wema — Show Flow Preview | WORKHUB</title>
+<style>
+:root{color-scheme:dark;--navy:#102b50;--bg:#07182d;--panel:#102b50;--orange:#f47735;--text:#f7fbff;--muted:#b5c7d9;--line:#315779}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#1c4c78 0,transparent 45%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1050px;margin:auto;padding:24px}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-weight:850;letter-spacing:.06em}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.16em}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:#ffd0b4;font-size:12px}.layout{display:grid;grid-template-columns:1.4fr .8fr;gap:16px;margin-top:22px}.panel{background:linear-gradient(145deg,#15385e,#0b203b);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 45px #0004}.screen{min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse,#174d7a,#07182d 72%);border-radius:14px;padding:28px}.orb{width:116px;height:116px;border:2px solid #42b6ff;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 35px #219ee766;font-size:44px;margin-bottom:16px}.eyebrow{color:#9fc6e5;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}.screen h1{font-size:32px;margin:5px 0}.caption{font-size:clamp(18px,3vw,25px);font-weight:650;max-width:680px;min-height:100px;display:grid;place-items:center;margin-top:12px}.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.btn{border:1px solid #4a7194;background:#173a60;color:white;border-radius:10px;padding:11px 15px;font:inherit;font-size:13px;font-weight:750;cursor:pointer}.btn.primary{background:var(--orange);border-color:var(--orange);color:#1a2532}.btn:focus-visible{outline:3px solid white;outline-offset:3px}.btn:disabled{opacity:.45;cursor:not-allowed}.meta{color:var(--muted);font-size:12px;margin-top:12px}.item{padding:13px 0;border-bottom:1px solid #ffffff18}.item:last-child{border:0}.item b{display:block}.item span{font-size:12px;color:var(--muted)}.notice{background:#f4773515;border-left:3px solid var(--orange);padding:12px;border-radius:0 9px 9px 0;color:#d4e0eb;font-size:12px;margin-top:18px}.state{font-size:12px;color:#ffd0b4;font-weight:800}.foot{color:#7895b2;text-align:center;font-size:11px;margin:18px 0}@media(max-width:760px){.wrap{padding:14px}.layout{grid-template-columns:1fr}.screen{min-height:300px}.panel{padding:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="head"><div class="brand">WORKHUB <small>AI LIVE HOST · WEMA</small></div><div class="pill">SCRIPTED SHOW-FLOW PREVIEW · NOT LIVE</div></header>
+<div class="layout">
+<section class="panel" aria-label="Wema show preview">
+<div class="eyebrow">Broadcast rehearsal</div>
+<div class="screen"><div class="orb" aria-hidden="true">W</div><div class="eyebrow">Your host</div><h1>WEMA</h1><div class="caption" id="caption" aria-live="polite">Press “Run show preview” to rehearse Wema’s approved sample introduction.</div></div>
+<div class="controls"><button class="btn primary" id="start">Run show preview</button><button class="btn" id="pause" disabled>Pause</button><button class="btn" id="next" disabled>Next line</button><button class="btn" id="reset">Reset</button></div>
+<p class="meta"><span class="state" id="state">STANDBY</span> · Captions only; no voice, AI, TikTok chat or broadcast connection.</p>
+<div class="notice">This rehearsal uses fixed sample lines. It does not claim that an opportunity is currently available, and it does not display or promise earnings.</div>
+</section>
+<aside class="panel"><div class="eyebrow">Rehearsal rundown</div>
+<div class="item"><b>1. Welcome</b><span>Introduce Wema and welcome viewers.</span></div>
+<div class="item"><b>2. What is WORKHUB?</b><span>Explain digital opportunities and practical learning.</span></div>
+<div class="item"><b>3. Opportunity safety</b><span>Remind viewers to check eligibility, terms and availability.</span></div>
+<div class="item"><b>4. WORKHUB Academy</b><span>Highlight skills, lessons and learning progress.</span></div>
+<div class="item"><b>5. Audience prompt</b><span>Invite viewers to ask a question in the chat.</span></div>
+</aside></div><div class="foot">WORKHUB AI LIVE HOST · Wema · Founder rehearsal utility</div>
+</main>
+<script>
+(()=> {
+ const lines = [
+  "Mimi ni Wema! Your AI host wa WORKHUB. Karibu sana kwa LIVE yetu!",
+  "WORKHUB ni sehemu ya kugundua digital opportunities na kujenga practical skills.",
+  "Kabla ya kuanza opportunity yoyote, angalia eligibility, masharti na kama bado iko active. Hakuna guaranteed earnings.",
+  "Kwa WORKHUB Academy unaweza kujifunza digital skills hatua kwa hatua na kufuatilia progress yako.",
+  "Sasa niambie kwa chat: ungependa tujue zaidi kuhusu online opportunities ama digital skills?"
+ ];
+ const caption=document.getElementById('caption'),state=document.getElementById('state');
+ const start=document.getElementById('start'),pause=document.getElementById('pause'),next=document.getElementById('next'),reset=document.getElementById('reset');
+ let index=0,timer=null,running=false,paused=false;
+ function show(){caption.textContent=lines[index];state.textContent='LINE '+(index+1)+' OF '+lines.length;}
+ function stopTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
+ function advance(){if(index<lines.length-1){index++;show();}else{stopTimer();running=false;paused=false;state.textContent='REHEARSAL COMPLETE';start.textContent='Run again';pause.disabled=true;next.disabled=true;return;}}
+ function run(){stopTimer();running=true;paused=false;start.textContent='Restart preview';pause.disabled=false;pause.textContent='Pause';next.disabled=false;show();timer=setInterval(advance,6500);}
+ start.addEventListener('click',run);
+ pause.addEventListener('click',()=>{if(!running)return;paused=!paused;if(paused){stopTimer();pause.textContent='Resume';state.textContent='PAUSED';}else{pause.textContent='Pause';state.textContent='LINE '+(index+1)+' OF '+lines.length;timer=setInterval(advance,6500);}});
+ next.addEventListener('click',()=>{if(running&&!paused)advance();});
+ reset.addEventListener('click',()=>{stopTimer();index=0;running=false;paused=false;caption.textContent='Press “Run show preview” to rehearse Wema’s approved sample introduction.';state.textContent='STANDBY';start.textContent='Run show preview';pause.textContent='Pause';pause.disabled=true;next.disabled=true;});
+})();
+</script></body></html>
