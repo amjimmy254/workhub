@@ -3239,30 +3239,48 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  document.head.appendChild(style);
 })();
 
-/* Mobile drawer scroll: match the full, high-specificity shell selector used by the original layout rules.
-   The previous override used a weaker selector, so earlier !important declarations could still win. */
+/* Compact mobile drawer: expose every member destination without an inner scroll area. */
 (()=>{
  const style=document.createElement("style");
  style.id="wh-mobile-drawer-scroll-authority";
  style.textContent=`
   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav{
-   display:flex!important;position:fixed!important;
+   display:grid!important;position:fixed!important;
    top:calc(env(safe-area-inset-top) + 68px)!important;
-   right:auto!important;bottom:env(safe-area-inset-bottom)!important;left:0!important;
-   width:min(330px,88vw)!important;height:auto!important;
+   right:0!important;bottom:auto!important;left:0!important;
+   width:100vw!important;height:auto!important;
    max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
-   min-height:0!important;flex:0 1 auto!important;flex-direction:column!important;
-   overflow-x:hidden!important;overflow-y:auto!important;
-   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
-   touch-action:pan-y!important;pointer-events:auto!important;visibility:visible!important;
+   min-height:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   grid-auto-flow:row!important;align-content:start!important;gap:2px 8px!important;
+   padding:8px 12px 14px!important;overflow:hidden!important;
+   overscroll-behavior:none!important;touch-action:manipulation!important;
+   pointer-events:auto!important;visibility:visible!important;
    z-index:5000!important;transform:translateX(0)!important;
+   background:#fff!important;box-shadow:0 16px 30px rgba(16,43,80,.16)!important;
   }
-  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav>.wh-nav-group{flex:0 0 auto!important;}
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav>.wh-nav-group{display:contents!important;}
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav .wh-nav-heading{
+   grid-column:1/-1!important;margin:4px 0 1px!important;padding:2px 3px!important;
+   font-size:10px!important;line-height:1.15!important;letter-spacing:.08em!important;
+  }
   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav button,
-  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav a{touch-action:pan-y!important;}
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav a{
+   display:flex!important;align-items:center!important;gap:6px!important;
+   min-width:0!important;min-height:32px!important;height:32px!important;
+   padding:4px 6px!important;border-radius:8px!important;font-size:11.5px!important;
+   line-height:1.15!important;white-space:normal!important;touch-action:manipulation!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav .wh-nav-icon{
+   width:22px!important;height:22px!important;min-width:22px!important;flex-basis:22px!important;font-size:13px!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav button>span:last-child,
+  body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav a>span:last-child{
+   min-width:0!important;overflow-wrap:anywhere!important;
+  }
   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open:after{pointer-events:none!important;z-index:3000!important;}
   body.wh-authenticated.wh-nav-open{overflow:hidden!important;overscroll-behavior:none!important;}
  `;
+ style.textContent=style.textContent.replace(/\\n/g,"");
  document.head.appendChild(style);
 })();
 
