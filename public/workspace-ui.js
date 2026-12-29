@@ -388,6 +388,42 @@ body.wh-authenticated main.wrap>#memberArea>#whShell .wh-page-context+*{margin-t
 
 
 
+
+/* WORKHUB bright theme restoration: remove the previously added dark workspace surfaces. */
+html,body,body.wh-authenticated,body.wh-authenticated #memberArea{background:#F3F6FA!important;color:#203247!important;color-scheme:light!important}
+body.wh-authenticated #whShell,body.wh-authenticated .wh-shell{background:#fff!important;color:#203247!important;border:1px solid #dce5ec!important;box-shadow:0 14px 42px rgba(16,43,80,.08)!important}
+body.wh-authenticated .wh-head{background:#fff!important;border-bottom:1px solid #e1e8ed!important}
+body.wh-authenticated .wh-head h2,body.wh-authenticated .wh-card h3,body.wh-authenticated .wh-opportunity-copy b{color:#203247!important}
+body.wh-authenticated .wh-head p,body.wh-authenticated .wh-card p,body.wh-authenticated .wh-muted,body.wh-authenticated .wh-stat small,body.wh-authenticated .wh-opportunity-copy small{color:#647789!important}
+body.wh-authenticated .wh-nav{background:#f7f9fb!important;border-color:#e1e8ed!important}
+body.wh-authenticated .wh-nav button,body.wh-authenticated .wh-nav-group button{background:#edf2f6!important;color:#40576b!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-nav button.active,body.wh-authenticated .wh-nav-group button.active{background:#102B50!important;color:#fff!important;border-color:#102B50!important}
+body.wh-authenticated .wh-nav-group{border-color:#e1e8ed!important}
+body.wh-authenticated .wh-nav-heading{color:#647789!important}
+body.wh-authenticated .wh-nav-icon{background:#e8eff4!important;color:#102B50!important}
+body.wh-authenticated .wh-nav-group button:hover{background:#eaf0f5!important;color:#102B50!important;border-color:#d6e2ea!important}
+body.wh-authenticated .wh-content{background:#F3F6FA!important}
+body.wh-authenticated .wh-stat,body.wh-authenticated .wh-card,body.wh-authenticated .wh-opportunity,body.wh-authenticated .wh-chart,body.wh-authenticated .wh-wallet-panel,body.wh-authenticated .wh-dashboard-panel,body.wh-authenticated .wh-rule-tier{background:#fff!important;color:#203247!important;border:1px solid #dce5ec!important;box-shadow:0 7px 22px rgba(16,43,80,.05)!important}
+body.wh-authenticated .wh-stat strong,body.wh-authenticated .wh-kicker,body.wh-authenticated .wh-wallet-rules b{color:#102B50!important}
+body.wh-authenticated .wh-form label,body.wh-authenticated label{color:#40576b!important}
+body.wh-authenticated .wh-form input,body.wh-authenticated .wh-form textarea,body.wh-authenticated .wh-form select,body.wh-authenticated #whTaskSearch,body.wh-authenticated input,body.wh-authenticated textarea,body.wh-authenticated select{background:#fff!important;color:#203247!important;border-color:#cfdae3!important}
+body.wh-authenticated .wh-form button,body.wh-authenticated .wh-action,body.wh-authenticated .wh-dashboard-actions button:not(.wh-secondary){background:#102B50!important;color:#fff!important;border-color:#102B50!important}
+body.wh-authenticated .wh-secondary{background:#edf3f7!important;color:#315775!important;border-color:#d6e2ea!important}
+body.wh-authenticated .wh-pill,body.wh-authenticated .wh-opportunity-status{background:#edf3f7!important;color:#526a7b!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-opportunity-status.live{background:#edf5f3!important;color:#28704f!important;border-color:#d6e7e2!important}
+body.wh-authenticated .wh-empty{background:#fff!important;color:#647789!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-table th{background:#edf3f7!important;color:#40576b!important}
+body.wh-authenticated .wh-table td{background:#fff!important;color:#526875!important;border-color:#e2e9ed!important}
+body.wh-authenticated .wh-wallet-intro,body.wh-authenticated #withdrawForm,body.wh-authenticated .wh-wallet-note{background:#fff!important;color:#40576b!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-progress-track,body.wh-authenticated .wh-header-progress{background:#e5ecef!important}
+body.wh-authenticated .wh-progress-track span,body.wh-authenticated .wh-header-progress span{background:#F47735!important}
+body.wh-authenticated .wh-header-membership{background:#fff!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-opportunity{background:#fff!important}
+body.wh-authenticated .wh-opportunity-icon{background:#edf3f7!important;color:#102B50!important;border-color:#dce5ec!important}
+body.wh-authenticated .wh-dashboard-panel{background:#fff!important}
+body.wh-authenticated .wh-rule-tier.current{border-color:#F47735!important;box-shadow:inset 0 0 0 1px #F47735!important}
+@media(max-width:760px){body.wh-authenticated .wh-nav{background:#fff!important;box-shadow:18px 0 50px rgba(14,25,37,.12)!important}body.wh-authenticated .wh-shell:after{background:rgba(16,43,80,.22)!important}}
+
 `;
 function mount(){
  const area=$("#memberArea");if(!area||$("#whShell"))return;
