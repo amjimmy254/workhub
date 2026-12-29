@@ -49,3 +49,12 @@ test("publisher application explains saved-account email failures and prevents d
  assert.match(landing,/Request a fresh access link at \/partner-verify\.html/);
  assert.match(landing,/Do not create another account or resubmit the application/);
 });
+
+
+test("public publisher landing page follows WORKHUB brand tokens", () => {
+ const html=read("publishers.html");
+ assert.match(html,/--navy:#102B50/);
+ assert.match(html,/--orange:#F47735/);
+ assert.match(html,/--wash:#F3F6FA/);
+ assert.match(html,/--brand:var\(--navy\)/);
+});
