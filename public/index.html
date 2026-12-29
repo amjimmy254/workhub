@@ -90,7 +90,20 @@ button,.btn{background:#16856b;color:#fff;box-shadow:0 7px 18px #16856b20}button
 .hero{padding-top:76px;padding-bottom:56px}.hero h1{color:#15372a;letter-spacing:-.065em}.hero p{color:#5e7168}.eyebrow{color:#16856b}.hero-card,.panel,.task,.stat,.market-card{background:#fff;border:1px solid #dce6df;box-shadow:0 14px 36px #183b2810}.hero-card strong{color:#16856b}.stat small,.muted{color:#66786f}.stat b,.section h2,.market-card h3,.task h3{color:#17372b}.market-card p,.task p{color:#62746b}.tier{background:#fff;border-color:#dce6df}.tier b,.price{color:#16856b}.tag{background:#f0f7f2;border-color:#d4e6da;color:#2d624c}.notice{background:#eef7f0;color:#355d48;border-left-color:#16856b}.trust-item{background:#fff;border-color:#dce6df}.trust-item span{color:#66786f}.footer{border-color:#dce6df;color:#6a7b72}.footer a{color:#26755c}
 input,textarea,select{background:#fbfdfb;color:#19382b;border-color:#d4e1d8}input:focus,textarea:focus,select:focus{border-color:#16856b;box-shadow:0 0 0 3px #16856b18}#authPanel{background:#fff;border-color:#dce6df;box-shadow:0 28px 100px #173b2860}#authPanel:not(.hidden):before{background:#173b285c}.auth-switch{color:#63776c}
 @media(max-width:760px){.nav-links{background:#fff;border-color:#dce6df;box-shadow:0 18px 44px #173b2825}.nav-links a{color:#294b3c}.nav-links #mobileLogin{color:#16856b;border-color:#dce6df}.hero{padding-top:46px}.hero-card{padding:22px}}
-@media(max-width:760px){.offer-tools{grid-template-columns:1fr!important}}</style>
+@media(max-width:760px){.offer-tools{grid-template-columns:1fr!important}}
+/* WORKHUB branded initial loading experience */
+#wh-brand-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,#183b61 0%,#102b50 42%,#081a31 100%);opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+#wh-brand-loader.wh-loader-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.wh-loader-inner{width:min(340px,88vw);text-align:center;color:#fff}
+.wh-loader-mark{width:66px;height:66px;margin:0 auto 22px;border:1px solid #ffffff35;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#f47735,#d95e22);box-shadow:0 14px 38px #0004;font-size:31px;font-weight:900;letter-spacing:-.08em;color:#fff}
+.wh-loader-name{font-size:25px;font-weight:850;letter-spacing:.13em}
+.wh-loader-tagline{margin-top:7px;color:#c8d7e8;font-size:10px;font-weight:750;letter-spacing:.17em}
+.wh-loader-track{height:4px;margin:30px 0 15px;border-radius:99px;background:#ffffff24;overflow:hidden}
+.wh-loader-track:after{content:"";display:block;width:38%;height:100%;border-radius:99px;background:#f47735;animation:wh-loader-progress 1.15s ease-in-out infinite}
+.wh-loader-status{font-size:13px;color:#d6e2ef;letter-spacing:.01em}
+@keyframes wh-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){#wh-brand-loader{transition:none}.wh-loader-track:after{animation:none;width:100%}}
+</style>
 <style>
 :root{color-scheme:light;--bg:#f7faf8;--panel:#fff;--line:#e1eae4;--muted:#718378;--text:#20352c;--gold:#18764f;--green:#26945f;--blue:#477cae}
 body{background:#f7faf8!important;color:#20352c!important}
@@ -182,6 +195,16 @@ body.wh-auth-page>header{display:none!important}body.wh-auth-page>main.wrap{widt
 <link rel="stylesheet" href="/technology-backgrounds.css?v=20261227-tech-backgrounds">
 </head>
 <body>
+<div id="wh-brand-loader" role="status" aria-live="polite" aria-label="Loading WORKHUB">
+  <div class="wh-loader-inner">
+    <div class="wh-loader-mark" aria-hidden="true">W</div>
+    <div class="wh-loader-name">WORKHUB</div>
+    <div class="wh-loader-tagline">YOUR NEXT OPPORTUNITY STARTS HERE</div>
+    <div class="wh-loader-track" aria-hidden="true"></div>
+    <div class="wh-loader-status">Connecting you to opportunities...</div>
+  </div>
+</div>
+
 <header class="wh-home-header"><nav><a class="brand" href="/" aria-label="WORKHUB home"><img src="/workhub-logo.svg" alt="WORKHUB" width="160" height="32" fetchpriority="high"></a><div class="nav-links" id="primaryNav"><a href="/resources.html">Learning resources</a><a href="/learning-paths.html">Learning paths</a><a href="/opportunities.html">Opportunity Centre</a><a href="/academy.html">WORKHUB Academy</a><a href="/publishers.html">For publishers</a><a href="/advertise.html">For advertisers</a><a href="/join.html">Choose your role</a><a href="#" id="mobileLogin">Sign in</a><a href="#" id="mobileRegister">Create account</a></div><div class="nav-actions"><button class="secondary" id="loginOpen">Sign in</button><button id="registerOpen">Create account</button><button class="secondary menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-controls="primaryNav" aria-expanded="false">☰</button></div></nav></header>
 <main class="wrap wh-home">
 <section class="wh-home-hero">
@@ -490,4 +513,20 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="withdrawForm")ret
 const resetFromUrl=new URLSearchParams(window.location.search).get("resetPassword");if(resetFromUrl){showResetPassword(resetFromUrl);}else if(initialAuthPage==="login"||initialAuthPage==="register"){showAuth(initialAuthPage);}
 </script>
 <script src="/workspace-ui.js?v=20261219-post-and-earn"></script>
+
+<script>
+(function(){
+  var loader=document.getElementById('wh-brand-loader');
+  if(!loader)return;
+  var started=Date.now(),finished=false;
+  function hide(){
+    if(finished)return;finished=true;
+    var wait=Math.max(0,420-(Date.now()-started));
+    window.setTimeout(function(){loader.classList.add('wh-loader-hidden');window.setTimeout(function(){if(loader.parentNode)loader.parentNode.removeChild(loader);},420);},wait);
+  }
+  if(document.readyState==='complete')hide();
+  else window.addEventListener('load',hide,{once:true});
+  window.setTimeout(hide,6500);
+})();
+</script>
 </body></html>
