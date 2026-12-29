@@ -3462,3 +3462,63 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* WORKHUB dark workspace theme: consistent contrast across every member page and provider flow. */
+(()=>{
+ const style=document.createElement("style");style.id="wh-dark-workspace-theme";
+ style.textContent=`
+  body.wh-authenticated #memberArea,body.wh-authenticated #whShell,
+  body.wh-authenticated #whShell>.wh-content,body.wh-authenticated #whShell .wh-page{
+   background:#0b1422!important;color:#e8eef7!important
+  }
+  body.wh-authenticated #whShell>.wh-head{background:#101f33!important;border-color:#263b54!important}
+  body.wh-authenticated #whShell .wh-head h2,body.wh-authenticated #whShell .wh-head p,
+  body.wh-authenticated #whShell .wh-account-identity,body.wh-authenticated #whShell .wh-account-identity strong{color:#f2f6fb!important}
+  body.wh-authenticated #whShell .wh-account-identity small,body.wh-authenticated #whShell .wh-muted,
+  body.wh-authenticated #whShell .wh-card p,body.wh-authenticated #whShell .wh-stat small{color:#b7c5d6!important}
+  body.wh-authenticated #whShell .wh-card,body.wh-authenticated #whShell .wh-stat,
+  body.wh-authenticated #whShell .wh-opportunity,body.wh-authenticated #whShell .wh-chart,
+  body.wh-authenticated #whShell .wh-wallet-panel,body.wh-authenticated #whShell .wh-provider-logo-tile{
+   background:#142338!important;color:#edf3fa!important;border:1px solid #304761!important;
+   box-shadow:0 8px 24px rgba(0,0,0,.22)!important
+  }
+  body.wh-authenticated #whShell .wh-card h1,body.wh-authenticated #whShell .wh-card h2,
+  body.wh-authenticated #whShell .wh-card h3,body.wh-authenticated #whShell .wh-stat strong,
+  body.wh-authenticated #whShell .wh-provider-wordmark{color:#f4f7fb!important}
+  body.wh-authenticated #whShell .wh-kicker{color:#ff9a65!important}
+  body.wh-authenticated #whShell .wh-nav{background:#081321!important;border-color:#263b54!important}
+  body.wh-authenticated #whShell .wh-nav button,body.wh-authenticated #whShell .wh-nav-group button{
+   color:#dbe6f2!important
+  }
+  body.wh-authenticated #whShell .wh-nav button.active,body.wh-authenticated #whShell .wh-nav-group button.active{
+   background:#24466f!important;color:#fff!important;border-color:#456b98!important
+  }
+  body.wh-authenticated #whShell input:not([type=checkbox]):not([type=radio]),
+  body.wh-authenticated #whShell select,body.wh-authenticated #whShell textarea{
+   background:#0c1929!important;color:#f1f5f9!important;border:1px solid #405873!important
+  }
+  body.wh-authenticated #whShell input::placeholder,body.wh-authenticated #whShell textarea::placeholder{color:#9aabc0!important}
+  body.wh-authenticated #whShell input[type=checkbox]{accent-color:#f47735}
+  body.wh-authenticated #whShell a{color:#8fc8ff!important}
+  body.wh-authenticated #whShell .wh-secondary,body.wh-authenticated #whShell .wh-provider-back{
+   background:#20354e!important;color:#f1f5f9!important;border-color:#405873!important
+  }
+  body.wh-authenticated #whShell .wh-action,body.wh-authenticated #whShell button.wh-action{
+   background:#f47735!important;color:#101b2a!important;border-color:#f47735!important
+  }
+  body.wh-authenticated #whShell #whProviderPicker .wh-provider-logo-tile{
+   background:#142338!important;border-color:#3a526e!important
+  }
+  body.wh-authenticated #whShell #whProviderPicker .wh-provider-cta{color:#ffb184!important}
+  body.wh-authenticated #whShell .wh-provider-back{color:#f1f5f9!important}
+  body.wh-authenticated #whShell table,body.wh-authenticated #whShell th,body.wh-authenticated #whShell td{
+   color:#e8eef7!important;border-color:#344a63!important
+  }
+  body.wh-authenticated #whShell .wh-empty,body.wh-authenticated #whShell .wh-alert,
+  body.wh-authenticated #whShell .wh-panel{background:#142338!important;color:#e8eef7!important;border-color:#344a63!important}
+  body.wh-authenticated #whShell button:disabled{opacity:.55!important}
+  @media(prefers-reduced-motion:reduce){body.wh-authenticated #whShell *{transition:none!important}}
+ `;
+ document.head.appendChild(style);
+})();
