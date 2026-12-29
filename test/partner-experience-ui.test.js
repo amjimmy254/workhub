@@ -29,3 +29,12 @@ test("partner experience theme defines consistent spacing, focus states and mobi
  assert.match(css,/overflow-x:auto/);
  assert.doesNotMatch(css,/position:\s*sticky/);
 });
+
+test("partner verification page lets applicants request a fresh access link",()=>{
+ const page=read("partner-verify.html");
+ assert.match(page,/id="resendForm"/);
+ assert.match(page,/id="resendEmail"/);
+ assert.match(page,/id="resendType"/);
+ assert.match(page,/\/api\/partner\/onboarding\/resend-link/);
+ assert.match(page,/If a matching partner application exists/);
+});
