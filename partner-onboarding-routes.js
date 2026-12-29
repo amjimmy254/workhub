@@ -78,6 +78,21 @@ function registerPartnerOnboarding(app,{pool,tx,bcrypt:passwords=bcrypt,sendPart
    return json(res,{error:e.message||"Partner onboarding could not be completed. Please try again."},400);
   }
  });
+ app.post("/api/partner/onboarding/resend-link",authLimit,async(req,res)=>{
+  const generic={message:"If a matching partner application exists, a fresh secure dashboard access link will be sent to its registered email address."};
+  try{
+   const email=clean(req.body?.email,254).toLowerCase(),kind=clean(req.body?.applicationType,20);
+   if(!validEmail(email)||!["publisher","advertiser"].includes(kind))return json(res,generic,202);
+   const found=kind==="publisher"
+    ? await pool.query("SELECT m.id,m.email FROM members m JOIN publisher_applications a ON a.member_id=m.id WHERE lower(m.email)=lower($1) AND m.partner_only=true AND m.account_status='active' LIMIT 1",[email])
+    : await pool.query("SELECT m.id,m.email FROM members m JOIN advertiser_campaign_requests a ON a.member_id=m.id WHERE lower(m.email)=lower($1) AND m.partner_only=true AND m.account_status='active' LIMIT 1",[email]);
+   if(found.rowCount)await sendPartnerVerificationLink(found.rows[0].id,found.rows[0].email,kind);
+   return json(res,generic,202);
+  }catch(e){
+   console.error("WORKHUB_PARTNER_ACCESS_RESEND_FAILED",{code:e?.code||"UNKNOWN"});
+   return json(res,generic,202);
+  }
+ });
  app.post("/api/partner/onboarding/verify-link",authLimit,async(req,res)=>{
   try{
    const raw=String(req.body?.token||"").trim();
