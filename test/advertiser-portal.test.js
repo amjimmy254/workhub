@@ -52,3 +52,11 @@ test("advertiser portal follows the WORKHUB navy, white, neutral and restrained 
   assert.match(html, /--wash:#F3F6FA/);
   assert.match(html, /partner-workspace-nav a\[aria-current=page\]\{background:#102B50/);
 });
+
+
+test("advertiser application explains saved-account email failures and prevents duplicate resubmission", () => {
+  const html = read("advertise.html");
+  assert.match(html, /if\(result\.accountCreated\|\|result\.applicationSaved\)/);
+  assert.match(html, /Request a fresh access link at \/partner-verify\.html/);
+  assert.match(html, /Do not create another account or resubmit the application/);
+});
