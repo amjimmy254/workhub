@@ -17,9 +17,10 @@
 <section class="panel" aria-label="Wema show preview">
 <div class="eyebrow">Broadcast rehearsal</div>
 <div class="screen"><div class="orb" aria-hidden="true">W</div><div class="eyebrow">Your host</div><h1>WEMA</h1><div class="caption" id="caption" aria-live="polite">Press “Run show preview” to rehearse Wema’s approved sample introduction.</div></div>
-<div class="controls"><button class="btn primary" id="start">Run show preview</button><button class="btn" id="pause" disabled>Pause</button><button class="btn" id="next" disabled>Next line</button><button class="btn" id="reset">Reset</button></div>
-<p class="meta"><span class="state" id="state">STANDBY</span> · Captions only; no voice, AI, TikTok chat or broadcast connection.</p>
-<div class="notice">This rehearsal uses fixed sample lines. It does not claim that an opportunity is currently available, and it does not display or promise earnings.</div>
+<div class="controls"><button class="btn primary" id="start">Run show preview</button><button class="btn" id="pause" disabled>Pause</button><button class="btn" id="next" disabled>Next line</button><button class="btn" id="speak">Speak current line</button><button class="btn" id="stopVoice">Stop voice</button><button class="btn" id="reset">Reset</button></div>
+<label class="meta" for="voice">Available device voice</label><select id="voice" style="display:block;max-width:100%;margin-top:6px;padding:9px;border-radius:8px;background:#102b50;color:#fff;border:1px solid #4a7194"><option value="">System default voice</option></select>
+<p class="meta"><span class="state" id="state">STANDBY</span> · Browser voice preview only; no AI, TikTok chat or broadcast connection.</p>
+<div class="notice">Voice uses speech synthesis available on this device, if supported. Voice quality, language coverage and gender vary by browser and installed voices; this is not the final hosted male voice.</div>
 </section>
 <aside class="panel"><div class="eyebrow">Rehearsal rundown</div>
 <div class="item"><b>1. Welcome</b><span>Introduce Wema and welcome viewers.</span></div>
@@ -41,13 +42,21 @@
  const caption=document.getElementById('caption'),state=document.getElementById('state');
  const start=document.getElementById('start'),pause=document.getElementById('pause'),next=document.getElementById('next'),reset=document.getElementById('reset');
  let index=0,timer=null,running=false,paused=false;
+ const voiceSelect=document.getElementById('voice'),speakButton=document.getElementById('speak'),stopVoiceButton=document.getElementById('stopVoice');
+ const synth=window.speechSynthesis;
+ function loadVoices(){if(!synth){voiceSelect.innerHTML='<option value="">Speech synthesis unavailable</option>';speakButton.disabled=true;stopVoiceButton.disabled=true;return;}const voices=synth.getVoices();voiceSelect.innerHTML='<option value="">System default voice</option>';voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' — '+v.lang;voiceSelect.appendChild(o);});}
+ loadVoices();if(synth&&'onvoiceschanged' in synth)synth.onvoiceschanged=loadVoices;
+ function speakCurrent(){if(!synth){state.textContent='VOICE NOT SUPPORTED';return;}synth.cancel();const u=new SpeechSynthesisUtterance(lines[index]);const chosen=synth.getVoices()[Number(voiceSelect.value)];if(voiceSelect.value!==''&&chosen)u.voice=chosen;u.rate=.94;u.pitch=.88;u.onstart=()=>{state.textContent='VOICE PREVIEW PLAYING';};u.onend=()=>{if(running&&!paused)state.textContent='LINE '+(index+1)+' OF '+lines.length;};u.onerror=()=>{state.textContent='VOICE PREVIEW UNAVAILABLE';};synth.speak(u);}
+ function stopVoice(){if(synth)synth.cancel();if(running)state.textContent=paused?'PAUSED':'LINE '+(index+1)+' OF '+lines.length;}
  function show(){caption.textContent=lines[index];state.textContent='LINE '+(index+1)+' OF '+lines.length;}
  function stopTimer(){if(timer!==null){clearInterval(timer);timer=null;}}
  function advance(){if(index<lines.length-1){index++;show();}else{stopTimer();running=false;paused=false;state.textContent='REHEARSAL COMPLETE';start.textContent='Run again';pause.disabled=true;next.disabled=true;return;}}
  function run(){stopTimer();running=true;paused=false;start.textContent='Restart preview';pause.disabled=false;pause.textContent='Pause';next.disabled=false;show();timer=setInterval(advance,6500);}
  start.addEventListener('click',run);
+ speakButton.addEventListener('click',speakCurrent);
+ stopVoiceButton.addEventListener('click',stopVoice);
  pause.addEventListener('click',()=>{if(!running)return;paused=!paused;if(paused){stopTimer();pause.textContent='Resume';state.textContent='PAUSED';}else{pause.textContent='Pause';state.textContent='LINE '+(index+1)+' OF '+lines.length;timer=setInterval(advance,6500);}});
  next.addEventListener('click',()=>{if(running&&!paused)advance();});
- reset.addEventListener('click',()=>{stopTimer();index=0;running=false;paused=false;caption.textContent='Press “Run show preview” to rehearse Wema’s approved sample introduction.';state.textContent='STANDBY';start.textContent='Run show preview';pause.textContent='Pause';pause.disabled=true;next.disabled=true;});
+ reset.addEventListener('click',()=>{stopTimer();stopVoice();index=0;running=false;paused=false;caption.textContent='Press “Run show preview” to rehearse Wema’s approved sample introduction.';state.textContent='STANDBY';start.textContent='Run show preview';pause.textContent='Pause';pause.disabled=true;next.disabled=true;});
 })();
 </script></body></html>
