@@ -21,10 +21,12 @@ test("every member navigation destination is registered and can be selected", ()
   }
 });
 
-test("member navigation delegates clicks and validates destinations before switching pages", () => {
-  assert.match(workspace, /navigation\?\.addEventListener\("click"/);
-  assert.match(workspace, /target\.closest\("\[data-wh\]"\)/);
-  assert.match(workspace, /if\(!workspacePages\.has\(destination\)\)return;show\(destination\);closeMenu\(\)/);
+test("member navigation supports a dedicated Daily Login shortcut without duplicating its destination", () => {
+  assert.ok(workspace.includes('data-wh-daily-login="true"'));
+  assert.ok(workspace.includes("focusDailyLoginOnLoad=true"));
+  assert.ok(workspace.includes("activeNavigationTarget=target"));
+  assert.ok(workspace.includes("show(destination);closeMenu();"));
+  assert.ok(workspace.includes('host.querySelector(".wh-daily-checkin-task")?.scrollIntoView'));
 });
 test("mobile drawer scroll override outranks the original shell navigation rules", () => {
   assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
