@@ -33,7 +33,7 @@ test("mobile member drawer shows all tools in a compact two-column layout withou
   assert.match(workspace, /overflow:hidden!important/);
   assert.match(workspace, /max-height:calc\(100dvh - 68px/);
   assert.match(workspace, /min-height:32px!important/);
-  assert.match(workspace, /wh-menu-open:after\\{pointer-events:none!important/);
+  assert.match(workspace, /wh-menu-open:after\{pointer-events:none!important/);
 });
 test("professional refresh does not override drawer transform or intercept navigation touches", () => {
   const styles = fs.readFileSync(path.join(__dirname, "..", "public", "professional-refresh.css"), "utf8");
