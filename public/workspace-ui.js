@@ -2015,7 +2015,7 @@ async function loadPartnerCampaigns(){
      const result=await api("/api/my/member-campaigns/"+encodeURIComponent(campaignId)+"/placements/"+encodeURIComponent(placementId)+"/click-token",{method:"POST",body:"{}"});
      if(typeof result.url!=="string"||!/^\/m\/[A-Za-z0-9_-]{40,60}$/.test(result.url))throw Error("A secure campaign link could not be verified. Please refresh and try again.");
      window.location.assign(result.url);
-    }catch(error){if(status)status.textContent=error.message||"Could not open this campaign. Please try again.";button.disabled=false;button.textContent="Retry secure link →";}
+    }catch(error){if(status)status.textContent="This campaign could not be opened securely. Please refresh and try again later.";button.disabled=false;button.textContent="Retry secure link →";}
    });
   }
   const refresh=$("#whPartnerCampaignRefresh");if(refresh)refresh.onclick=loadPartnerCampaigns;
