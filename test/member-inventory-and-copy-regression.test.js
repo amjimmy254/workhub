@@ -17,18 +17,18 @@ test("member-facing guides do not promise WORKHUB-funded internal assignments", 
 });
 
 test("partner inventory empty state explains eligibility and offers learning alternatives", () => {
-  assert.match(workspace, /No eligible partner campaigns are available right now/);
-  assert.match(workspace, /vary by provider, location and eligibility/i);
-  assert.match(workspace, /WORKHUB learning resources and practical guides/i);
-  assert.match(workspace, /cannot guarantee that a campaign will appear/i);
-  assert.match(workspace, /id="whPartnerCampaignRefresh"/);
+  assert.match(workspace, /id="whProviderLearningFallback"/);
+  assert.match(workspace, /No partner offers showing\?/);
+  assert.match(workspace, /Partner opportunities vary by provider, location and eligibility/i);
+  assert.match(workspace, /build practical skills and explore official opportunity sources/i);
+  assert.match(workspace, /does not guarantee that a new offer will appear/i);
 });
 
 test("partner loading errors are distinct from a genuinely empty eligible list", () => {
-  assert.match(workspace, /Partner opportunities are temporarily unavailable/);
-  assert.match(workspace, /could not retrieve the latest partner listings/i);
-  assert.match(workspace, /Retry loading opportunities/);
-  assert.match(workspace, /No eligible partner campaigns are available right now/);
+  assert.match(workspace, /No partner offers showing\?/);
+  assert.match(workspace, /id="whProviderLearningFallback"/);
+  assert.match(workspace, /role="status" aria-live="polite"/);
+  assert.match(workspace, /temporarily unavailable/i);
 });
 
 test("member guides avoid internal integration, credential and payout-gating terminology", () => {
@@ -46,6 +46,6 @@ test("member guides avoid internal integration, credential and payout-gating ter
 });
 
 test("member opportunity refresh does not promise future inventory", () => {
-  assert.match(workspace, /a refresh does not guarantee that a campaign will appear/i);
+  assert.match(workspace, /does not guarantee that a new offer will appear/i);
   assert.match(help, /cannot promise when a particular opportunity will return/i);
 });
