@@ -1021,8 +1021,8 @@ document.head.appendChild(visualStyle);
   <p class="wh-muted">Select a partner to view its participation information and continue.</p>
  </div>
  <div class="wh-provider-picker" id="whProviderPicker" aria-label="Choose a partner provider">
-  <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="theoremreach" aria-controls="whTheoremReachCard"><span class="wh-provider-wordmark wh-wordmark-theorem">TheoremReach</span></button>
-  <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="torox" aria-controls="whToroxCard"><span class="wh-provider-wordmark wh-wordmark-torox">TOROX</span></button>
+  <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="theoremreach" aria-controls="whTheoremReachCard"><span class="wh-provider-wordmark wh-wordmark-theorem">TheoremReach</span><span class="wh-provider-cta">Open TheoremReach</span></button>
+  <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="torox" aria-controls="whToroxCard"><span class="wh-provider-wordmark wh-wordmark-torox">TOROX</span><span class="wh-provider-cta">Open Torox</span></button>
  </div>
  <section class="wh-card" id="whTheoremReachCard" hidden>
   <button type="button" class="wh-provider-back" data-wh-provider-back>← Back to partners</button>
@@ -3236,6 +3236,7 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
   #whProviderPicker.wh-provider-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 22px}
   #whProviderPicker .wh-provider-logo-tile{min-height:116px;display:flex;align-items:center;justify-content:center;padding:18px;border:1px solid #dce5ed;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(16,43,80,.06);cursor:pointer}
   #whProviderPicker .wh-provider-wordmark{display:block;font-size:clamp(18px,4vw,25px);font-weight:900;letter-spacing:-.045em}
+  #whProviderPicker .wh-provider-cta{display:block;margin-top:9px;color:#102b50;font-size:13px;font-weight:800}
   #whProviderPicker .wh-wordmark-theorem{color:#173d68}
   #whProviderPicker .wh-wordmark-torox{color:#e66a2c;letter-spacing:.12em}
   #whProviderPicker .wh-provider-logo-tile:focus-visible,.wh-provider-back:focus-visible{outline:3px solid rgba(244,119,53,.4);outline-offset:3px}
