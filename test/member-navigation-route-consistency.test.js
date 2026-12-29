@@ -28,10 +28,10 @@ test("member navigation delegates clicks and validates destinations before switc
 });
 test("mobile member drawer shows all tools in a compact two-column layout without scrolling", () => {
   assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
-  assert.match(workspace, /grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
+  assert.match(workspace, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
   assert.match(workspace, /display:contents!important/);
   assert.match(workspace, /overflow:hidden!important/);
-  assert.match(workspace, /max-height:calc\\(100dvh - 68px/);
+  assert.match(workspace, /max-height:calc\(100dvh - 68px/);
   assert.match(workspace, /min-height:32px!important/);
   assert.match(workspace, /wh-menu-open:after\\{pointer-events:none!important/);
 });
