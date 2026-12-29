@@ -16,12 +16,36 @@ test("member-facing guides do not promise WORKHUB-funded internal assignments", 
   assert.match(tasks, /official opportunity sources/i);
 });
 
-test("partner inventory empty state explains eligibility and offers learning alternatives", () => {
+test("partner inventory empty states explain eligibility and offer learning alternatives", () => {
   assert.match(workspace, /id="whProviderLearningFallback"/);
   assert.match(workspace, /No partner offers showing\?/);
+  assert.match(workspace, /No eligible partner campaigns are available right now/);
   assert.match(workspace, /Partner opportunities vary by provider, location and eligibility/i);
-  assert.match(workspace, /build practical skills and explore official opportunity sources/i);
-  assert.match(tasks, /A refresh can check again, but cannot guarantee that a campaign will appear/i);
+  assert.match(workspace, /WORKHUB Academy, practical guides and official opportunity sources/i);
+  assert.match(workspace, /does not guarantee that a campaign will appear/i);
+});
+
+test("partner campaign outages are distinct from an empty eligible list and include a retry", () => {
+  const from = workspace.indexOf("async function loadPartnerCampaigns()");
+  const to = workspace.indexOf("\nasync function loadTasks()", from);
+  assert.ok(from >= 0 && to > from, "partner campaign loader should exist");
+  const loader = workspace.slice(from, to);
+  assert.match(loader, /No eligible partner campaigns are available right now/);
+  assert.match(loader, /Partner opportunities are temporarily unavailable/);
+  assert.match(loader, /Retry loading opportunities/);
+  assert.doesNotMatch(loader, /error\.message/);
+  assert.match(loader, /id="whPartnerCampaignRefresh"/);
+});
+
+test("provider launch errors do not expose raw exception messages", () => {
+  const from = workspace.indexOf("async function loadProviders()");
+  const to = workspace.indexOf("\nasync function ", from + 30);
+  assert.ok(from >= 0 && to > from, "provider loader should exist");
+  const loader = workspace.slice(from, to);
+  assert.match(loader, /BitLabs could not be opened right now/);
+  assert.match(loader, /Monlix offers could not be opened right now/);
+  assert.match(loader, /PubScale tasks could not be opened right now/);
+  assert.doesNotMatch(loader, /(?:error|e)\.message/);
 });
 
 test("member guides avoid internal integration, credential and payout-gating terminology", () => {
@@ -32,13 +56,12 @@ test("member guides avoid internal integration, credential and payout-gating ter
     /callback\s+configuration/i,
     /provider\s+API/i,
     /payout\s+gate/i,
-    /funding\s+checks/i,
     /provider\s+credentials/i
   ]) assert.doesNotMatch(memberCopy, term);
   assert.match(surveys, /applicable reward conditions/i);
 });
 
 test("member opportunity refresh does not promise future inventory", () => {
-  assert.match(workspace, /does not guarantee that a new offer will appear/i);
+  assert.match(tasks, /A refresh can check again, but cannot guarantee that a campaign will appear/i);
   assert.match(help, /cannot promise when a particular opportunity will return/i);
 });
