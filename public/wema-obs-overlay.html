@@ -4,53 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102B50">
-<title>Wema OBS Overlay | WORKHUB</title>
+<title>WORKHUB Earning Opportunities</title>
 <style>
 :root{--navy:#102b50;--orange:#f47735;--white:#fff;--muted:#d7e4f1}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--white);font-family:Inter,Segoe UI,Arial,sans-serif}
-.stage{position:relative;width:100vw;height:100vh;min-height:360px}
-.brand{position:absolute;top:3.5%;left:3%;display:flex;align-items:center;gap:12px;padding:10px 17px;border:1px solid #ffffff40;border-radius:16px;background:#07182ddd;box-shadow:0 8px 30px #0005;font-weight:900;letter-spacing:.04em}
-.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--orange);color:#102b50;font-size:22px}
-.brand em{font-style:normal;color:var(--orange)}
-.host{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:min(38vw,440px);aspect-ratio:4/5;display:flex;align-items:center;justify-content:center}
-.orb{position:absolute;width:76%;aspect-ratio:1;border-radius:50%;border:2px solid #59bdff;box-shadow:0 0 32px #168eea88,inset 0 0 30px #168eea44;background:radial-gradient(circle at 50% 40%,#285b86,#102b50 58%,#07182d);display:grid;place-items:center}
-.orb:before,.orb:after{content:"";position:absolute;border:1px solid #f47735aa;border-radius:50%;inset:-13%;transform:rotateX(68deg)}
-.orb:after{inset:-24%;transform:rotateY(68deg);border-color:#4db5ff88}
-.w{font-size:clamp(68px,12vw,150px);font-weight:950;color:#fff;text-shadow:0 0 28px #42b6ff}
-.hostlabel{position:absolute;bottom:5%;text-align:center;text-shadow:0 3px 12px #000}
-.hostlabel strong{display:block;font-size:clamp(30px,4vw,48px);letter-spacing:.16em}
-.hostlabel span{font-size:clamp(11px,1.3vw,16px);color:var(--muted);letter-spacing:.18em}
-.opps{position:absolute;left:3%;top:25%;width:min(25vw,300px);display:grid;gap:10px}
-.tile{padding:12px 15px;border:1px solid #8bb6e788;border-radius:14px;background:linear-gradient(110deg,#07182eeF,#102b50dd);box-shadow:0 7px 22px #0004;font-size:clamp(12px,1.35vw,17px);font-weight:750}
-.tile b{color:var(--orange);margin-right:8px}
-.headline{position:absolute;right:3%;top:27%;width:min(27vw,340px);padding:18px;border:1px solid #8bb6e788;border-radius:18px;background:#07182eeF;box-shadow:0 12px 30px #0005}
-.headline small{color:#ffb184;font-weight:850;letter-spacing:.15em}
-.headline h1{font-size:clamp(21px,2.7vw,34px);line-height:1.12;margin:10px 0}
-.headline p{color:var(--muted);font-size:clamp(12px,1.2vw,15px);margin:0}
-.caption{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);width:min(82vw,1050px);min-height:62px;padding:12px 22px;border:1px solid #9fc7e8aa;border-radius:15px;background:#07182eeF;text-align:center;font-size:clamp(16px,2vw,25px);font-weight:750;box-shadow:0 10px 30px #0005}
-.lower{position:absolute;left:3%;right:3%;bottom:3%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border:1px solid #ffffff55;border-radius:14px;background:linear-gradient(90deg,#102b50f5,#07182ef5)}
-.lower strong{font-size:clamp(13px,1.6vw,20px)}.lower span{color:#ffb184;font-weight:800;font-size:clamp(12px,1.4vw,17px)}
-.note{position:absolute;right:3%;top:3.8%;font-size:10px;color:#d5e4f1aa;letter-spacing:.12em}
-@media(max-width:650px){.host{top:20%;width:48vw}.opps{top:23%;width:28vw;gap:6px}.tile{padding:8px;font-size:11px}.headline{top:24%;width:29vw;padding:10px}.caption{bottom:17%;width:92vw}.lower{left:2%;right:2%;padding:9px}.note{display:none}}
+.screen{width:100vw;height:100vh;min-height:360px;padding:3.5% 4%;display:flex;flex-direction:column;gap:3%;background:transparent}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border:1px solid #ffffff44;border-radius:16px;background:#07182eeF;box-shadow:0 8px 25px #0004}
+.brand{font-size:clamp(22px,3vw,36px);font-weight:950;letter-spacing:.04em}.brand em{font-style:normal;color:var(--orange)}
+.tag{font-size:clamp(12px,1.5vw,18px);font-weight:800;color:#ffb184}
+h1{margin:0;text-align:center;font-size:clamp(27px,4.5vw,54px);line-height:1.1;text-shadow:0 3px 18px #0008}
+.sub{margin:-1% 0 0;text-align:center;color:var(--muted);font-size:clamp(13px,1.6vw,19px)}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px;min-height:0}
+.card{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:clamp(12px,2vw,24px);border:1px solid #78a9d488;border-radius:18px;background:linear-gradient(145deg,#102b50f5,#07182ef5);box-shadow:0 9px 25px #0005}
+.icon{font-size:clamp(25px,3.3vw,42px);line-height:1}.card h2{font-size:clamp(16px,2vw,25px);line-height:1.15;margin:0}.card p{font-size:clamp(11px,1.25vw,15px);line-height:1.35;color:var(--muted);margin:0}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-radius:14px;background:linear-gradient(90deg,#102b50f5,#07182ef5);border:1px solid #ffffff44}
+footer strong{font-size:clamp(12px,1.5vw,18px)}footer span{font-size:clamp(11px,1.3vw,16px);color:#ffb184;font-weight:800}
+@media(max-width:650px){.screen{padding:3%;gap:2%}.grid{gap:7px}.card{padding:9px;border-radius:12px}.card p{font-size:10px}header,footer{padding:8px 11px}h1{font-size:27px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<main class="stage" aria-label="WORKHUB Wema broadcast overlay">
-<header class="brand"><span class="mark">W</span><span>WORK<em>HUB</em></span></header>
-<div class="note">OBS BROWSER SOURCE · VISUAL PREVIEW</div>
-<section class="opps" aria-label="WORKHUB areas">
-<div class="tile"><b>01</b> Discover opportunities</div>
-<div class="tile"><b>02</b> Build digital skills</div>
-<div class="tile"><b>03</b> WORKHUB Academy</div>
-<div class="tile"><b>04</b> Community &amp; learning</div>
+<main class="screen" aria-label="WORKHUB earning opportunities">
+<header><div class="brand">WORK<em>HUB</em></div><div class="tag">EARNING OPPORTUNITIES</div></header>
+<h1>Find opportunities to earn</h1>
+<p class="sub">Explore available activities on WORKHUB. Check each offer's requirements and reward details.</p>
+<section class="grid" aria-label="Opportunity categories">
+<article class="card"><div class="icon" aria-hidden="true">🎮</div><h2>Games &amp; Apps</h2><p>Discover eligible game and app offers from partners.</p></article>
+<article class="card"><div class="icon" aria-hidden="true">📝</div><h2>Paid Surveys</h2><p>Take available research surveys and follow their qualification rules.</p></article>
+<article class="card"><div class="icon" aria-hidden="true">▶️</div><h2>Watch &amp; Earn</h2><p>Check for available video activities and their conditions.</p></article>
+<article class="card"><div class="icon" aria-hidden="true">📣</div><h2>Social Promotion</h2><p>Explore eligible social promotion activities.</p></article>
+<article class="card"><div class="icon" aria-hidden="true">✅</div><h2>Available Tasks</h2><p>Complete listed tasks and submit work where required.</p></article>
+<article class="card"><div class="icon" aria-hidden="true">🤝</div><h2>Partner Offers</h2><p>Browse partner opportunities currently available to your account.</p></article>
 </section>
-<section class="host" aria-label="Wema placeholder graphic"><div class="orb"><span class="w">W</span></div><div class="hostlabel"><strong>WEMA</strong><span>WORKHUB AI HOST</span></div></section>
-<section class="headline"><small>WELCOME TO WORKHUB</small><h1>Digital opportunities. Practical skills.</h1><p>Explore available activities, check the requirements and learn at your pace.</p></section>
-<div class="caption" id="caption" aria-live="polite">Karibu WORKHUB LIVE! Ask Wema about digital opportunities and skills.</div>
-<footer class="lower"><strong>WORKHUB LIVE</strong><span>Explore · Learn · Participate</span><strong>workhub.co.ke</strong></footer>
+<footer><strong>Availability and rewards vary.</strong><span>View details at workhub.co.ke</span></footer>
 </main>
-<script>
-(()=>{const lines=["Karibu WORKHUB LIVE! Ask Wema about digital opportunities and skills.","Check each opportunity's eligibility, terms and availability before participating.","Build practical digital skills with WORKHUB Academy.","No guaranteed earnings. Always review the details before you begin."];let i=0;const el=document.getElementById("caption");setInterval(()=>{i=(i+1)%lines.length;el.textContent=lines[i]},9000);})();
-</script>
-</body></html>
+</body>
+</html>

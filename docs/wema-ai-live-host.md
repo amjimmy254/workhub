@@ -7,7 +7,7 @@ A standalone browser preview at `/wema-live.html`, isolated from member accounts
 A rehearsal utility at `/wema-show-preview.html` with five fixed sample lines, timed captions, pause/resume, next line, reset and optional device speech synthesis. Browser voice is not a hosted male voice.
 
 ## Stage 3: OBS browser-source overlay
-A transparent, lightweight 16:9-friendly overlay is available at `/wema-obs-overlay.html`.
+A transparent, lightweight 16:9-friendly earning-opportunities-only overlay is available at `/wema-obs-overlay.html`.
 
 ### Included
 - WORKHUB navy / white / orange broadcast branding.
