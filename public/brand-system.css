@@ -1302,3 +1302,7 @@ body:not(.wh-document) #authPanel .auth-switch a{color:#315f86!important}
 @media(prefers-reduced-motion:reduce){
  body:not(.wh-document) .earth-hero{animation:none!important}
 }
+
+
+/* WCAG AA contrast refinements from the public-route browser audit. */
+body:not(.wh-document) .market-card .icon{color:#315f86!important}
