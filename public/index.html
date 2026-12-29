@@ -432,8 +432,6 @@ async function loadWorkspace(){
   d=await api("/api/me");
   if(!d||!d.user)throw new Error("Your account session could not be verified.");
  }catch(e){
-  document.documentElement.classList.remove("wh-session-pending");
-  window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
   if(e.status===401){
    token="";user=null;localStorage.removeItem("workhub_token");
    document.body.classList.remove("wh-authenticated");
@@ -453,11 +451,11 @@ async function loadWorkspace(){
     retry.onclick=async()=>{retry.disabled=true;retry.textContent="Checking…";try{await loadWorkspace();$("#authPanel").classList.add("hidden");retry.remove();window.dispatchEvent(new Event("workhub:workspace-ready"));}catch{retry.disabled=false;retry.textContent="Retry connection";}};
    }
   }
+  document.documentElement.classList.remove("wh-session-pending");
+  window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
   throw e;
  }
  user=d.user;
- document.documentElement.classList.remove("wh-session-pending");
- window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
  if(user.role==="admin"&&!window.location.pathname.startsWith("/owner")){
   if(!window.__workhubAdminRedirecting){window.__workhubAdminRedirecting=true;window.location.replace("/owner/");}
   return true;
@@ -469,6 +467,9 @@ async function loadWorkspace(){
  $("#pendingBalance").textContent=money(user.pending_earnings);
  const dailyLimit=$("#dailyLimit");if(dailyLimit)dailyLimit.textContent="No daily cap";
  document.body.classList.add("wh-authenticated");
+ /* Reveal the page only after the authenticated workspace is mounted. */
+ document.documentElement.classList.remove("wh-session-pending");
+ window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
  await loadTasks();await loadProviderOffers();
  return true;
 }
