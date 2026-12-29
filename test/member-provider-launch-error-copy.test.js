@@ -23,7 +23,7 @@ test("RapidoReach offer and survey launch failures use member-safe messages", ()
 });
 
 test("TheoremReach launch failures do not display provider exception details", () => {
-  const provider = section("async function loadTheoremReach()", "async function loadCpagrip()");
+  const provider = section("async function loadTheoremReach()", "async function loadTorox()");
   assert.match(provider, /TheoremReach surveys are temporarily unavailable\. Please try again later\./);
   assert.doesNotMatch(provider, /(?:error|e)\.message/);
 });

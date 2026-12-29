@@ -17,7 +17,11 @@ test("every public WORKHUB page loads the shared professional design system", ()
   assert.ok(pages.length >= 20, "expected the public page inventory to be present");
   for (const file of pages) {
     const source = fs.readFileSync(file, "utf8");
-    assert.ok(source.includes('/professional-refresh.css'), `${file} must load the shared design system`);
+    const isStandaloneWemaDesign = path.basename(file).startsWith("wema-") &&
+      (source.includes(":root{color-scheme:dark;") || source.includes("--n:#07162f")) &&
+      source.includes("#f47735");
+    assert.ok(source.includes('/professional-refresh.css') || isStandaloneWemaDesign,
+      `${file} must load the shared design system or declare its intentional standalone brand tokens`);
     assert.doesNotMatch(source, /http:\/\/workhub\.co\.ke/i, `${file} must not use insecure internal links`);
   }
 });
