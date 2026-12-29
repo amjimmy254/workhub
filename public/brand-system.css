@@ -1306,3 +1306,16 @@ body:not(.wh-document) #authPanel .auth-switch a{color:#315f86!important}
 
 /* WCAG AA contrast refinements from the public-route browser audit. */
 body:not(.wh-document) .market-card .icon{color:#315f86!important}
+
+
+/* WORKHUB bright brand baseline — no site-wide dark theme. */
+:root{color-scheme:light!important;--wh-ink:#203247;--wh-muted:#647789;--wh-line:#dce5ec;--wh-surface:#fff;--wh-canvas:#F3F6FA;--wh-accent:#102B50;--wh-accent-soft:#edf3f7;--wh-warm:#F47735}
+html,body{background:#F3F6FA!important;color:#203247!important;color-scheme:light!important}
+body:not(.wh-document):not(.wh-authenticated){background:#F3F6FA!important;color:#203247!important}
+body:not(.wh-document):not(.wh-authenticated) header{background:#fff!important;border-color:#dce5ec!important}
+body:not(.wh-document):not(.wh-authenticated) .hero-card,body:not(.wh-document):not(.wh-authenticated) .panel,body:not(.wh-document):not(.wh-authenticated) .task,body:not(.wh-document):not(.wh-authenticated) .stat,body:not(.wh-document):not(.wh-authenticated) .market-card,body:not(.wh-document):not(.wh-authenticated) .trust-item{background:#fff!important;color:#203247!important;border-color:#dce5ec!important}
+body:not(.wh-document):not(.wh-authenticated) button:not(.secondary),body:not(.wh-document):not(.wh-authenticated) .btn:not(.secondary){background:#102B50!important;color:#fff!important;border-color:#102B50!important}
+body:not(.wh-document):not(.wh-authenticated) .notice{background:#edf3f7!important;color:#40576b!important;border-left-color:#F47735!important}
+body:not(.wh-document):not(.wh-authenticated) .tag{background:#edf3f7!important;color:#40576b!important;border-color:#dce5ec!important}
+body.wh-document{background:#F3F6FA!important;color:#203247!important}
+body.wh-document .wrap{background:#fff!important;color:#203247!important}
