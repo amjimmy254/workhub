@@ -3385,3 +3385,41 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
  `;
  document.head.appendChild(style);
 })();
+
+
+/* Ensure the compact member grid wins over the higher-specificity mobile drawer layout. */
+(()=>{
+ const style=document.createElement("style");
+ style.id="wh-member-drawer-grid-specificity-fix";
+ style.textContent=`
+  @media(max-width:760px){
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    align-content:start!important;
+    align-items:stretch!important;
+    gap:6px!important;
+    width:min(360px,92vw)!important;
+    max-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav>.wh-nav-group{
+    display:contents!important;
+    flex:initial!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav .wh-nav-heading{
+    grid-column:1/-1!important;
+   }
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav>button,
+   body.wh-authenticated main.wrap>#memberArea>#whShell.wh-menu-open>nav#whNavigation.wh-nav>.wh-nav-group>button{
+    min-width:0!important;
+    min-height:38px!important;
+    width:100%!important;
+    white-space:normal!important;
+   }
+  }
+ `;
+ document.head.appendChild(style);
+})();
