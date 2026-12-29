@@ -1533,7 +1533,7 @@ async function loadRapidReachOffersV2(){
     frame.src=url.toString();wrap.hidden=false;close.hidden=false;status.textContent="RapidoReach offers are open below. Follow each provider's instructions.";
     button.textContent="Refresh offer session";button.dataset.enabled="1";updateButton();
    }catch(error){
-    status.textContent=error.message||"RapidoReach offers could not be opened. Please try again.";
+    status.textContent="RapidoReach offers could not be opened. Please try again.";
     button.textContent="Try again";button.dataset.enabled="1";updateButton();
    }
   });
@@ -1569,7 +1569,7 @@ async function loadRapidReach(){
     if(!d.url||!/^https:\/\/www\.rapidoreach\.com\/ofw\//i.test(d.url))throw Error("WORKHUB received an invalid RapidoReach offerwall URL.");
     frame.src=d.url;wrap.hidden=false;close.hidden=false;status.textContent="RapidoReach surveys are loaded below. The provider controls eligibility and completion.";
     button.textContent="Refresh survey session";button.dataset.enabled="1";updateButton();
-   }catch(e){status.textContent=e.message||"RapidoReach surveys are unavailable right now.";button.textContent="Try again";button.dataset.enabled="1";updateButton();}
+   }catch(e){status.textContent="RapidoReach surveys are temporarily unavailable. Please try again.";button.textContent="Try again";button.dataset.enabled="1";updateButton();}
   });
   close.addEventListener("click",()=>{frame.src="about:blank";wrap.hidden=true;close.hidden=true;status.textContent="Survey session closed. Provider reward records are unaffected.";});
  }
@@ -1594,7 +1594,7 @@ async function loadTheoremReach(){
    const popup=window.open("about:blank","_blank");if(!popup){status.textContent="Allow pop-ups for WORKHUB, then try again.";return;}popup.opener=null;
    button.disabled=true;button.textContent="Opening surveys…";
    try{const launch=await api("/api/my/theoremreach-wall",{method:"POST",body:JSON.stringify({consentAccepted:true})});if(!launch.url||!launch.url.startsWith("https://theoremreach.com/respondent_entry/"))throw Error("TheoremReach did not return a valid survey link.");popup.location.replace(launch.url);status.textContent="TheoremReach opened in a new tab. Its eligibility and completion rules apply.";}
-   catch(error){popup.close();status.textContent=error.message||"TheoremReach surveys are temporarily unavailable.";}
+   catch(error){popup.close();status.textContent="TheoremReach surveys are temporarily unavailable. Please try again later."; }
    finally{button.textContent="Open TheoremReach surveys";button.dataset.enabled="1";updateButton();}
   });
  }
@@ -1656,7 +1656,7 @@ async function loadCpagrip(){
      const launch=await api("/api/my/cpagrip-wall",{method:"POST",body:JSON.stringify({consentAccepted:true})});
      if(!launch.url||!/^\/cpagrip\/wall\/[a-f0-9]{48}$/i.test(launch.url))throw Error("WORKHUB received an invalid CPAGrip wall URL.");
      popup.location.replace(launch.url);status.textContent="CPAGrip offer wall opened in a new tab.";
-    }catch(e){status.textContent=e.message||"CPAGrip could not be opened.";button.textContent="Retry CPAGrip offers";button.disabled=!consent.checked;}
+    }catch(e){status.textContent="CPAGrip offers could not be opened. Please try again.";button.textContent="Retry CPAGrip offers";button.disabled=!consent.checked;}
    });
   }
  }catch(e){status.textContent="CPAGrip availability could not be checked. Please try again later.";button.hidden=true;button.style.display="none";}
