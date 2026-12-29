@@ -139,12 +139,12 @@ form.addEventListener("submit",async event=>{
   if(!response.ok){
    if(result.accountCreated||result.applicationSaved){
     statusEl.className="status error";
-    statusEl.textContent=(result.message||result.error||"Your application was saved, but the dashboard email could not be sent.")+"\nReference: "+(result.reference||"Saved")+". You can submit again to request a fresh email link once delivery is available.";
+    statusEl.textContent=(result.message||result.error||"Your application was saved, but the dashboard email could not be sent.")+"\nReference: "+(result.reference||"Saved")+". Use the <a href="/partner-verify.html">secure access-link recovery form</a> to request a fresh email. Do not create another account.";
     return;
    }
    throw new Error(result.error||"We could not submit your application.");
   }
-  statusEl.className="status success";statusEl.textContent=result.message+"\nReference: "+(result.reference||"Received");
+  statusEl.className="status success";statusEl.innerHTML="Application received. "+(result.message||"WORKHUB has received your application.")+"<br>Reference: "+(result.reference||"Received")+"<br>Next: check your inbox and spam folder, open the secure verification email, then sign in to your Publisher Portal. If the email does not arrive, <a href=\"/partner-verify.html\">request a fresh access link</a>.";
   form.reset();
  }catch(error){statusEl.className="status error";statusEl.textContent=error.message;}
  finally{button.disabled=false;}
