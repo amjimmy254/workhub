@@ -1998,7 +1998,7 @@ async function loadPartnerCampaigns(){
   const data=await api("/api/my/member-campaigns");
   const campaigns=Array.isArray(data.campaigns)?data.campaigns:[];
   if(!campaigns.length){
-   host.innerHTML='<div class="wh-task-empty"><b>No partner campaigns are available right now</b><p>New campaigns appear only after permission, funding, placement and eligibility checks are complete. Check again later.</p><button type="button" class="wh-secondary" id="whPartnerCampaignRefresh">Refresh opportunities</button></div>';
+   host.innerHTML='<div class="wh-task-empty"><b>No eligible partner campaigns are available right now</b><p>Partner opportunities vary by provider, location and eligibility. There may be no suitable campaigns for your account at the moment. You can continue with WORKHUB learning resources and practical guides, or check again later.</p><p>Availability can change; a refresh does not guarantee that a campaign will appear.</p><button type="button" class="wh-secondary" id="whPartnerCampaignRefresh">Check again</button></div>';
   }else{
    host.innerHTML='<div class="wh-task-card-grid">'+campaigns.map(c=>{
     const amount=Number(c.reward_per_conversion_kes);
@@ -2020,8 +2020,9 @@ async function loadPartnerCampaigns(){
   const refresh=$("#whPartnerCampaignRefresh");if(refresh)refresh.onclick=loadPartnerCampaigns;
   if(status)status.textContent=campaigns.length+" eligible placement"+(campaigns.length===1?"":"s")+" available. "+(data.note||"");
  }catch(error){
-  host.innerHTML='<div class="wh-empty">Partner opportunities could not be loaded. Please retry.</div>';
-  if(status)status.textContent=error.message||"Service temporarily unavailable.";
+  host.innerHTML='<div class="wh-task-empty"><b>Partner opportunities are temporarily unavailable</b><p>We could not retrieve the latest partner listings. This may be a temporary service issue. Your account has not been changed. Please try again.</p><button type="button" class="wh-secondary" id="whPartnerCampaignRefresh">Retry loading opportunities</button></div>';
+  const retry=$("#whPartnerCampaignRefresh");if(retry)retry.onclick=loadPartnerCampaigns;
+  if(status)status.textContent="Partner listings could not be loaded. Please retry later.";
  }
 }
 
