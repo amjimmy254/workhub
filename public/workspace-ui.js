@@ -3330,6 +3330,53 @@ body.wh-authenticated #whShell .wh-task-empty p{max-width:460px;margin:8px auto 
    }
    body.wh-authenticated #whShell>.wh-content{background:var(--wh-brand-canvas)!important}
   }
+  /* Compact two-column member drawer: expose the complete tool set without a long scroll. */
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{
+   width:min(360px,92vw)!important;
+   max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+   padding:12px 10px!important;
+   display:grid!important;
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   align-content:start!important;
+   align-items:stretch!important;
+   gap:6px!important;
+   overflow-x:hidden!important;
+   overflow-y:auto!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav>.wh-nav-group{display:contents!important}
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-heading{
+   grid-column:1/-1!important;
+   margin:8px 2px 2px!important;
+   padding:5px 7px!important;
+   font-size:10px!important;
+   line-height:1.2!important;
+   letter-spacing:.08em!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav>button,
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav>.wh-nav-group>button{
+   display:flex!important;
+   align-items:center!important;
+   justify-content:flex-start!important;
+   gap:7px!important;
+   width:100%!important;
+   min-width:0!important;
+   min-height:38px!important;
+   padding:7px 8px!important;
+   border-radius:9px!important;
+   font-size:11px!important;
+   line-height:1.2!important;
+   white-space:normal!important;
+   text-align:left!important;
+  }
+  body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav .wh-nav-icon{
+   flex:0 0 25px!important;width:25px!important;height:25px!important;
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  }
+  @media(max-width:390px){
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav{width:94vw!important;gap:5px!important;padding:10px 8px!important}
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav>button,
+   body.wh-authenticated main.wrap>#memberArea>#whShell>.wh-nav>.wh-nav-group>button{font-size:10px!important;padding:6px!important;gap:5px!important}
+  }
   @media(prefers-reduced-motion:reduce){
    body.wh-authenticated #whShell *,
    body.wh-authenticated #whShell *:before,
