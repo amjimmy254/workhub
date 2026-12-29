@@ -380,3 +380,9 @@ body:not(.wh-authenticated) .wh-home-final-cta .secondary{background:transparent
   body:not(.wh-authenticated) .wh-home-header .nav-links a{color:#40566F!important}
   body:not(.wh-authenticated) .wh-home-header .menu-toggle{background:#FFF0E8!important;color:#C6531C!important;border-color:#F3D5C4!important}
 }
+
+
+/* WCAG AA: preserve the orange accent while keeping homepage text legible. */
+.wh-home-feature .wh-home-icon{color:#9a3b13!important}
+.wh-home-partners>div:first-child>.wh-home-eyebrow{color:#102b50!important}
+.wh-home-actions button:not(.secondary),.wh-home-button{color:#102b50!important}
