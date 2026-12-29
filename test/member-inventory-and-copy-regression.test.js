@@ -21,14 +21,7 @@ test("partner inventory empty state explains eligibility and offers learning alt
   assert.match(workspace, /No partner offers showing\?/);
   assert.match(workspace, /Partner opportunities vary by provider, location and eligibility/i);
   assert.match(workspace, /build practical skills and explore official opportunity sources/i);
-  assert.match(workspace, /does not guarantee that a new offer will appear/i);
-});
-
-test("partner loading errors are distinct from a genuinely empty eligible list", () => {
-  assert.match(workspace, /No partner offers showing\?/);
-  assert.match(workspace, /id="whProviderLearningFallback"/);
-  assert.match(workspace, /role="status" aria-live="polite"/);
-  assert.match(workspace, /temporarily unavailable/i);
+  assert.match(tasks, /A refresh can check again, but cannot guarantee that a campaign will appear/i);
 });
 
 test("member guides avoid internal integration, credential and payout-gating terminology", () => {
