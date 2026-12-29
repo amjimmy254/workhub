@@ -2298,6 +2298,9 @@ window.addEventListener("workhub:workspace-ready",()=>{
   show(workspaceRouteFromUrl(),{replace:true});
   loadUpdates();
   loadHeaderAccount();
+  /* Release the bootstrap cover only after the member shell has been mounted and routed. */
+  document.documentElement.classList.remove("wh-session-pending");
+  window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
  }
 });
 if(token&&typeof window.loadWorkspace==="function"){
