@@ -26,16 +26,15 @@ test("member navigation delegates clicks and validates destinations before switc
   assert.match(workspace, /target\.closest\("\[data-wh\]"\)/);
   assert.match(workspace, /if\(!workspacePages\.has\(destination\)\)return;show\(destination\);closeMenu\(\)/);
 });
-test("mobile drawer scroll override outranks the original shell navigation rules", () => {
+test("mobile member drawer shows all tools in a compact two-column layout without scrolling", () => {
   assert.match(workspace, /wh-mobile-drawer-scroll-authority/);
-  assert.match(workspace, /body\.wh-authenticated main\.wrap>#memberArea>#whShell\.wh-menu-open>nav#whNavigation\.wh-nav/);
-  assert.match(workspace, /overflow-y:auto!important/);
-  assert.match(workspace, /max-height:calc\(100dvh - 68px/);
-  assert.match(workspace, /-webkit-overflow-scrolling:touch!important/);
-  assert.match(workspace, /touch-action:pan-y!important/);
-  assert.match(workspace, /wh-menu-open:after\{pointer-events:none!important/);
+  assert.match(workspace, /grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)!important/);
+  assert.match(workspace, /display:contents!important/);
+  assert.match(workspace, /overflow:hidden!important/);
+  assert.match(workspace, /max-height:calc\\(100dvh - 68px/);
+  assert.match(workspace, /min-height:32px!important/);
+  assert.match(workspace, /wh-menu-open:after\\{pointer-events:none!important/);
 });
-
 test("professional refresh does not override drawer transform or intercept navigation touches", () => {
   const styles = fs.readFileSync(path.join(__dirname, "..", "public", "professional-refresh.css"), "utf8");
   const mobileNav = styles.slice(styles.indexOf("/* Mobile member navigation:"), styles.indexOf("/* Academy reading panel */"));
