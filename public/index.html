@@ -201,6 +201,13 @@ body.wh-auth-page>header{display:none!important}body.wh-auth-page>main.wrap{widt
   <link rel="stylesheet" href="/professional-refresh.css">
 <link rel="stylesheet" href="/homepage-refresh.css?v=20261227-opportunity-tracker">
 <link rel="stylesheet" href="/technology-backgrounds.css?v=20261227-tech-backgrounds">
+<script>
+/* Prevent the public landing page from flashing while a saved member session is restored. */
+try{if(localStorage.getItem("workhub_token"))document.documentElement.classList.add("wh-session-pending");}catch(e){}
+</script>
+<style>
+html.wh-session-pending body>header,html.wh-session-pending body>main.wrap{visibility:hidden!important}
+</style>
 </head>
 <body>
 <div id="wh-brand-loader" role="status" aria-live="polite" aria-label="Loading WORKHUB">
@@ -425,6 +432,8 @@ async function loadWorkspace(){
   d=await api("/api/me");
   if(!d||!d.user)throw new Error("Your account session could not be verified.");
  }catch(e){
+  document.documentElement.classList.remove("wh-session-pending");
+  window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
   if(e.status===401){
    token="";user=null;localStorage.removeItem("workhub_token");
    document.body.classList.remove("wh-authenticated");
@@ -447,6 +456,8 @@ async function loadWorkspace(){
   throw e;
  }
  user=d.user;
+ document.documentElement.classList.remove("wh-session-pending");
+ window.dispatchEvent(new Event("workhub:session-bootstrap-complete"));
  if(user.role==="admin"&&!window.location.pathname.startsWith("/owner")){
   if(!window.__workhubAdminRedirecting){window.__workhubAdminRedirecting=true;window.location.replace("/owner/");}
   return true;
@@ -533,9 +544,14 @@ const resetFromUrl=new URLSearchParams(window.location.search).get("resetPasswor
     var wait=Math.max(0,420-(Date.now()-started));
     window.setTimeout(function(){loader.classList.add('wh-loader-hidden');window.setTimeout(function(){if(loader.parentNode)loader.parentNode.removeChild(loader);},420);},wait);
   }
-  if(document.readyState==='complete')hide();
-  else window.addEventListener('load',hide,{once:true});
-  window.setTimeout(hide,6500);
+  function finishAfterSession(){hide();}
+  if(!document.documentElement.classList.contains('wh-session-pending')){
+    if(document.readyState==='complete')hide();
+    else window.addEventListener('load',hide,{once:true});
+  }else{
+    window.addEventListener('workhub:session-bootstrap-complete',finishAfterSession,{once:true});
+  }
+  window.setTimeout(hide,12000);
 })();
 </script>
 </body></html>
