@@ -3,9 +3,9 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {registerPartnerOnboarding,internationalPhone}=require("../partner-onboarding-routes");
 
-function setup({duplicate=false}={}){
+function setup({duplicate=false,partnerMatch=false}={}){
  const routes={},calls=[],sent=[];
- const pool={query:async(sql,params)=>{calls.push({sql,params});return duplicate?{rowCount:1,rows:[{id:"existing"}]}:{rowCount:0,rows:[]};}};
+ const pool={query:async(sql,params)=>{calls.push({sql,params});if(sql.includes("JOIN publisher_applications"))return partnerMatch?{rowCount:1,rows:[{id:"partner-1",email:"alex@example.org"}]}:{rowCount:0,rows:[]};return duplicate?{rowCount:1,rows:[{id:"existing"}]}:{rowCount:0,rows:[]};}};
  const app={post:(path,...handlers)=>routes[path]=handlers};
  const tx=async fn=>fn({query:async(sql,params)=>{calls.push({sql,params});return{rowCount:1,rows:[]};}});
  const json=(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;};
@@ -67,4 +67,17 @@ test("partner onboarding silently rejects submissions that fill the hidden honey
  assert.equal(res.statusCode,202);
  assert.equal(h.calls.filter(x=>x.sql.includes("INSERT INTO")).length,0);
  assert.equal(h.sent.length,0);
+});
+
+test("partner dashboard access can be resent without resubmitting the application",async()=>{
+ const h=setup({partnerMatch:true}),res=response(),route=h.calls;
+ const routes={};const app={post:(path,...handlers)=>routes[path]=handlers};
+ const pool={query:async(sql,params)=>{route.push({sql,params});return{rowCount:1,rows:[{id:"partner-1",email:"alex@example.org"}]};}};
+ const sent=[];
+ registerPartnerOnboarding(app,{pool,tx:async fn=>fn({query:async()=>({rowCount:1,rows:[]})}),sendPartnerVerificationLink:async(...args)=>sent.push(args),authLimit:(req,res,next)=>next(),json:(res,data,status=200)=>{res.statusCode=status;res.body=data;return res;},userById:async id=>({id}),tokenFor:()=>"session"});
+ const res2=response();
+ await routes["/api/partner/onboarding/resend-link"].at(-1)({body:{email:"alex@example.org",applicationType:"publisher"}},res2);
+ assert.equal(res2.statusCode,202);
+ assert.equal(sent.length,1);
+ assert.deepEqual(sent[0],["partner-1","alex@example.org","publisher"]);
 });
