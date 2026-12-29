@@ -41,3 +41,11 @@ test("publisher verification opens publisher portal without changing advertiser 
   const html = read("partner-verify.html");
   assert.match(html, /publisherData\.application\?"\/publisher-dashboard\.html":advertiserData\.request\?"\/advertiser-dashboard\.html":"\/partner-dashboard\.html"/);
 });
+
+
+test("publisher application explains saved-account email failures and prevents duplicate resubmission", () => {
+ const html=read("publisher-dashboard.html");
+ const landing=read("publishers.html");
+ assert.match(landing,/Request a fresh access link at \/partner-verify\.html/);
+ assert.match(landing,/Do not create another account or resubmit the application/);
+});
