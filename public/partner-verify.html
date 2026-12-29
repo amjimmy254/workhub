@@ -23,6 +23,20 @@ button,a.action{display:inline-flex;justify-content:center;align-items:center;wi
 <p>Confirm that you own the email address used for your publisher or advertiser application. This secure link can only be used once and expires after 20 minutes.</p>
 <div id="status" class="status" role="status" aria-live="polite">Select the button below to verify your email and continue.</div>
 <button id="verify" type="button">Verify email and open dashboard</button>
+<section class="resend" aria-labelledby="resend-title">
+<h2 id="resend-title" style="font-size:1.1rem;color:var(--navy);margin:26px 0 6px">Didn't receive the email or has the link expired?</h2>
+<p>Request a fresh secure access link using the email address from your application.</p>
+<form id="resendForm">
+<label for="resendEmail" style="display:block;font-weight:650;color:var(--ink);margin:12px 0 6px">Application email</label>
+<input id="resendEmail" name="email" type="email" autocomplete="email" required maxlength="254" style="width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit">
+<label for="resendType" style="display:block;font-weight:650;color:var(--ink);margin:12px 0 6px">Application type</label>
+<select id="resendType" name="applicationType" required style="width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;color:var(--ink)">
+<option value="publisher">Publisher</option><option value="advertiser">Advertiser</option>
+</select>
+<button id="resendButton" type="submit" style="margin-top:12px">Send a fresh access link</button>
+<div id="resendStatus" class="status" role="status" aria-live="polite" hidden></div>
+</form>
+</section>
 <p class="help">If you did not submit a partner application, do not continue. Need help? <a href="mailto:support@workhub.co.ke">Contact WORKHUB support</a>.</p>
 </main>
 <script>
@@ -31,6 +45,16 @@ const params=new URLSearchParams(location.search),token=params.get("token")||"";
 history.replaceState(null,"",location.pathname);
 function show(message,kind=""){statusEl.textContent=message;statusEl.className="status"+(kind?" "+kind:"");}
 if(!/^[a-f0-9]{64}$/.test(token)){button.disabled=true;show("This verification link is missing or invalid. Please use the latest link in your email or contact support.","error");}
+const resendForm=document.getElementById("resendForm"),resendButton=document.getElementById("resendButton"),resendStatus=document.getElementById("resendStatus");
+resendForm.addEventListener("submit",async event=>{
+ event.preventDefault();resendButton.disabled=true;resendStatus.hidden=false;resendStatus.className="status";resendStatus.textContent="Requesting a fresh access link…";
+ try{
+  const response=await fetch("/api/partner/onboarding/resend-link",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({email:document.getElementById("resendEmail").value.trim(),applicationType:document.getElementById("resendType").value})});
+  if(!response.ok)throw new Error("The request could not be submitted. Please try again.");
+  resendStatus.className="status success";resendStatus.textContent="If a matching partner application exists, a fresh secure link will be sent to its registered email. Check your inbox and spam folder.";
+ }catch(error){resendStatus.className="status error";resendStatus.textContent=error.message||"Unable to request a fresh link. Please try again.";}
+ finally{resendButton.disabled=false;}
+});
 button.addEventListener("click",async()=>{
  if(!token)return;
  button.disabled=true;show("Verifying your email securely…");
