@@ -29,7 +29,6 @@ function verifyAdswedMediaSignature({ subId, transId, reward, signature, secretK
 
 function adswedMediaRequestIp(req) {
   const candidates = [
-    String(req?.headers?.["x-forwarded-for"] || "").split(",")[0].trim(),
     req?.ip,
     req?.socket?.remoteAddress
   ].map(value => String(value || "").trim().replace(/^::ffff:/i, ""));
@@ -119,15 +118,16 @@ function registerAdswedMedia(app, { pool, auth }) {
         signatureVerified: true
       };
 
-      await pool.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["adswedmedia:" + transId]);
-      await pool.query("BEGIN");
+      const client = await pool.connect();
       try {
-        const member = (await pool.query(
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["adswedmedia:" + transId]);
+        const member = (await client.query(
           "SELECT id FROM members WHERE id=$1 AND account_status='active'",
           [subId]
         )).rows[0];
         if (!member) throw new Error("Unknown or inactive WORKHUB member.");
-        const prior = (await pool.query(
+        const prior = (await client.query(
           "SELECT * FROM provider_leads WHERE provider='adswedmedia' AND provider_transaction_id=$1 FOR UPDATE",
           [transId]
         )).rows[0];
@@ -136,20 +136,22 @@ function registerAdswedMedia(app, { pool, auth }) {
         if (prior) {
           const resolvedStatus = status === "2" && prior.status === "paid" ? "reversal_after_payment" :
             (prior.status === "paid" && status === "1" ? "paid" : nextStatus);
-          await pool.query(
+          await client.query(
             "UPDATE provider_leads SET provider_payout_usd=$1,task_name=$2,status=$3,raw_event=$4::jsonb,updated_at=now() WHERE id=$5",
             [payoutUsd, offerName, resolvedStatus, JSON.stringify(event), prior.id]
           );
         } else {
-          await pool.query(
+          await client.query(
             "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,status,raw_event) VALUES('adswedmedia',$1,$2,$3,$4,$5,$6,$7::jsonb)",
             [transId, subId, offerId, offerName, payoutUsd, nextStatus, JSON.stringify(event)]
           );
         }
-        await pool.query("COMMIT");
+        await client.query("COMMIT");
       } catch (error) {
-        await pool.query("ROLLBACK");
+        await client.query("ROLLBACK").catch(() => {});
         throw error;
+      } finally {
+        client.release();
       }
       return res.status(200).type("text").send("ok");
     } catch (error) {
