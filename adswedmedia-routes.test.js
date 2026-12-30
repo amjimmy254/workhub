@@ -4,7 +4,8 @@ const crypto = require("node:crypto");
 const {
   adswedMediaConfig,
   verifyAdswedMediaSignature,
-  ADSWEDMEDIA_POSTBACK_IP
+  ADSWEDMEDIA_POSTBACK_IP,
+  adswedMediaRequestIp
 } = require("./adswedmedia-routes");
 
 test("AdSwedMedia stays disabled until every approval and credential gate is present", () => {
@@ -29,4 +30,9 @@ test("AdSwedMedia verifies the documented MD5 signature and rejects tampering", 
 
 test("AdSwedMedia callback allowlist uses the provider's documented IPv4 address", () => {
   assert.equal(ADSWEDMEDIA_POSTBACK_IP, "162.0.222.57");
+});
+
+test("AdSwedMedia callback IP check uses Express trusted client IP, not raw forwarded headers", () => {
+  assert.equal(adswedMediaRequestIp({ ip: "162.0.222.57", headers: { "x-forwarded-for": "203.0.113.10" }, socket: { remoteAddress: "10.0.0.1" } }), "162.0.222.57");
+  assert.equal(adswedMediaRequestIp({ headers: { "x-forwarded-for": "162.0.222.57" }, socket: { remoteAddress: "10.0.0.1" } }), "10.0.0.1");
 });
