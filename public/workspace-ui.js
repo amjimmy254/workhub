@@ -1062,6 +1062,7 @@ document.head.appendChild(visualStyle);
   <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="theoremreach" aria-controls="whTheoremReachCard"><span class="wh-provider-wordmark wh-wordmark-theorem">TheoremReach</span><span class="wh-provider-cta">Open TheoremReach</span></button>
   <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="torox" aria-controls="whToroxCard"><span class="wh-provider-wordmark wh-wordmark-torox">TOROX</span><span class="wh-provider-cta">Open Torox</span></button>
   <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="adswedmedia" aria-controls="whAdswedMediaCard"><span class="wh-provider-wordmark">AdSwedMedia</span><span class="wh-provider-cta">Open partner offers</span></button>
+  <button type="button" class="wh-provider-logo-tile" data-wh-provider-open="rapidoreach" aria-controls="whRapidReachOffersV2Card"><span class="wh-provider-wordmark">RapidoReach</span><span class="wh-provider-cta">Open partner offers &amp; surveys</span></button>
  </div>
  <section class="wh-card" id="whTheoremReachCard" hidden>
   <button type="button" class="wh-provider-back" data-wh-provider-back>← Back to partners</button>
@@ -1642,16 +1643,26 @@ async function loadRapidReach(){
 }
 function bindProviderPicker(){
  const picker=$("#whProviderPicker");if(!picker||picker.dataset.bound==="1")return;picker.dataset.bound="1";
- const cards={theoremreach:$("#whTheoremReachCard"),torox:$("#whToroxCard"),adswedmedia:$("#whAdswedMediaCard")};
+ const cards={theoremreach:$("#whTheoremReachCard"),torox:$("#whToroxCard"),adswedmedia:$("#whAdswedMediaCard"),rapidoreach:$("#whRapidReachOffersV2Card")};
+ const rapidReachCards=[$("#whRapidReachOffersV2Card"),$("#whRapidReachCard")];
  picker.addEventListener("click",event=>{
   const trigger=event.target.closest("[data-wh-provider-open]");if(!trigger)return;
   const key=trigger.dataset.whProviderOpen;
+  if(key==="rapidoreach"){
+   Object.values(cards).forEach(card=>{if(card)card.hidden=true;});
+   rapidReachCards.forEach(card=>{if(card)card.hidden=false;});
+   picker.hidden=true;
+   cards.rapidoreach?.scrollIntoView({behavior:"smooth",block:"start"});
+   return;
+  }
   Object.entries(cards).forEach(([name,card])=>{if(card)card.hidden=name!==key;});
+  $("#whRapidReachCard").hidden=true;
   picker.hidden=true;cards[key]?.scrollIntoView({behavior:"smooth",block:"start"});
  });
  $("#wh-providers")?.addEventListener("click",event=>{
   if(!event.target.closest("[data-wh-provider-back]"))return;
   Object.values(cards).forEach(card=>{if(card)card.hidden=true;});
+  $("#whRapidReachCard").hidden=true;
   picker.hidden=false;picker.scrollIntoView({behavior:"smooth",block:"start"});
  });
 }
