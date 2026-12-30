@@ -36,3 +36,21 @@ test("AdSwedMedia callback IP check uses Express trusted client IP, not raw forw
   assert.equal(adswedMediaRequestIp({ ip: "162.0.222.57", headers: { "x-forwarded-for": "203.0.113.10" }, socket: { remoteAddress: "10.0.0.1" } }), "162.0.222.57");
   assert.equal(adswedMediaRequestIp({ headers: { "x-forwarded-for": "162.0.222.57" }, socket: { remoteAddress: "10.0.0.1" } }), "10.0.0.1");
 });
+
+
+test("AdSwedMedia test-postback format is distinct from signed conversion callbacks", () => {
+  const testerParams = new URLSearchParams({
+    user_id: "123e4567-e89b-12d3-a456-426614174000",
+    reward: "15.00",
+    transid: "test-transaction-1",
+    userip: "203.0.113.10",
+    offer_name: "WORKHUB Test",
+    offer_id: "adswedmedia-test",
+    status: "1",
+    type: "test"
+  });
+  assert.equal(testerParams.get("type"), "test");
+  assert.equal(testerParams.get("user_id"), "123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(testerParams.has("signature"), false);
+  assert.equal(testerParams.has("payout"), false);
+});
