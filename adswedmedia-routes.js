@@ -95,7 +95,7 @@ function registerAdswedMedia(app, { pool, auth }) {
         const testRewardText = String(q.reward ?? "").trim();
         if (!UUID_RE.test(testUserId) || !testTransactionId ||
             testTransactionId.length > 200 ||
-            !/^(?:\\d+)(?:\\.\\d+)?$/.test(testRewardText) ||
+            !/^(?:\d+)(?:\.\d+)?$/.test(testRewardText) ||
             !Number.isFinite(Number(testRewardText)) || Number(testRewardText) <= 0 ||
             Number(testRewardText) > 1000000000) {
           return res.status(400).type("text").send("invalid test callback");
