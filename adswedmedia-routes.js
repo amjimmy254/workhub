@@ -28,10 +28,11 @@ function verifyAdswedMediaSignature({ subId, transId, reward, signature, secretK
 }
 
 function adswedMediaRequestIp(req) {
-  const candidates = [
-    req?.ip,
-    req?.socket?.remoteAddress
-  ].map(value => String(value || "").trim().replace(/^::ffff:/i, ""));
+  // Express trust-proxy is fixed to one hop in server.js (Render's edge proxy).
+  // req.ip is derived from the forwarding chain with that trust boundary;
+  // never parse arbitrary X-Forwarded-For values directly.
+  const candidates = [req?.ip, req?.socket?.remoteAddress]
+    .map(value => String(value || "").trim().replace(/^::ffff:/i, ""));
   return candidates.find(value => net.isIP(value)) || "";
 }
 
