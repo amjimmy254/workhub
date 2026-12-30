@@ -84,6 +84,26 @@ function registerAdswedMedia(app, { pool, auth }) {
       if (remoteIp !== ADSWEDMEDIA_POSTBACK_IP) return res.status(403).type("text").send("IP not allowed");
 
       const q = req.query || {};
+
+      // AdSwedMedia's Setup-page Postback Tester uses a separate unsigned
+      // payload (user_id, reward, transid, type=test). Acknowledge it only
+      // after validating its shape and source IP; never persist it or credit
+      // a member. Real conversions continue through the signed S2S contract.
+      if (String(q.type || "").toLowerCase() === "test") {
+        const testUserId = String(q.user_id || "").trim();
+        const testTransactionId = String(q.transid || "").trim();
+        const testRewardText = String(q.reward ?? "").trim();
+        if (!UUID_RE.test(testUserId) || !testTransactionId ||
+            testTransactionId.length > 200 ||
+            !/^(?:\\d+)(?:\\.\\d+)?$/.test(testRewardText) ||
+            !Number.isFinite(Number(testRewardText)) || Number(testRewardText) <= 0 ||
+            Number(testRewardText) > 1000000000) {
+          return res.status(400).type("text").send("invalid test callback");
+        }
+        console.info("WORKHUB_ADSWEDMEDIA_TEST_POSTBACK_RECEIVED");
+        return res.status(200).type("text").send("OK");
+      }
+
       const subId = String(q.subId || "").trim();
       const transId = String(q.transId || "").trim();
       const rewardText = String(q.reward ?? "").trim();
