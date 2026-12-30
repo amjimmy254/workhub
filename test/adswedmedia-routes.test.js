@@ -6,7 +6,7 @@ const {
   verifyAdswedMediaSignature,
   ADSWEDMEDIA_POSTBACK_IP,
   adswedMediaRequestIp
-} = require("./adswedmedia-routes");
+} = require("../adswedmedia-routes");
 
 test("AdSwedMedia stays disabled until every approval and credential gate is present", () => {
   const base = {
