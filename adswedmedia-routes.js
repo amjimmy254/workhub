@@ -193,5 +193,6 @@ module.exports = {
   ADSWEDMEDIA_POSTBACK_IP,
   adswedMediaConfig,
   verifyAdswedMediaSignature,
+  adswedMediaRequestIp,
   registerAdswedMedia
 };
