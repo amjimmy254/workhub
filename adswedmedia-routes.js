@@ -157,7 +157,7 @@ function registerAdswedMedia(app, { pool, auth }) {
       } finally {
         client.release();
       }
-      return res.status(200).type("text").send(duplicate ? "DUP" : "OK");
+      return res.status(200).type("text").send("OK");
     } catch (error) {
       console.error("WORKHUB_ADSWEDMEDIA_POSTBACK_ERROR", error);
       return res.status(500).type("text").send("retry");
