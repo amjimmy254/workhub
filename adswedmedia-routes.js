@@ -119,6 +119,7 @@ function registerAdswedMedia(app, { pool, auth }) {
       };
 
       const client = await pool.connect();
+      let duplicate = false;
       try {
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["adswedmedia:" + transId]);
@@ -136,14 +137,17 @@ function registerAdswedMedia(app, { pool, auth }) {
         if (prior) {
           const resolvedStatus = status === "2" && prior.status === "paid" ? "reversal_after_payment" :
             (prior.status === "paid" && status === "1" ? "paid" : nextStatus);
-          await client.query(
-            "UPDATE provider_leads SET provider_payout_usd=$1,task_name=$2,status=$3,raw_event=$4::jsonb,updated_at=now() WHERE id=$5",
-            [payoutUsd, offerName, resolvedStatus, JSON.stringify(event), prior.id]
-          );
+          duplicate = prior.status === nextStatus;
+          if (!duplicate) {
+            await client.query(
+              "UPDATE provider_leads SET provider_payout_usd=$1,provider_reward_value=$2,provider_reward_currency='provider_points',task_name=$3,status=$4,raw_event=$5::jsonb,updated_at=now() WHERE id=$6",
+              [payoutUsd, reward, offerName, resolvedStatus, JSON.stringify(event), prior.id]
+            );
+          }
         } else {
           await client.query(
-            "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,status,raw_event) VALUES('adswedmedia',$1,$2,$3,$4,$5,$6,$7::jsonb)",
-            [transId, subId, offerId, offerName, payoutUsd, nextStatus, JSON.stringify(event)]
+            "INSERT INTO provider_leads(provider,provider_transaction_id,member_id,offer_id,task_name,provider_payout_usd,provider_reward_value,provider_reward_currency,status,raw_event) VALUES('adswedmedia',$1,$2,$3,$4,$5,$6,'provider_points',$7,$8::jsonb)",
+            [transId, subId, offerId, offerName, payoutUsd, reward, nextStatus, JSON.stringify(event)]
           );
         }
         await client.query("COMMIT");
@@ -153,7 +157,7 @@ function registerAdswedMedia(app, { pool, auth }) {
       } finally {
         client.release();
       }
-      return res.status(200).type("text").send("ok");
+      return res.status(200).type("text").send(duplicate ? "DUP" : "OK");
     } catch (error) {
       console.error("WORKHUB_ADSWEDMEDIA_POSTBACK_ERROR", error);
       return res.status(500).type("text").send("retry");
