@@ -53,4 +53,17 @@ test("AdSwedMedia test-postback format is distinct from signed conversion callba
   assert.equal(testerParams.get("user_id"), "123e4567-e89b-12d3-a456-426614174000");
   assert.equal(testerParams.has("signature"), false);
   assert.equal(testerParams.has("payout"), false);
+
+  // The live Setup tester can send the production-style subId/transId names
+  // and a zero-value reward; these remain test-only fields.
+  const liveTesterParams = new URLSearchParams({
+    subId: "123e4567-e89b-12d3-a456-426614174000",
+    reward: "0",
+    transId: "test-transaction-2",
+    status: "1",
+    type: "test"
+  });
+  assert.equal(liveTesterParams.get("subId"), "123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(liveTesterParams.get("reward"), "0");
+  assert.equal(liveTesterParams.get("transId"), "test-transaction-2");
 });

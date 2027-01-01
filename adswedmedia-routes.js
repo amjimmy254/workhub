@@ -87,13 +87,15 @@ function registerAdswedMedia(app, { pool, auth }) {
       // after validating its shape; never persist it or credit
       // a member. Real conversions continue through the signed S2S contract.
       if (String(q.type || "").toLowerCase() === "test") {
-        const testUserId = String(q.user_id || "").trim();
-        const testTransactionId = String(q.transid || "").trim();
+        // Setup tester variants use subId (production callback field) and may
+        // send a zero reward. Accept both documented field spellings for tests.
+        const testUserId = String(q.subId || q.user_id || "").trim();
+        const testTransactionId = String(q.transId || q.transid || "").trim();
         const testRewardText = String(q.reward ?? "").trim();
         if (!UUID_RE.test(testUserId) || !testTransactionId ||
             testTransactionId.length > 200 ||
             !/^(?:\d+)(?:\.\d+)?$/.test(testRewardText) ||
-            !Number.isFinite(Number(testRewardText)) || Number(testRewardText) <= 0 ||
+            !Number.isFinite(Number(testRewardText)) || Number(testRewardText) < 0 ||
             Number(testRewardText) > 1000000000) {
           return res.status(400).type("text").send("invalid test callback");
         }
