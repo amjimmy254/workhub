@@ -84,7 +84,7 @@ function registerAdswedMedia(app, { pool, auth }) {
 
       // AdSwedMedia's Setup-page Postback Tester uses a separate unsigned
       // payload (user_id, reward, transid, type=test). Acknowledge it only
-      // after validating its shape and source IP; never persist it or credit
+      // after validating its shape; never persist it or credit
       // a member. Real conversions continue through the signed S2S contract.
       if (String(q.type || "").toLowerCase() === "test") {
         const testUserId = String(q.user_id || "").trim();
@@ -100,8 +100,6 @@ function registerAdswedMedia(app, { pool, auth }) {
         console.info("WORKHUB_ADSWEDMEDIA_TEST_POSTBACK_RECEIVED");
         return res.status(200).type("text").send("OK");
       }
-
-
 
       const remoteIp = adswedMediaRequestIp(req);
       if (remoteIp !== ADSWEDMEDIA_POSTBACK_IP) {
