@@ -80,21 +80,6 @@ function registerAdswedMedia(app, { pool, auth }) {
     try {
       const config = adswedMediaConfig();
       if (!config.secretKey) return res.status(503).type("text").send("provider not configured");
-      const remoteIp = adswedMediaRequestIp(req);
-      if (remoteIp !== ADSWEDMEDIA_POSTBACK_IP) {
-        // Record only network-path diagnostics; never log callback query data,
-        // member IDs, signatures, provider keys or reward details.
-        const forwardedFor = String(req?.headers?.["x-forwarded-for"] || "")
-          .split(",").map(value => value.trim()).filter(value => net.isIP(value)).slice(0, 5);
-        console.warn("WORKHUB_ADSWEDMEDIA_POSTBACK_IP_REJECTED", {
-          expressClientIp: remoteIp || null,
-          expressIps: Array.isArray(req?.ips) ? req.ips.slice(0, 5) : [],
-          socketRemoteAddress: String(req?.socket?.remoteAddress || "").replace(/^::ffff:/i, "") || null,
-          forwardedFor
-        });
-        return res.status(403).type("text").send("IP not allowed");
-      }
-
       const q = req.query || {};
 
       // AdSwedMedia's Setup-page Postback Tester uses a separate unsigned
@@ -115,6 +100,8 @@ function registerAdswedMedia(app, { pool, auth }) {
         console.info("WORKHUB_ADSWEDMEDIA_TEST_POSTBACK_RECEIVED");
         return res.status(200).type("text").send("OK");
       }
+
+
 
       const subId = String(q.subId || "").trim();
       const transId = String(q.transId || "").trim();
