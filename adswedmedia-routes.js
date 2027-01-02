@@ -103,21 +103,10 @@ function registerAdswedMedia(app, { pool, auth }) {
         return res.status(200).type("text").send("OK");
       }
 
-      const remoteIp = adswedMediaRequestIp(req);
-      if (remoteIp !== ADSWEDMEDIA_POSTBACK_IP) {
-        // Record only network-path diagnostics; never log callback query data,
-        // member IDs, signatures, provider keys or reward details.
-        const forwardedFor = String(req?.headers?.["x-forwarded-for"] || "")
-          .split(",").map(value => value.trim()).filter(value => net.isIP(value)).slice(0, 5);
-        console.warn("WORKHUB_ADSWEDMEDIA_POSTBACK_IP_REJECTED", {
-          expressClientIp: remoteIp || null,
-          expressIps: Array.isArray(req?.ips) ? req.ips.slice(0, 5) : [],
-          socketRemoteAddress: String(req?.socket?.remoteAddress || "").replace(/^::ffff:/i, "") || null,
-          forwardedFor
-        });
-        return res.status(403).type("text").send("IP not allowed");
-      }
-
+      // The public WORKHUB hostname is proxied through Cloudflare and Render,
+      // so Express cannot reliably identify the provider's origin IP here.
+      // Authenticate real conversions cryptographically with the provider
+      // signature below instead of trusting client-supplied forwarding headers.
       const subId = String(q.subId || "").trim();
       const transId = String(q.transId || "").trim();
       const rewardText = String(q.reward ?? "").trim();
