@@ -10,12 +10,12 @@ const copy = memberPages.map(file => fs.readFileSync(path.join(publicDir, file),
 
 test("member-facing opportunity guidance does not expose diagnostics or private endpoints", () => {
   for (const pattern of [
-    /stack\\s*trace/i,
-    /internal\\s+(?:admin\\s+)?endpoint/i,
-    /https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|10\\.\\d+\\.\\d+\\.\\d+)/i,
-    /(?:secret|token|password)\\s*[:=]\\s*["'][^"']{8,}/i,
-    /admin-only\\s+(?:workflow|instruction|diagnostic)/i,
-    /raw\\s+(?:provider\\s+)?exception/i
+    /stack\s*trace/i,
+    /internal\s+(?:admin\s+)?endpoint/i,
+    /https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+)/i,
+    /(?:secret|token|password)\s*[:=]\s*["'][^"']{8,}/i,
+    /admin-only\s+(?:workflow|instruction|diagnostic)/i,
+    /raw\s+(?:provider\s+)?exception/i
   ]) assert.doesNotMatch(copy, pattern);
 });
 
