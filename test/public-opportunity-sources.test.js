@@ -20,8 +20,8 @@ test('opportunity centre surfaces official skills and apprenticeship discovery p
 });
 
 test('opportunity source review date is current and does not imply individual listings are verified', () => {
-  assert.match(page, /NEAIMS, Kenya Skills Hub and Inuka links reviewed: 27 December 2026/);
-  assert.match(page, /"dateModified":"2026-12-27"/);
+  assert.match(page, /NEAIMS, Kenya Skills Hub, Inuka, PSC, Ajira Digital, Smart Academy and Kenya Vision 2030 links reviewed: 2 January 2027/);
+  assert.match(page, /"dateModified":"2027-01-02"/);
   assert.match(page, /No individual vacancy or scholarship is currently being advertised as verified on this page/);
   assert.match(page, /not a claim that every vacancy or programme on them is currently open/);
 });
